@@ -166,7 +166,7 @@ public abstract class AbstractShop{
 	/**
 	 * Shop owners uuid
 	 */
-	protected final UUID owner;
+	protected UUID owner;
 	/**
 	 * The main item being traded
 	 */
@@ -1256,6 +1256,14 @@ public abstract class AbstractShop{
 	}
 	
 	/**
+	 * Changes the owner of this shop
+	 */
+	public void changeOwner(UUID newOwner) {
+		shopManager().getDatabase().changeShopOwner(this.id, newOwner);
+		this.owner = newOwner;
+	}
+	
+	/**
 	 * The transaction messages to send
 	 *
 	 * @param result the result of the transaction
@@ -1637,6 +1645,17 @@ public abstract class AbstractShop{
 		}
 		
 		return amount == 0;
+	}
+	
+	/**
+	 * FOR INTERNAL USE ONLY, to properly change a shops owner use {@link ShopManager#changeShopOwner(AbstractShop, UUID)}
+	 */
+	@Internal
+	public void setOwner(UUID owner){
+		//admin shops cannot have their owner changed
+		if(!isAdmin){
+			this.owner = owner;
+		}
 	}
 	
 	@Override

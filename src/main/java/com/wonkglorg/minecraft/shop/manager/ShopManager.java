@@ -7,6 +7,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.TransferBehaviour;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeShopEvent;
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
@@ -48,6 +49,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 import java.util.logging.Level;
 
 /**
@@ -110,6 +112,49 @@ public class ShopManager{
 		
 		shopClientManager.addListener(new SignUpdateHandler());
 		shopClientManager.addListener(new DisplayUpdateHandler());
+	}
+	
+	public void changeShopOwner(AbstractShop shop, UUID newOwner) {
+		if(shop.isAdmin()){
+			//admin shops cannot have their owner changed
+			return;
+		}
+		database.changeShopOwner(shop.getId(), newOwner);
+		UUID oldOwner = shop.getOwnerUUID();
+		playerShops.get(oldOwner).remove(shop);
+		playerShops.putIfAbsent(newOwner, new ArrayList<>()).add(shop);
+		shop.setOwner(newOwner);
+	}
+	
+	/**
+	 * Deletes all shops this player owns a {@link ShopManager#reload()} is called after this operation finished
+	 *
+	 * @param player the player to delete the shops from
+	 */
+	public Future<Integer> deleteAllShops(UUID player) {
+		var future = database.deleteAllShopsForOwner(player);
+		future.whenComplete((changes, _) -> {
+			if(changes > 0){
+				reload();
+			}
+		});
+		return future;
+	}
+	
+	/**
+	 * Transfers all shops from one player to another a {@link ShopManager#reload()} is called after the operation finishes
+	 *
+	 * @param from the player to take the shops from
+	 * @param to the player to transfer the shops to
+	 */
+	public Future<Integer> transferAllShops(UUID from, UUID to, TransferBehaviour behaviour) {
+		var future = database.transferAllShops(from, to, behaviour);
+		future.whenComplete((changes, _) -> {
+			if(changes > 0){
+				reload();
+			}
+		});
+		return future;
 	}
 	
 	private void migrateData() {
