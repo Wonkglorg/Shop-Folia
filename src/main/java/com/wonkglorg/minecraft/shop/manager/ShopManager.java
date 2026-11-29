@@ -131,7 +131,7 @@ public class ShopManager{
 	 *
 	 * @param player the player to delete the shops from
 	 */
-	public Future<Integer> deleteAllShops(UUID player) {
+	public CompletableFuture<Integer> deleteAllShops(UUID player) {
 		var future = database.deleteAllShopsForOwner(player);
 		future.whenComplete((changes, _) -> {
 			if(changes > 0){
@@ -147,7 +147,7 @@ public class ShopManager{
 	 * @param from the player to take the shops from
 	 * @param to the player to transfer the shops to
 	 */
-	public Future<Integer> transferAllShops(UUID from, UUID to, TransferBehaviour behaviour) {
+	public CompletableFuture<Integer> transferAllShops(UUID from, UUID to, TransferBehaviour behaviour) {
 		var future = database.transferAllShops(from, to, behaviour);
 		future.whenComplete((changes, _) -> {
 			if(changes > 0){
