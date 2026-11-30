@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,12 +51,6 @@ public class GambleShop extends AbstractShop{
 	}
 	
 	@Override
-	protected void postTransactionSuccess(Transaction transaction) {
-		setItemStack(getItemStack());
-		index = randomIndex();
-	}
-	
-	@Override
 	protected void sendTransactionMessage(TransactionResult result, int multiplier, Player player) {
 		var lang = langManager();
 		switch(result) {
@@ -81,12 +76,30 @@ public class GambleShop extends AbstractShop{
 		
 	}
 	
-	@Override
-	public ItemStack getItemStack() {
+	/**
+	 * Rolls the next random item from the gambling pool
+	 */
+	public @Nullable ItemStack rollNextItem() {
+		index = randomIndex();
 		if(gambleItems.isEmpty()){
+			item = null;
 			return null;
 		}
-		return gambleItems.get(index);
+		ItemStack stack = gambleItems.get(index);
+		item = stack;
+		return stack;
+	}
+	
+	/**
+	 * @return the last item rolled by {@link #rollNextItem()}
+	 */
+	@Override
+	public ItemStack getItemStack() {
+		//if no item has been rolled yet roll a random one so a proper value can be returned
+		if(item == null && !gambleItems.isEmpty()){
+			item = rollNextItem();
+		}
+		return item;
 	}
 	
 	@Override
@@ -105,7 +118,6 @@ public class GambleShop extends AbstractShop{
 			}
 			gambleItems.add(item.clone());
 		}
-		index = randomIndex();
 		if(gambleItems.isEmpty()){
 			setShopState(ShopState.EMPTY, true);
 		} else {
@@ -148,7 +160,7 @@ public class GambleShop extends AbstractShop{
 	
 	@Override
 	protected @NotNull Transaction startTransaction(TransactionParty party, ShopTransactionParty cachedParty, int multiplier) {
-		ItemStack itemStack = getItemStack();
+		ItemStack itemStack = rollNextItem();
 		//cannot be null anymore as execute transaction check already filters out empty gamble shops
 		assert itemStack != null;
 		amount = itemStack.getAmount();

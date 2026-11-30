@@ -168,7 +168,7 @@ public abstract class AbstractShop{
 	 */
 	protected UUID owner;
 	/**
-	 * The main item being traded
+	 * The main item being traded, in case of {@link GambleShop} this represents the item that was rolled during the last transaction, also rolls an item when {@link #getItemStack()} is being called when this variable is null
 	 */
 	protected @Nullable ItemStack item;
 	/**
