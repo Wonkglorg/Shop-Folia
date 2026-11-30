@@ -551,6 +551,7 @@ command:
         - "<gray>/shop debug nearby [radius] <white>- Show nearby shops"
         - "<gray>/shop debug location <white>- Check shop at your location"
         - "<gray>/shop debug stats <white>- Show shop statistics"
+        - "<gray>/shop debug refill <white>- Refills the shop being looked at with the item it is transacting"
         - "<gray>/shop debug shop <shop-id> <white>- Show shop information"
 
       player:
@@ -589,7 +590,10 @@ command:
         header:
           - "<yellow>Shop Debug Statistics"
           - "<gray>Total shops: <white>%total-shops%"
-
+      refill:
+        not-at-cursor: "<red>No shop sign on crosshair!"
+        no-item: "<red>The shop has no transacting item defined!"
+        success: "<green>Refilled shop!"
       shop:
         not-found: "<red>Shop not found: <white>%shop-id%"
         not-at-cursor: "<red>No shop sign on crosshair! Look at a valid shop or specify the shops uuid"

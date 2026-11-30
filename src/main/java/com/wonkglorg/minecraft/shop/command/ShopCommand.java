@@ -41,6 +41,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.jetbrains.annotations.NotNull;
@@ -117,6 +118,7 @@ public class ShopCommand extends AbstractCommand{
 					  		  .then(argument("radius",IntegerArgumentType.integer(1, 32)).executes(this::debugNearby)))
 					    .then(literal("location").executes(this::debugLocation))
 					    .then(literal("stats").executes(this::debugStats))
+						.then(literal("refill").executes(this::refillShopOnCursor))
 						.then(literal("shop")
 								.executes(this::debugShopOnCursor)
 								.then(argument("shop-id",StringArgumentType.greedyString()).executes(this::debugShop))))
@@ -124,6 +126,42 @@ public class ShopCommand extends AbstractCommand{
 				.then(literal("setgamble").requires(permissions(SHOP_PERMISSION_OPERATOR)).executes(this::setGamble))
 				.then(literal("lookup").requires(permissions("shop.lookup")).then(argumentBuilder.constructArguments()));
 		//@formatter:on
+	}
+	
+	private int refillShopOnCursor(CommandContext<CommandSourceStack> ctx) {
+		if(!(ctx.getSource().getSender() instanceof Player player)){
+			return -1;
+		}
+		
+		AbstractShop shop = getTargetingShop(player);
+		if(shop == null){
+			lang.request("command.shop.debug.refill.not-at-cursor").sendToAudience(player);
+			return -1;
+		}
+		ItemStack stack = shop.getItemStack();
+		if(stack == null){
+			lang.request("command.shop.debug.refill.no-item").sendToAudience(player);
+			return -1;
+		}
+		Inventory inventory = shop.getInventory();
+		
+		for(int i = 0; i < inventory.getSize(); i++){
+			ItemStack existing = inventory.getItem(i);
+			
+			if(existing == null || existing.getType().isAir()){
+				ItemStack clone = stack.clone();
+				clone.setAmount(clone.getMaxStackSize());
+				inventory.setItem(i, clone);
+			} else if(existing.isSimilar(stack)){
+				int space = existing.getMaxStackSize() - existing.getAmount();
+				int amount = Math.min(space, stack.getAmount());
+				
+				existing.setAmount(existing.getAmount() + amount);
+			}
+		}
+		shop.updateStock();
+		lang.request("command.shop.debug.refill.success").sendToAudience(player);
+		return 1;
 	}
 	
 	private int usageBan(CommandContext<CommandSourceStack> ctx) {
@@ -519,7 +557,6 @@ public class ShopCommand extends AbstractCommand{
 		}
 		sendShopDebug(player, shop);
 		return 0;
-		
 	}
 	
 	private int sendShopDebug(Player player, AbstractShop shop) {
