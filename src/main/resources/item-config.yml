@@ -74,5 +74,5 @@ custom-item-definitions:
     count: 1
     schema_version: 1
 
-  arcanite_sword: "nexo:arcanite_sword"
-  fire_sword_wrap: "hmcwraps:fire_sword"
+  #arcanite_sword: "nexo:arcanite_sword"
+  #fire_sword_wrap: "hmcwraps:fire_sword"
