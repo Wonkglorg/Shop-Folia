@@ -40,31 +40,10 @@ public class OnlinePlayerProfile extends OfflinePlayerProfile{
 	}
 	
 	/**
-	 * If the user is allowed to create a shop of any type, to find out what specific type they can create use {@link #isAllowedToCreateShop(Permissible, ShopType)} instead
-	 */
-	public boolean isAllowedToCreateShop() {
-		return isAllowedToCreateShop(player);
-	}
-	
-	/**
-	 * If the user is allowed to use any of the shop types, to find out what specific type they can use, use {@link #isAllowedToUseShop(Permissible, ShopType)} instead
-	 */
-	public boolean isAllowedToUseShop() {
-		return isAllowedToUseShop(player);
-	}
-	
-	/**
 	 * If the user is allowed to use a shop of this type
 	 */
 	public boolean isAllowedToUseShop(ShopType type) {
 		return isAllowedToUseShop(player, type);
-	}
-	
-	/**
-	 * If the user is allowed to destroy any of the shop types, to find out what specific type they can destroy, use {@link #isAllowedToDestroyShop(Permissible, ShopType)} instead
-	 */
-	public boolean isAllowedToDestroyShop() {
-		return isAllowedToDestroyShop(player);
 	}
 	
 	/**

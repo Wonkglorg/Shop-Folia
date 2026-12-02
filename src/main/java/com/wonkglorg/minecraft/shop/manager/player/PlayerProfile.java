@@ -125,45 +125,24 @@ public abstract class PlayerProfile{
 	}
 	
 	/**
-	 * If the user is allowed to create a shop of any type, to find out what specific type they can create use {@link #isAllowedToCreateShop(Permissible, ShopType)} instead
-	 */
-	public static boolean isAllowedToCreateShop(Permissible player) {
-		return hasActionPermission("shop.create", player) || isOperator(player);
-	}
-	
-	/**
 	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
 	 */
 	public static boolean isAllowedToCreateShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.create", player, type) || isAllowedToCreateShop(player);
-	}
-	
-	/**
-	 * If the user is allowed to use any of the shop types, to find out what specific type they can use, use {@link #isAllowedToUseShop(Permissible, ShopType)} instead
-	 */
-	public static boolean isAllowedToUseShop(Permissible player) {
-		return hasActionPermission("shop.use", player) || isOperator(player);
+		return hasActionPermission("shop.create", player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
 	public static boolean isAllowedToUseShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.use", player, type) || isAllowedToUseShop(player);
-	}
-	
-	/**
-	 * If the user is allowed to destroy any of the shop types, to find out what specific type they can destroy, use {@link #isAllowedToDestroyShop(Permissible, ShopType)} instead
-	 */
-	public static boolean isAllowedToDestroyShop(Permissible player) {
-		return hasActionPermission("shop.destroy", player) || isOperator(player);
+		return hasActionPermission("shop.use", player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
 	public static boolean isAllowedToDestroyShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.destroy", player, type) || isAllowedToDestroyShop(player);
+		return hasActionPermission("shop.destroy", player, type);
 	}
 	
 	/**
@@ -252,22 +231,6 @@ public abstract class PlayerProfile{
 	 */
 	public static boolean canBypassBan(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.ban.bypass");
-	}
-	
-	private static boolean hasActionPermission(String permissionBase, Permissible player) {
-		if(isOperator(player)){
-			return true;
-		}
-		if(player.hasPermission(permissionBase)){
-			return true;
-		}
-		
-		for(ShopType shopType : ShopType.values()){
-			if(player.hasPermission(permissionBase + "." + shopType.toString().toLowerCase())){
-				return true;
-			}
-		}
-		return false;
 	}
 	
 	private static boolean hasActionPermission(String permissionBase, Permissible player, ShopType type) {
