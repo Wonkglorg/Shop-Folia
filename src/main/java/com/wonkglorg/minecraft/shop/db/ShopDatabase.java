@@ -528,11 +528,24 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		try(var ps = getConnection().prepareStatement("SELECT uuid,name FROM  players")){
 			var result = ps.executeQuery();
 			while(result.next()){
-				names.put(UUID.fromString(result.getString(1)), result.getString(2));
+				try{
+					UUID uuid = UUID.fromString(result.getString(1));
+					String name = result.getString(2);
+					if(name == null || name.isEmpty()){
+						//noinspection LogStatementNotGuardedByLogCondition
+						logger().error("No name is present in database for %s skipping...".formatted(uuid));
+						continue;
+					}
+					names.put(uuid, name);
+				} catch(IllegalArgumentException e){
+					logger().error("Error while reading uuid for user from database ", e);
+				} catch(Exception e){
+					logger().error("Error while reading user from database ", e);
+				}
 			}
 			
 		} catch(SQLException e){
-			logger().error("Error while adding user to db", e);
+			logger().error("Error while reading players from db", e);
 		}
 		return names;
 	}
