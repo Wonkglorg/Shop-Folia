@@ -1050,8 +1050,13 @@ public abstract class AbstractShop{
 			}
 		}
 		
-		logger.debug("Transaction " + this + " and party " + party);
+		//if there is a purchase limit only allow 1 max possible trade
+		if(getSetting(PURCHASE_COOLDOWN) > 0){
+			logger.debug("Shop has purchase cooldown max trades will be set to 1");
+			maxTradesPossible = 1;
+		}
 		
+		logger.debug("Transaction " + this + " and party " + party);
 		Transaction transaction = findAffordableTransaction(party, requestFullstack, maxTradesPossible);
 		logger.debug("Opened transaction " + transaction);
 		int multiplier = transaction.getAmount() / amount;
