@@ -1026,6 +1026,12 @@ public abstract class AbstractShop{
 		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
 		int maxTradesPossible = 9999;
 		if(profile != null){
+			if(!profile.isAllowedToUseShop(this.type)){
+				logger.debug("Party does not have permission to use shops of type " + type);
+				logger.debug("===CANCEL SHOP TRANSACTION====");
+				return of(TransactionResult.PARTY_NO_USE_PERMISSION, 0);
+			}
+			
 			if(bannedPlayers.contains(player.getUniqueId()) && !profile.canBypassShopBan()){
 				return of(TransactionResult.BANNED, 0);
 			}

@@ -62,6 +62,7 @@ public class GambleShop extends AbstractShop{
 				userRequest.sendToAudience(player);
 			}
 			case SHOP_IS_PERFORMING_TRANSACTION -> lang.request("transaction.issue.gamble.shop-performing-transaction").sendToAudience(player);
+			case PARTY_NO_USE_PERMISSION -> lang.request("transaction.issue.gamble.player-no-permission").sendToAudience(player);
 			case CANCELLED -> lang.request("transaction.issue.gamble.cancelled-external").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_BUYER -> lang.request("transaction.issue.gamble.player-no-stock").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_SELLER -> lang.request("transaction.issue.gamble.shop-no-stock").sendToAudience(player);

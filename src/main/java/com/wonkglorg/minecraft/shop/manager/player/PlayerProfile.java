@@ -120,50 +120,50 @@ public abstract class PlayerProfile{
 	/**
 	 * If the player is allowed to create admin shops
 	 */
-	public static boolean isAllowedToCreateAdminShop(Permissible player){
+	public static boolean isAllowedToCreateAdminShop(Permissible player) {
 		return isOperator(player);
-	}
-	
-	/**
-	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
-	 */
-	public static boolean isAllowedToCreateShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.create", player, type);
 	}
 	
 	/**
 	 * If the user is allowed to create a shop of any type, to find out what specific type they can create use {@link #isAllowedToCreateShop(Permissible, ShopType)} instead
 	 */
 	public static boolean isAllowedToCreateShop(Permissible player) {
-		return hasActionPermission("shop.create", player);
+		return hasActionPermission("shop.create", player) || isOperator(player);
+	}
+	
+	/**
+	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
+	 */
+	public static boolean isAllowedToCreateShop(Permissible player, ShopType type) {
+		return hasActionPermission("shop.create", player, type) || isAllowedToCreateShop(player);
 	}
 	
 	/**
 	 * If the user is allowed to use any of the shop types, to find out what specific type they can use, use {@link #isAllowedToUseShop(Permissible, ShopType)} instead
 	 */
 	public static boolean isAllowedToUseShop(Permissible player) {
-		return hasActionPermission("shop.use", player);
+		return hasActionPermission("shop.use", player) || isOperator(player);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
 	public static boolean isAllowedToUseShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.use", player, type);
+		return hasActionPermission("shop.use", player, type) || isAllowedToUseShop(player);
 	}
 	
 	/**
 	 * If the user is allowed to destroy any of the shop types, to find out what specific type they can destroy, use {@link #isAllowedToDestroyShop(Permissible, ShopType)} instead
 	 */
 	public static boolean isAllowedToDestroyShop(Permissible player) {
-		return hasActionPermission("shop.destroy", player);
+		return hasActionPermission("shop.destroy", player) || isOperator(player);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
 	public static boolean isAllowedToDestroyShop(Permissible player, ShopType type) {
-		return hasActionPermission("shop.destroy", player, type);
+		return hasActionPermission("shop.destroy", player, type) || isAllowedToDestroyShop(player);
 	}
 	
 	/**
@@ -192,16 +192,19 @@ public abstract class PlayerProfile{
 		return isOperator(player) || player.hasPermission("shop.setdisplay.other");
 	}
 	
-	
 	/**
 	 * If the user is allowed to view their own shop transaction history
 	 */
-	public static boolean isAllowedToViewShopTransactions(Permissible player) {return isOperator(player) || player.hasPermission("shop.transactions");}
+	public static boolean isAllowedToViewShopTransactions(Permissible player) {
+		return isOperator(player) || player.hasPermission("shop.transactions");
+	}
 	
 	/**
 	 * If the user is allowed to view another players shop transaction history
 	 */
-	public static boolean isAllowedToViewShopTransactionsOther(Permissible player) {return isOperator(player) || player.hasPermission("shop.transactions.other");}
+	public static boolean isAllowedToViewShopTransactionsOther(Permissible player) {
+		return isOperator(player) || player.hasPermission("shop.transactions.other");
+	}
 	
 	/**
 	 * If the user is allowed to change the settings of their own shop
@@ -220,24 +223,27 @@ public abstract class PlayerProfile{
 	 */
 	public static boolean isAllowedToChangeShopBans(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.ban");
-	
+		
 	}
+	
 	/**
 	 * If the user is allowed to change the list of banned players for another player's shop
 	 */
 	public static boolean isAllowedToChangeShopBansOther(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.ban.other");
 	}
+	
 	/**
 	 * If the user is allowed to change the list of trusted players for their own shop
 	 */
-	public static boolean isAllowedToChangeTrustShops(Permissible player){
+	public static boolean isAllowedToChangeTrustShops(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.trust");
 	}
+	
 	/**
 	 * If the user is allowed to change the list of trusted players for their another player's shop
 	 */
-	public static boolean isAllowedToChangeTrustShopsOther(Permissible player){
+	public static boolean isAllowedToChangeTrustShopsOther(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.trust.other");
 	}
 	

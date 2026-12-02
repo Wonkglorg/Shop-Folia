@@ -90,6 +90,7 @@ public class BarterShop extends AbstractShop{
 		switch(result) {
 			case OK -> notifyTransaction(player, multiplier);
 			case SHOP_IS_PERFORMING_TRANSACTION -> lang.request("transaction.issue.barter.shop-performing-transaction").sendToAudience(player);
+			case PARTY_NO_USE_PERMISSION -> lang.request("transaction.issue.barter.player-no-permission").sendToAudience(player);
 			case CANCELLED -> lang.request("transaction.issue.barter.cancelled-external").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_BUYER -> lang.request("transaction.issue.barter.player-no-stock").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_SELLER -> notifyNoStock(player, multiplier);
