@@ -1042,7 +1042,9 @@ public abstract class AbstractShop{
 	protected abstract @NotNull Transaction startTransaction(TransactionParty party, ShopTransactionParty cachedParty, int multiplier);
 	
 	/**
-	 * executes a transaction between this shop and the other party
+	 * Executes a transaction between this shop and the other party <br>
+	 * This methods changes {@link #isPerformingTransaction} to true and does not set it back to false, it is up to the caller to set it back to false when they feel the transaction to be completed
+	 *
 	 *
 	 * @param party the party trading with this shop
 	 * @param requestFullstack if the request to buy a full stack
