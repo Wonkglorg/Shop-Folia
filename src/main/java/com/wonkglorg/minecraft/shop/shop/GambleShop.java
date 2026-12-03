@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,12 +51,6 @@ public class GambleShop extends AbstractShop{
 	}
 	
 	@Override
-	protected void postTransactionSuccess(Transaction transaction) {
-		setItemStack(getItemStack());
-		index = randomIndex();
-	}
-	
-	@Override
 	protected void sendTransactionMessage(TransactionResult result, int multiplier, Player player) {
 		var lang = langManager();
 		switch(result) {
@@ -67,6 +62,7 @@ public class GambleShop extends AbstractShop{
 				userRequest.sendToAudience(player);
 			}
 			case SHOP_IS_PERFORMING_TRANSACTION -> lang.request("transaction.issue.gamble.shop-performing-transaction").sendToAudience(player);
+			case PARTY_NO_USE_PERMISSION -> lang.request("transaction.issue.gamble.player-no-permission").sendToAudience(player);
 			case CANCELLED -> lang.request("transaction.issue.gamble.cancelled-external").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_BUYER -> lang.request("transaction.issue.gamble.player-no-stock").sendToAudience(player);
 			case INSUFFICIENT_FUNDS_SELLER -> lang.request("transaction.issue.gamble.shop-no-stock").sendToAudience(player);
@@ -81,12 +77,33 @@ public class GambleShop extends AbstractShop{
 		
 	}
 	
-	@Override
-	public ItemStack getItemStack() {
+	/**
+	 * Rolls the next random item from the gambling pool
+	 */
+	public @Nullable ItemStack rollNextItem() {
+		index = randomIndex();
 		if(gambleItems.isEmpty()){
+			item = null;
 			return null;
 		}
-		return gambleItems.get(index);
+		ItemStack stack = gambleItems.get(index);
+		item = stack.clone();
+		return stack;
+	}
+	
+	/**
+	 * @return a copy of the last item rolled by {@link #rollNextItem()}
+	 */
+	@Override
+	public ItemStack getItemStack() {
+		//if no item has been rolled yet roll a random one so a proper value can be returned
+		if(item == null && !gambleItems.isEmpty()){
+			item = rollNextItem();
+		}
+		if(item != null){
+			return item.clone();
+		}
+		return null;
 	}
 	
 	@Override
@@ -105,7 +122,6 @@ public class GambleShop extends AbstractShop{
 			}
 			gambleItems.add(item.clone());
 		}
-		index = randomIndex();
 		if(gambleItems.isEmpty()){
 			setShopState(ShopState.EMPTY, true);
 		} else {
@@ -148,7 +164,7 @@ public class GambleShop extends AbstractShop{
 	
 	@Override
 	protected @NotNull Transaction startTransaction(TransactionParty party, ShopTransactionParty cachedParty, int multiplier) {
-		ItemStack itemStack = getItemStack();
+		ItemStack itemStack = rollNextItem();
 		//cannot be null anymore as execute transaction check already filters out empty gamble shops
 		assert itemStack != null;
 		amount = itemStack.getAmount();

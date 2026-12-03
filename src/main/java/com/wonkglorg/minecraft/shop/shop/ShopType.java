@@ -1,5 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop;
 
+import lombok.Getter;
+
 public enum ShopType{
 	
 	SELL(0),
@@ -10,6 +12,7 @@ public enum ShopType{
 	
 	GAMBLE(3);
 	
+	@Getter
 	private final int weight;
 	
 	ShopType(int slot) {

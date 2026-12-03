@@ -1,0 +1,21 @@
+package com.wonkglorg.minecraft.shop.shop;
+
+import lombok.Getter;
+
+public enum ShopLoadResult{
+	ALREADY_LOADED(false),
+	NO_SIGN(true),
+	UNKNOWN_ERROR(true),
+	INVALID_CONTAINER(true),
+	OK(false);
+	
+	/**
+	 * If this result should mark the shop being loaded as invalid and removed
+	 */
+	@Getter
+	private final boolean indicatedRemoval;
+	
+	ShopLoadResult(boolean indicatedRemoval) {
+		this.indicatedRemoval = indicatedRemoval;
+	}
+}

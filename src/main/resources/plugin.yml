@@ -4,6 +4,7 @@ description: ${description}
 author: ${author}
 version: ${version}
 api-version: ${api_version}
+website: https://github.com/Wonkglorg/Shop-Folia
 folia-supported: true
 softdepend:
   - Vault

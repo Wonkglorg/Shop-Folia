@@ -93,7 +93,7 @@ public class ShopPlugin extends JavaPlugin{
 			}
 		}
 		
-		shopServiceProvider = new ShopServiceProvider(this);
+		shopServiceProvider = new ShopServiceProvider();
 		
 		getServer().getServicesManager().register(ShopService.class, shopServiceProvider, this, ServicePriority.Normal);
 		try{

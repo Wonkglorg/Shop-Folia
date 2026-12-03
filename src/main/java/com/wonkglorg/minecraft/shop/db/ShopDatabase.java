@@ -528,11 +528,24 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		try(var ps = getConnection().prepareStatement("SELECT uuid,name FROM  players")){
 			var result = ps.executeQuery();
 			while(result.next()){
-				names.put(UUID.fromString(result.getString(1)), result.getString(2));
+				try{
+					UUID uuid = UUID.fromString(result.getString(1));
+					String name = result.getString(2);
+					if(name == null || name.isEmpty()){
+						//noinspection LogStatementNotGuardedByLogCondition
+						logger().error("No name is present in database for %s skipping...".formatted(uuid));
+						continue;
+					}
+					names.put(uuid, name);
+				} catch(IllegalArgumentException e){
+					logger().error("Error while reading uuid for user from database ", e);
+				} catch(Exception e){
+					logger().error("Error while reading user from database ", e);
+				}
 			}
 			
 		} catch(SQLException e){
-			logger().error("Error while adding user to db", e);
+			logger().error("Error while reading players from db", e);
 		}
 		return names;
 	}
@@ -765,10 +778,64 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		logAction(player, shop.getId(), actionType);
 	}
 	
+	public CompletableFuture<Integer> transferAllShops(UUID fromPlayer, UUID toPlayer, TransferBehaviour behaviour) {
+		CompletableFuture<Integer> future = new CompletableFuture<>();
+		scheduler.runAsync(_ -> {
+			try(var connection = getConnection()){
+				connection.setAutoCommit(false);
+				if(behaviour == TransferBehaviour.REPLACE){
+					try(var statement = connection.prepareStatement("UPDATE shops SET destroy_time = ? WHERE owner_uuid = ?")){
+						statement.setLong(1, System.currentTimeMillis());
+						statement.setString(2, toPlayer.toString());
+						statement.executeUpdate();
+					}
+				}
+				
+				int transferred;
+				try(var statement = connection.prepareStatement("UPDATE shops SET owner_uuid = ? WHERE owner_uuid = ?")){
+					statement.setString(1, toPlayer.toString());
+					statement.setString(2, fromPlayer.toString());
+					transferred = statement.executeUpdate();
+				}
+				
+				connection.commit();
+				future.complete(transferred);
+			} catch(Exception e){
+				logger().error("Error while transferring shops", e);
+				future.complete(-1);
+			}
+		});
+		return future;
+	}
+	
+	public CompletableFuture<Integer> deleteAllShopsForOwner(UUID ownerUuid) {
+		CompletableFuture<Integer> future = new CompletableFuture<>();
+		scheduler.runAsync(_ -> {
+			try(var statement = getConnection().prepareStatement("UPDATE shops SET shops.destroy_time = ? WHERE owner_uuid = ?")){
+				statement.setLong(1, System.currentTimeMillis());
+				statement.setString(2, ownerUuid.toString());
+				future.complete(statement.executeUpdate());
+			} catch(Exception e){
+				logger().error("Error while updating shopOwner", e);
+				future.complete(-1);
+			}
+			
+		});
+		return future;
+	}
+	
+	public void changeShopOwner(UUID shopUuid, UUID playerUuid) {
+		try(var statement = getConnection().prepareStatement("UPDATE shops SET owner_uuid = ? WHERE shop_uuid = ?")){
+			statement.setString(1, playerUuid.toString());
+			statement.setString(2, shopUuid.toString());
+			statement.executeUpdate();
+		} catch(Exception e){
+			logger().error("Error while updating shopOwner", e);
+		}
+	}
+	
 	/**
 	 * update all shops
-	 *
-	 * @param shops
 	 */
 	public void updateShops(Collection<? extends AbstractShop> shops) {
 		if(shops == null || shops.isEmpty() || plugin.isImmediateShutdown()){
@@ -1299,5 +1366,16 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					DateType.MINUTE,
 					DateType.SECOND).toTimeString();
 		}
+	}
+	
+	public enum TransferBehaviour{
+		/**
+		 * Removes all existing shops and replaces them with the new ones
+		 */
+		REPLACE,
+		/**
+		 * Adds the newly transferred ones to the existing ones
+		 */
+		ADD,
 	}
 }

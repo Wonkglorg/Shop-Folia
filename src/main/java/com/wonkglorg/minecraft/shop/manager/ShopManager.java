@@ -7,6 +7,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.TransferBehaviour;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeShopEvent;
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
@@ -16,6 +17,7 @@ import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.SignCreationProcess;
@@ -34,12 +36,14 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -61,7 +65,6 @@ public class ShopManager{
 	private final SettingsConfig settingsConfig;
 	@Getter
 	private final ShopClientManager shopClientManager;
-	//todo:mjd for any shop with a hopper feeding it periodically update the shop sign to reflect the current fill.
 	/**
 	 * All registered shops
 	 */
@@ -110,6 +113,59 @@ public class ShopManager{
 		
 		shopClientManager.addListener(new SignUpdateHandler());
 		shopClientManager.addListener(new DisplayUpdateHandler());
+	}
+	
+	public void changeShopOwner(@NotNull AbstractShop shop, @NotNull UUID newOwner) {
+		if(shop.isAdmin()){
+			return;
+		}
+		
+		UUID oldOwner = shop.getOwnerUUID();
+		if(oldOwner.equals(newOwner)){
+			return;
+		}
+		
+		database.changeShopOwner(shop.getId(), newOwner);
+		
+		playerShops.computeIfPresent(oldOwner, (id, shops) -> {
+			shops.remove(shop);
+			return shops.isEmpty() ? null : shops;
+		});
+		
+		playerShops.computeIfAbsent(newOwner, _ -> new ArrayList<>()).add(shop);
+		
+		shop.setOwner(newOwner);
+	}
+	
+	/**
+	 * Deletes all shops this player owns a {@link ShopManager#reload()} is called after this operation finished
+	 *
+	 * @param player the player to delete the shops from
+	 */
+	public CompletableFuture<Integer> deleteAllShops(UUID player) {
+		var future = database.deleteAllShopsForOwner(player);
+		future.whenComplete((changes, _) -> {
+			if(changes > 0){
+				reload();
+			}
+		});
+		return future;
+	}
+	
+	/**
+	 * Transfers all shops from one player to another a {@link ShopManager#reload()} is called after the operation finishes
+	 *
+	 * @param from the player to take the shops from
+	 * @param to the player to transfer the shops to
+	 */
+	public CompletableFuture<Integer> transferAllShops(UUID from, UUID to, TransferBehaviour behaviour) {
+		var future = database.transferAllShops(from, to, behaviour);
+		future.whenComplete((changes, _) -> {
+			if(changes > 0){
+				reload();
+			}
+		});
+		return future;
 	}
 	
 	private void migrateData() {
@@ -215,7 +271,7 @@ public class ShopManager{
 	}
 	
 	public List<AbstractShop> getShops(ChunkKey chunkKey) {
-		return shopsByChunk.getOrDefault(chunkKey, new ArrayList<>());
+		return shopsByChunk.getOrDefault(chunkKey, Collections.emptyList());
 	}
 	
 	public int getNumberOfShops() {
@@ -232,11 +288,13 @@ public class ShopManager{
 	
 	public void reload() {
 		shopClientManager.setLoadingShops(true);
+		
 		if(!allShops.isEmpty()){
-			//if shops already exist save them before doing a reload
+			// Save existing shops before reloading.
 			saveAllShops();
 			shopClientManager.reload();
 		}
+		
 		allShops.clear();
 		shopsBySign.clear();
 		shopsByContainer.clear();
@@ -248,25 +306,56 @@ public class ShopManager{
 		
 		migrateData();
 		PlayerNameCache.initialize();
-		getDatabase().getShops(false).thenAccept(shops -> {
+		
+		getDatabase().getShops(false).thenCompose(shops -> {
+			List<CompletableFuture<Void>> loadFutures = new ArrayList<>();
+			
 			for(var shop : shops){
-				if(!addShop(shop)){
-					//no 2 shops can be at one location, since the initial loading happend via a SORT BY the newer one was registered first so refuse to load this one.
-					logger.warning("Plugin tried to register 2 shops at the same location! Marking older one as destroyed: " + shop);
+				if(!addShopToCache(shop)){
+					logger.warning("Plugin tried to register 2 shops at the same location! " + "Marking older one as destroyed: " + shop);
 					database.removeShop(shop);
 					continue;
 				}
-				//if chunk its in is already loaded, calculate it here
+				
 				if(shop.isChunkLoaded()){
-					loadShop(shop);
+					CompletableFuture<Void> loadFuture = shop.load().handle((result, exception) -> {
+						if(exception != null){
+							logger.log(Level.SEVERE, "Failed to load shop: " + shop, exception);
+						} else if(result.isIndicatedRemoval()){
+							logger.warning("Shop %s is no longer valid after plugin reload. Reason: '%s'. Requesting removal.".formatted(shop,
+									result));
+							unregisterShop(shop);
+						}
+						
+						return null;
+					});
+					
+					loadFutures.add(loadFuture);
 				} else {
 					addUnloadedShopToChunkList(shop);
 				}
 			}
-			logger.log(Level.INFO, "Loaded " + shops.size() + " Shops!");
-			for(var hook : plugin.getShopServiceProvider().getShopLoadHooks()){
-				hook.accept(allShops.values());
+			
+			//wait for shop loading to finish
+			return CompletableFuture.allOf(loadFutures.toArray(CompletableFuture[]::new)).thenRun(() -> {
+				logger.log(Level.INFO, "Loaded " + shops.size() + " shops!");
+				
+				// give a cloned copy to the plugins
+				var loadedShops = List.copyOf(allShops.values());
+				
+				for(var hook : plugin.getShopServiceProvider().getShopLoadHooks()){
+					try{
+						hook.accept(loadedShops);
+					} catch(Exception exception){
+						logger.log(Level.SEVERE, "Shop load hook failed", exception);
+					}
+				}
+			});
+		}).whenComplete((_, exception) -> {
+			if(exception != null){
+				logger.log(Level.SEVERE, "Failed to reload shops", exception);
 			}
+			
 			shopClientManager.setLoadingShops(false);
 		});
 	}
@@ -274,7 +363,7 @@ public class ShopManager{
 	/**
 	 * Adds a shop to the runtime cache, if the shop was added or not
 	 */
-	private boolean addShop(AbstractShop shop) {
+	private boolean addShopToCache(AbstractShop shop) {
 		if(shopsBySign.containsKey(shop.getSignKey())){
 			return false;
 		}
@@ -313,7 +402,7 @@ public class ShopManager{
 				logger().debug("Shop Creation timed out for player: " + player.getName());
 				cancelShopCreationProcess(process.getPlayer());
 			}
-		}, 30 * 20); // 30 seconds * 20 ticks
+		}, 30L * 20); // 30 seconds * 20 ticks
 	}
 	
 	public boolean isCreatingShop(Player player) {
@@ -365,7 +454,7 @@ public class ShopManager{
 			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
 			Sign sign = process.getSign();
 			plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
-				if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign wallSign)){
+				if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
 					//its not a wall sign do not update the sign location
 					return;
 				}
@@ -393,7 +482,7 @@ public class ShopManager{
 	/**
 	 * Removes a shop from the runtime cache
 	 */
-	private void removeShop(AbstractShop shop) {
+	private void removeShopFromCache(AbstractShop shop) {
 		allShops.remove(shop.getId(), shop);
 		shopsBySign.remove(shop.getSignKey(), shop);
 		shopsByContainer.remove(shop.getContainerKey(), shop);
@@ -413,48 +502,45 @@ public class ShopManager{
 	}
 	
 	/**
-	 * Loads a shop chunk and reads out it's data
-	 *
-	 * @param shop
-	 */
-	private CompletableFuture<AbstractShop> loadShop(AbstractShop shop) {
-		CompletableFuture<AbstractShop> future = new CompletableFuture<>();
-		if(shop.isLoaded()){
-			future.complete(shop);
-			return future;
-		}
-		plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), _ -> {
-			if(!shop.load()){
-				unregisterShop(shop);
-			}
-			future.complete(shop);
-		});
-		return future;
-	}
-	
-	/**
 	 * Registers a new shop and stores it in the database
 	 */
-	public void registerShop(AbstractShop shop) {
+	public CompletableFuture<ShopLoadResult> registerShop(AbstractShop shop) {
 		//loads the shop if not yet loaded needed to accurately store data in database
-		loadShop(shop).thenAccept(s -> {
-			if(!addShop(shop)){
-				logger.severe(
-						"A shop was registered at %s but another shop already exists in the cache for this location! Report this issue to the developer!".formatted(
-								shop.getSignLocation()));
-			}
-			database.addShop(shop);
-			database.logAction(shop.getOwner(), shop, ShopActionType.INIT);
-			//schedules shop client updates one tick after creation, otherwise the initial "load" method of shops sometimes takes priority in showing the default shop state instead
-			plugin.getFoliaLib().getScheduler().runAtLocationLater(shop.getSignLocation(), _ -> shopClientManager.updateShop(shop), 1);
-		});
+		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
+		try{
+			shop.load().thenAccept(s -> {
+				if(s.isIndicatedRemoval()){
+					unregisterShop(shop);
+					logger.severe("A shop could not be loaded and will be removed " + s);
+					future.complete(s);
+					return;
+				}
+				
+				if(!addShopToCache(shop)){
+					logger.severe(
+							"A shop was registered at %s but another shop already exists in the cache for this location! Report this issue to the developer!".formatted(
+									shop.getSignLocation()));
+					return;
+				}
+				database.addShop(shop);
+				database.logAction(shop.getOwner(), shop, ShopActionType.INIT);
+				//schedules shop client updates one tick after creation, otherwise the initial "load" method of shops sometimes takes priority in showing the default shop state instead
+				plugin.getFoliaLib().getScheduler().runAtLocationLater(shop.getSignLocation(), _ -> shopClientManager.updateShop(shop), 1);
+				future.complete(s);
+			});
+		} catch(Exception e){
+			logger.severe("Unable to register new shop", e);
+			return CompletableFuture.completedFuture(ShopLoadResult.UNKNOWN_ERROR);
+		}
+		return future;
 	}
 	
 	/**
 	 * Unregisters a shop and invalidates its database reference
 	 */
 	public void unregisterShop(AbstractShop shop) {
-		removeShop(shop);
+		logger.warning("Unregistering shop %s".formatted(shop));
+		removeShopFromCache(shop);
 		database.removeShop(shop);
 		shopClientManager.cleanupShop(shop);
 	}
@@ -508,7 +594,7 @@ public class ShopManager{
 	}
 	
 	public List<AbstractShop> getShops(UUID playerId) {
-		return playerShops.getOrDefault(playerId, new ArrayList<>());
+		return playerShops.getOrDefault(playerId, Collections.emptyList());
 	}
 	
 	public List<AbstractShop> getShops(Chunk chunk) {
@@ -528,8 +614,10 @@ public class ShopManager{
 		}
 		
 		for(AbstractShop shop : shops){
-			plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), task -> {
-				if(!shop.load()){
+			plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), _ -> {
+				ShopLoadResult result = shop.loadFromRegionThread();
+				if(result.isIndicatedRemoval()){
+					logger.warning("Shop %s is no longer valid during chunk loading Reason '%s' requesting removal".formatted(shop, result));
 					unregisterShop(shop);
 				}
 			});

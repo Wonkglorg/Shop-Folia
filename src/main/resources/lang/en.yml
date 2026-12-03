@@ -79,6 +79,8 @@ transaction:
       use-own-shop: "<gray>You cannot use your own shop."
       # called when 2 players try to transact with a shop at the same time
       shop-performing-transaction: "<red>Shop is transacting with another player."
+      # called when the player lacks shop.use or shop.use.sell permissions for this shop
+      player-no-permission: "<red>You do not have permission to trade with this shop!"
       # called when a player tries to transact with a shop that is currently on cooldown for them
       player-cooldown: "<red>You can't trade with this shop for another %duration%!"
       # called when a player tries to transact with a shop where they already reached their limit on possible transacts
@@ -105,6 +107,8 @@ transaction:
       use-own-shop: "<gray>You cannot use your own shop."
       # called when 2 players try to transact with a shop at the same time
       shop-performing-transaction: "<red>Shop is transacting with another player."
+      # called when the player lacks shop.use or shop.use.buy permissions for this shop
+      player-no-permission: "<red>You do not have permission to trade with this shop!"
       # called when a player tries to transact with a shop that is currently on cooldown for them
       player-cooldown: "<red>You can't trade with this shop for another %duration%!"
       # called when a player tries to transact with a shop where they already reached their limit on possible transacts
@@ -131,6 +135,8 @@ transaction:
       use-own-shop: "<gray>You cannot use your own shop."
       # called when 2 players try to transact with a shop at the same time
       shop-performing-transaction: "<red>Shop is transacting with another player."
+      # called when the player lacks shop.use or shop.use.barter permissions for this shop
+      player-no-permission: "<red>You do not have permission to barter with this shop!"
       # called when a player tries to transact with a shop that is currently on cooldown for them
       player-cooldown: "<red>You can't trade with this shop for another %duration%!"
       # called when a player tries to transact with a shop where they already reached their limit on possible transacts
@@ -157,6 +163,8 @@ transaction:
       use-own-shop: "<gray>You cannot use your own shop."
       # called when 2 players try to transact with a shop at the same time
       shop-performing-transaction: "<red>Shop is transacting with another player."
+      # called when the player lacks shop.use or shop.use.gamble permissions for this shop
+      player-no-permission: "<red>You do not have permission to gamble at shops!"
       # called when a player tries to transact with a shop that is currently on cooldown for them
       player-cooldown: "<red>You can't trade with this shop for another %duration%!"
       # called when a player tries to transact with a shop where they already reached their limit on possible transacts
@@ -551,6 +559,7 @@ command:
         - "<gray>/shop debug nearby [radius] <white>- Show nearby shops"
         - "<gray>/shop debug location <white>- Check shop at your location"
         - "<gray>/shop debug stats <white>- Show shop statistics"
+        - "<gray>/shop debug refill <white>- Refills the shop being looked at with the item it is transacting"
         - "<gray>/shop debug shop <shop-id> <white>- Show shop information"
 
       player:
@@ -589,7 +598,10 @@ command:
         header:
           - "<yellow>Shop Debug Statistics"
           - "<gray>Total shops: <white>%total-shops%"
-
+      refill:
+        not-at-cursor: "<red>No shop sign on crosshair!"
+        no-item: "<red>The shop has no transacting item defined!"
+        success: "<green>Refilled shop!"
       shop:
         not-found: "<red>Shop not found: <white>%shop-id%"
         not-at-cursor: "<red>No shop sign on crosshair! Look at a valid shop or specify the shops uuid"

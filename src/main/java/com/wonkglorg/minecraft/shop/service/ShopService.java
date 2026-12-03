@@ -5,12 +5,12 @@ import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.OfflinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
-import java.util.Map;
-import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public interface ShopService{
@@ -35,7 +35,7 @@ public interface ShopService{
 	/**
 	 * Adds a new shop and writes it to the database
 	 */
-	void addShop(AbstractShop shop);
+	CompletableFuture<ShopLoadResult> addShop(AbstractShop shop);
 	
 	/**
 	 * Removes a shop and marks it as delete in the database

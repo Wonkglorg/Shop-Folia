@@ -9,6 +9,7 @@ import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
@@ -19,7 +20,6 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import lombok.Getter;
-import lombok.Setter;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
@@ -82,10 +82,8 @@ public abstract class ShopCreationProcess{
 	 * If the shop was created via a method that required no sign
 	 */
 	protected boolean isFakeSign = false;
-	@Setter
 	@Getter
 	protected ItemStack itemStack = null;
-	@Setter
 	@Getter
 	protected ItemStack secondaryStack = null;
 	
@@ -128,6 +126,14 @@ public abstract class ShopCreationProcess{
 				secondaryStack,
 				finishedInitialisation,
 				isCancelled);
+	}
+	
+	public void setItemStack(ItemStack itemStack) {
+		this.itemStack = itemStack.clone();
+	}
+	
+	public void setSecondaryStack(ItemStack secondaryStack) {
+		this.secondaryStack = secondaryStack.clone();
 	}
 	
 	/**
@@ -207,15 +213,19 @@ public abstract class ShopCreationProcess{
 				shop.setSecondaryItemStack(secondaryStack);
 			}
 		}
-		
-		boolean loaded = shop.load();
-		if(!loaded){
-			logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
+		try{
+			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
+			if(result.isIndicatedRemoval()){
+				logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
+				return null;
+			}
+			shop.updateSign();
+			finishedInitialisation = true;
+			return shop;
+		} catch(Exception e){
+			logger().severe("Unable to create Shop from creation process", e);
+			Thread.currentThread().interrupt();
 			return null;
 		}
-		
-		shop.updateSign();
-		finishedInitialisation = true;
-		return shop;
 	}
 }
