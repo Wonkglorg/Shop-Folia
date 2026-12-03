@@ -213,15 +213,19 @@ public abstract class ShopCreationProcess{
 				shop.setSecondaryItemStack(secondaryStack);
 			}
 		}
-		
-		ShopLoadResult result = shop.load();
-		if(result != ShopLoadResult.OK){
-			logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
+		try{
+			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
+			if(result.isIndicatedRemoval()){
+				logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
+				return null;
+			}
+			shop.updateSign();
+			finishedInitialisation = true;
+			return shop;
+		} catch(Exception e){
+			logger().severe("Unable to create Shop from creation process", e);
+			Thread.currentThread().interrupt();
 			return null;
 		}
-		
-		shop.updateSign();
-		finishedInitialisation = true;
-		return shop;
 	}
 }

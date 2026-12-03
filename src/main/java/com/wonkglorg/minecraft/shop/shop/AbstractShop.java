@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop.shop;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
@@ -87,6 +88,8 @@ import java.util.Objects;
 import static java.util.Objects.requireNonNull;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import static java.util.concurrent.CompletableFuture.completedFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -340,68 +343,101 @@ public abstract class AbstractShop{
 	}
 	
 	/**
-	 * Loads the shops chunk data and replaces it with the one currently cached
+	 * Same as {@link #load()} but without the scheduler overhead, this method HAS to be called from a proper region thread when on folia. <br> <br>
+	 * Attempts to load this shops data if not already loaded. <br>
+	 * The loading mechanism runs a scheduled task at the signs location and loads the chunk if not loaded yet
+	 * This is called internally by the {@link ShopManager} and does not need to be called externally unless not registered via the manager. <br>
+	 * <br> Wait for the future to complete before using the shop reference, as values might not have yet initialized and are stale references to the last offline cache
 	 *
-	 * @return if the shop fails to load due to no longer being valid or another issue returns false
+	 * @return the result of the loading request
 	 */
-	public ShopLoadResult load() {
-		Block signBlock = signLocation.getBlock();
-		if(signBlock.getType() == Material.AIR){
-			logger().warning("Error attempting to load shop! No sign found for Shop (detected: AIR), deleting shop: " + this);
-			return ShopLoadResult.NO_SIGN;
+	public @NotNull ShopLoadResult loadFromRegionThread() {
+		if(isLoaded){
+			return ShopLoadResult.ALREADY_LOADED;
 		}
-		
-		if(!(signBlock.getBlockData() instanceof WallSign wallSign)){
-			logger().warning("Error attempting to load shop! Sign Block for Shop is not a WallSign (detected: " +
-							 signBlock.getType() +
-							 "), deleting shop: " +
-							 this);
-			return ShopLoadResult.NO_SIGN;
-		}
-		
-		// Refresh the sign direction from the actual world state.
-		facing = wallSign.getFacing();
-		
-		// The primary container is directly behind the sign.
-		Block containerBlock = signBlock.getRelative(facing.getOppositeFace());
-		
-		if(!shopManager().isAllowedContainer(containerBlock)){
-			logger().warning("Error attempting to load shop! Invalid block type detected when trying to load Shop Container (detected: " +
-							 containerBlock.getType() +
-							 "), deleting shop: " +
-							 this);
-			return ShopLoadResult.INVALID_CONTAINER;
-		}
-		
-		// Refresh the primary container references.
-		containerLocation = containerBlock.getLocation();
-		containerKey = BlockKey.of(containerBlock);
-		
-		// Always reset the secondary container first. This handles cases where
-		// a previously-double chest has since become a single chest or another container.
-		removeSecondaryContainerLocation();
-		
-		// Cache the second half when the attached container is a double chest.
-		if(containerBlock.getBlockData() instanceof Chest chestData && chestData.getType() != Type.SINGLE){
-			
-			BlockFace otherChestDirection = getOtherChestDirection(chestData.getType(), chestData.getFacing());
-			
-			if(otherChestDirection != null){
-				addSecondaryContainerLocation(new Location(containerLocation.getWorld(),
-						containerKey.x() + (double) otherChestDirection.getModX(),
-						containerKey.y() + (double) otherChestDirection.getModY(),
-						containerKey.z() + (double) otherChestDirection.getModZ()));
+		try{
+			Block signBlock = signLocation.getBlock();
+			if(signBlock.getType() == Material.AIR){
+				logger().warning("Error attempting to load shop! No sign found for Shop (detected: AIR), deleting shop: " + this);
+				return ShopLoadResult.NO_SIGN;
 			}
+			
+			if(!(signBlock.getBlockData() instanceof WallSign wallSign)){
+				logger().warning("Error attempting to load shop! Sign Block for Shop is not a WallSign (detected: " +
+								 signBlock.getType() +
+								 "), deleting shop: " +
+								 this);
+				return ShopLoadResult.NO_SIGN;
+			}
+			
+			// Refresh the sign direction from the actual world state.
+			facing = wallSign.getFacing();
+			
+			// The primary container is directly behind the sign.
+			Block containerBlock = signBlock.getRelative(facing.getOppositeFace());
+			
+			if(!shopManager().isAllowedContainer(containerBlock)){
+				logger().warning("Error attempting to load shop! Invalid block type detected when trying to load Shop Container (detected: " +
+								 containerBlock.getType() +
+								 "), deleting shop: " +
+								 this);
+				return ShopLoadResult.INVALID_CONTAINER;
+			}
+			
+			// Refresh the primary container references.
+			containerLocation = containerBlock.getLocation();
+			containerKey = BlockKey.of(containerBlock);
+			
+			// Cache the second half when the attached container is a double chest.
+			if(containerBlock.getBlockData() instanceof Chest chestData && chestData.getType() != Type.SINGLE){
+				BlockFace otherChestDirection = getOtherChestDirection(chestData.getType(), chestData.getFacing());
+				
+				if(otherChestDirection != null){
+					addSecondaryContainerLocation(new Location(containerLocation.getWorld(),
+							containerKey.x() + (double) otherChestDirection.getModX(),
+							containerKey.y() + (double) otherChestDirection.getModY(),
+							containerKey.z() + (double) otherChestDirection.getModZ()));
+				}
+			} else {
+				// handles cases where previously-double chest has since become a single chest or another container.
+				removeSecondaryContainerLocation();
+			}
+			
+			//set the default sign data on join before stock gets calculated and per client sign packets get sent
+			setDefaultSignData(signBlock);
+			
+			//the world/container data is valid, refresh stock and state.
+			updateStock();
+			
+			isLoaded = true;
+			return ShopLoadResult.OK;
+		} catch(Exception e){
+			logger().severe("Error while loading shop ", e);
+			return ShopLoadResult.UNKNOWN_ERROR;
+		}
+	}
+	
+	/**
+	 * Attempts to load this shops data if not already loaded. <br>
+	 * The loading mechanism runs a scheduled task at the signs location and loads the chunk if not loaded yet
+	 * This is called internally by the {@link ShopManager} and does not need to be called externally unless not registered via the manager. <br>
+	 * <br> Wait for the future to complete before using the shop reference, as values might not have yet initialized and are stale references to the last offline cache
+	 *
+	 * @return the future containing the result of the loading request
+	 */
+	public @NotNull CompletableFuture<@NotNull ShopLoadResult> load() {
+		if(isLoaded){
+			return completedFuture(ShopLoadResult.ALREADY_LOADED);
+		}
+		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
+		try{
+			ShopPlugin.getPlugin().getFoliaLib().getScheduler().runAtLocation(signLocation, _ -> future.complete(loadFromRegionThread()));
+		} catch(Exception e){
+			logger().severe("Error while loading shop ", e);
+			future.complete(ShopLoadResult.UNKNOWN_ERROR);
 		}
 		
-		//set the default sign data on join before stock gets calculated and per client sign packets get sent
-		setDefaultSignData(signBlock);
-		
-		// Now that the world/container data is valid, refresh stock and state.
-		updateStock();
-		
-		isLoaded = true;
-		return ShopLoadResult.OK;
+		return future;
 	}
 	
 	/**
