@@ -41,6 +41,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -49,7 +50,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Future;
 import java.util.logging.Level;
 
 /**
@@ -260,7 +260,7 @@ public class ShopManager{
 	}
 	
 	public List<AbstractShop> getShops(ChunkKey chunkKey) {
-		return shopsByChunk.getOrDefault(chunkKey, new ArrayList<>());
+		return shopsByChunk.getOrDefault(chunkKey, Collections.emptyList());
 	}
 	
 	public int getNumberOfShops() {
@@ -553,7 +553,7 @@ public class ShopManager{
 	}
 	
 	public List<AbstractShop> getShops(UUID playerId) {
-		return playerShops.getOrDefault(playerId, new ArrayList<>());
+		return playerShops.getOrDefault(playerId,  Collections.emptyList());
 	}
 	
 	public List<AbstractShop> getShops(Chunk chunk) {
