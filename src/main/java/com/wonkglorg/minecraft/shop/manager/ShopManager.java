@@ -288,11 +288,13 @@ public class ShopManager{
 	
 	public void reload() {
 		shopClientManager.setLoadingShops(true);
+		
 		if(!allShops.isEmpty()){
-			//if shops already exist save them before doing a reload
+			// Save existing shops before reloading.
 			saveAllShops();
 			shopClientManager.reload();
 		}
+		
 		allShops.clear();
 		shopsBySign.clear();
 		shopsByContainer.clear();
@@ -304,34 +306,54 @@ public class ShopManager{
 		
 		migrateData();
 		PlayerNameCache.initialize();
-		getDatabase().getShops(false).thenAccept(shops -> {
+		
+		getDatabase().getShops(false).thenCompose(shops -> {
+			List<CompletableFuture<Void>> loadFutures = new ArrayList<>();
+			
 			for(var shop : shops){
 				if(!addShopToCache(shop)){
-					//no 2 shops can be at one location, since the initial loading happend via a SORT BY the newer one was registered first so refuse to load this one.
-					logger.warning("Plugin tried to register 2 shops at the same location! Marking older one as destroyed: " + shop);
+					logger.warning("Plugin tried to register 2 shops at the same location! " + "Marking older one as destroyed: " + shop);
 					database.removeShop(shop);
 					continue;
 				}
-				//if chunk its in is already loaded, calculate it here
+				
 				if(shop.isChunkLoaded()){
-					shop.load().thenAccept(r -> {
-						if(r.isIndicatedRemoval()){
-							logger.warning("Shops %s is not longer valid after plugin reload Reason '%s', requesting removal ".formatted(shop, r));
+					CompletableFuture<Void> loadFuture = shop.load().handle((result, exception) -> {
+						if(exception != null){
+							logger.log(Level.SEVERE, "Failed to load shop: " + shop, exception);
+						} else if(result.isIndicatedRemoval()){
+							logger.warning("Shop %s is no longer valid after plugin reload. Reason: '%s'. Requesting removal.".formatted(shop,
+									result));
 							unregisterShop(shop);
 						}
+						
+						return null;
 					});
+					
+					loadFutures.add(loadFuture);
 				} else {
 					addUnloadedShopToChunkList(shop);
 				}
 			}
-			logger.log(Level.INFO, "Loaded " + shops.size() + " Shops!");
-			for(var hook : plugin.getShopServiceProvider().getShopLoadHooks()){
-				hook.accept(allShops.values());
-			}
-			shopClientManager.setLoadingShops(false);
-		}).whenComplete((result, exception) -> {
+			
+			//wait for shop loading to finish
+			return CompletableFuture.allOf(loadFutures.toArray(CompletableFuture[]::new)).thenRun(() -> {
+				logger.log(Level.INFO, "Loaded " + shops.size() + " shops!");
+				
+				// give a cloned copy to the plugins
+				var loadedShops = List.copyOf(allShops.values());
+				
+				for(var hook : plugin.getShopServiceProvider().getShopLoadHooks()){
+					try{
+						hook.accept(loadedShops);
+					} catch(Exception exception){
+						logger.log(Level.SEVERE, "Shop load hook failed", exception);
+					}
+				}
+			});
+		}).whenComplete((_, exception) -> {
 			if(exception != null){
-				logger.severe("Failed to reload shops: " + exception);
+				logger.log(Level.SEVERE, "Failed to reload shops", exception);
 			}
 			
 			shopClientManager.setLoadingShops(false);
@@ -498,6 +520,7 @@ public class ShopManager{
 					logger.severe(
 							"A shop was registered at %s but another shop already exists in the cache for this location! Report this issue to the developer!".formatted(
 									shop.getSignLocation()));
+					return;
 				}
 				database.addShop(shop);
 				database.logAction(shop.getOwner(), shop, ShopActionType.INIT);
