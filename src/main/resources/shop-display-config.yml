@@ -11,17 +11,103 @@ display:
     - GLASS_CASE
     - LARGE_ITEM
     - ITEM_FRAME
-  # This controls whether the item frames of shop displays are glowing #
-  glowing-item-frame: false
-
+  # by default all displays are placed at the center of the container, if the container is a double container the left container's center contains item one and the right's center item two
   definition:
+    # dropped item view
     ITEM:
-      offset:
-        x: 0
-        y: 0
-        z: 0
+      # item placement offsets, NOTE dropped item packets can still be moved by minecraft mechanics as normal items would, only the block immediately above the container is protected from such actions
+      offsets:
+        single-item-shop:
+          single-container:
+            x: 0
+            y: 0
+            z: 0
+          double-container:
+            x: 0
+            y: 0
+            z: 0
+        double-item-shop:
+          single-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
+          double-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
+    # item inside glass case
     GLASS_CASE:
-
+      # item placement offsets
+      offsets:
+        single-item-shop:
+          single-container:
+            x: 0
+            y: 0
+            z: 0
+          double-container:
+            x: 0
+            y: 0
+            z: 0
+        double-item-shop:
+          single-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
+          double-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
+    #large placed item
     LARGE_ITEM:
-
+      # item placement offsets
+      offsets:
+        single-item-shop:
+          single-container:
+            x: 0
+            y: 0
+            z: 0
+          double-container:
+            x: 0
+            y: 0
+            z: 0
+        double-item-shop:
+          single-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
+          double-container:
+            first:
+              x: 0
+              y: 0
+              z: 0
+            second:
+              x: 0
+              y: 0
+              z: 0
     ITEM_FRAME:
+      glowing: false

@@ -53,7 +53,6 @@ public abstract class AbstractDisplay{
 	public static AbstractDisplay createDisplay(DisplayType type, AbstractShop shop) {
 		return switch(type) {
 			case NONE -> new NonDisplay(shop);
-			case TEXT -> new TextDisplay(shop);
 			case ITEM -> new ItemDisplay(shop);
 			case LARGE_ITEM -> new LargeItemDisplay(shop);
 			case GLASS_CASE -> new GlassCaseDisplay(shop);

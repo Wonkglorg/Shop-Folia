@@ -7,7 +7,6 @@ import java.util.function.Predicate;
 
 public enum DisplayType{
 	NONE(s -> true),
-	TEXT(s -> true),
 	ITEM(s -> s.getAboveContainer().getBlock().getType() == Material.AIR),
 	LARGE_ITEM(s -> s.getAboveContainer().getBlock().getType() == Material.AIR),
 	GLASS_CASE(s -> s.getAboveContainer().getBlock().getType() == Material.AIR),
