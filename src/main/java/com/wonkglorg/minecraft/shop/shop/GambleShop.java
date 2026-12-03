@@ -87,7 +87,7 @@ public class GambleShop extends AbstractShop{
 			return null;
 		}
 		ItemStack stack = gambleItems.get(index);
-		item = stack;
+		item = stack.clone();
 		return stack;
 	}
 	
@@ -100,7 +100,10 @@ public class GambleShop extends AbstractShop{
 		if(item == null && !gambleItems.isEmpty()){
 			item = rollNextItem();
 		}
-		return item;
+		if(item != null){
+			return item.clone();
+		}
+		return null;
 	}
 	
 	@Override

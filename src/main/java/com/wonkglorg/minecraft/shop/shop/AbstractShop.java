@@ -553,7 +553,7 @@ public abstract class AbstractShop{
 	}
 	
 	/**
-	 * @return copy of the main item of this shop (always with a count of 1)
+	 * @return copy of the main item of this shop (always with a count of 1), unless it is a {@link GambleShop} then a copy of the last rolled item reward is returned
 	 */
 	public @Nullable ItemStack getItemStack() {
 		if(item != null){
