@@ -92,7 +92,7 @@ public class GambleShop extends AbstractShop{
 	}
 	
 	/**
-	 * @return the last item rolled by {@link #rollNextItem()}
+	 * @return a copy of the last item rolled by {@link #rollNextItem()}
 	 */
 	@Override
 	public ItemStack getItemStack() {

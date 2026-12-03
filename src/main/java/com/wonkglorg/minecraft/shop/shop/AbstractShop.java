@@ -553,7 +553,8 @@ public abstract class AbstractShop{
 	}
 	
 	/**
-	 * @return copy of the main item of this shop (always with a count of 1), unless it is a {@link GambleShop} then a copy of the last rolled item reward is returned
+	 * @return copy of the main item of this shop (always with a count of 1),
+	 * <br> unless it is a {@link GambleShop} then a copy of the last rolled item reward is returned
 	 */
 	public @Nullable ItemStack getItemStack() {
 		if(item != null){
@@ -694,7 +695,7 @@ public abstract class AbstractShop{
 	 * @param player the player
 	 */
 	public ShopStateClient getClientShopState(Player player) {
-		return getClientShopState(PlayerManager.getOnlineProfileIfCached(player.getUniqueId()));
+		return getClientShopState(PlayerManager.getOnlineProfile(player));
 	}
 	
 	/**
@@ -822,7 +823,6 @@ public abstract class AbstractShop{
 	 * @param player the player this will be sent to (used for floodgate integration)
 	 */
 	public static void shopPlaceholders(LangRequest request, AbstractShop shop, boolean includeHover, OfflinePlayer player) {
-		//@formatter:off
 		ItemStack item = shop.item;
 		
 		//bedrock can't have hover items
@@ -830,6 +830,7 @@ public abstract class AbstractShop{
 			includeHover = false;
 		}
 		
+		//@formatter:off
 		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
 		request.replace("%owner%", shop::getOwnerNameFormatted)
 			   .replace("%stock-state%",shop.getShopState().toString())
@@ -847,30 +848,28 @@ public abstract class AbstractShop{
 						.replace("%total-purchase-limit%",shop.getSetting(PURCHASE_LIMIT));
 			}
 		}
-		
+		//@formatter:on
 		
 		if(item != null){
 			request.replace("%item-type%", item.getType().toString());
 			if(includeHover){
-				request.replace("%item%", ()->itemName(item,FormatUse.TEXT).hoverEvent(getItemHover(item)));
-			}else{
-				request.replace("%item%", ()->itemName(item,FormatUse.TEXT));
+				request.replace("%item%", () -> itemName(item, FormatUse.TEXT).hoverEvent(getItemHover(item)));
+			} else {
+				request.replace("%item%", () -> itemName(item, FormatUse.TEXT));
 			}
 		}
 		
 		ItemStack barterItem = shop.secondaryItem;
 		if(barterItem != null){
-			request.replace("%barter-item-type%", barterItem.getType().toString())
-			       .replace("%barter-item-amount%", formatPrice(shop.getPrice()));
+			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shop.getPrice()));
 			
-
 			if(includeHover){
-				request.replace("%barter-item%", ()->itemName(barterItem,FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
-			}else{
-				request.replace("%barter-item%", ()->itemName(barterItem,FormatUse.TEXT));
+				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
+			} else {
+				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT));
 			}
 		}
-		//@formatter:on
+		
 	}
 	
 	/**
