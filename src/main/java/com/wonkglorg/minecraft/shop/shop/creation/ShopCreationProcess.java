@@ -9,6 +9,7 @@ import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
@@ -19,7 +20,6 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import lombok.Getter;
-import lombok.Setter;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
@@ -214,8 +214,8 @@ public abstract class ShopCreationProcess{
 			}
 		}
 		
-		boolean loaded = shop.load();
-		if(!loaded){
+		ShopLoadResult result = shop.load();
+		if(result != ShopLoadResult.OK){
 			logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
 			return null;
 		}

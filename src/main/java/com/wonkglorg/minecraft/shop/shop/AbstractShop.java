@@ -344,11 +344,11 @@ public abstract class AbstractShop{
 	 *
 	 * @return if the shop fails to load due to no longer being valid or another issue returns false
 	 */
-	public boolean load() {
+	public ShopLoadResult load() {
 		Block signBlock = signLocation.getBlock();
 		if(signBlock.getType() == Material.AIR){
 			logger().warning("Error attempting to load shop! No sign found for Shop (detected: AIR), deleting shop: " + this);
-			return false;
+			return ShopLoadResult.NO_SIGN;
 		}
 		
 		if(!(signBlock.getBlockData() instanceof WallSign wallSign)){
@@ -356,7 +356,7 @@ public abstract class AbstractShop{
 							 signBlock.getType() +
 							 "), deleting shop: " +
 							 this);
-			return false;
+			return ShopLoadResult.NO_SIGN;
 		}
 		
 		// Refresh the sign direction from the actual world state.
@@ -370,7 +370,7 @@ public abstract class AbstractShop{
 							 containerBlock.getType() +
 							 "), deleting shop: " +
 							 this);
-			return false;
+			return ShopLoadResult.INVALID_CONTAINER;
 		}
 		
 		// Refresh the primary container references.
@@ -401,7 +401,7 @@ public abstract class AbstractShop{
 		updateStock();
 		
 		isLoaded = true;
-		return true;
+		return ShopLoadResult.OK;
 	}
 	
 	/**

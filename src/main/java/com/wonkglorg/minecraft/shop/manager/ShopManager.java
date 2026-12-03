@@ -17,6 +17,7 @@ import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.SignCreationProcess;
@@ -358,7 +359,7 @@ public class ShopManager{
 				logger().debug("Shop Creation timed out for player: " + player.getName());
 				cancelShopCreationProcess(process.getPlayer());
 			}
-		}, 30 * 20); // 30 seconds * 20 ticks
+		}, 30L * 20); // 30 seconds * 20 ticks
 	}
 	
 	public boolean isCreatingShop(Player player) {
@@ -410,7 +411,7 @@ public class ShopManager{
 			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
 			Sign sign = process.getSign();
 			plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
-				if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign wallSign)){
+				if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
 					//its not a wall sign do not update the sign location
 					return;
 				}
@@ -469,8 +470,10 @@ public class ShopManager{
 			return future;
 		}
 		plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), _ -> {
-			if(!shop.load()){
-				unregisterShop(shop);
+			ShopLoadResult result = shop.load();
+			if(result != ShopLoadResult.OK){
+				future.completeExceptionally(new IllegalStateException("Failed to load shop: " + shop.getId() + " reason: " + result));
+				return;
 			}
 			future.complete(shop);
 		});
@@ -482,7 +485,13 @@ public class ShopManager{
 	 */
 	public void registerShop(AbstractShop shop) {
 		//loads the shop if not yet loaded needed to accurately store data in database
-		loadShop(shop).thenAccept(s -> {
+		loadShop(shop).whenComplete((s, t) -> {
+			if(t != null){
+				unregisterShop(shop);
+				logger.severe("A shop could not be loaded and will be removed ", t);
+				return;
+			}
+			
 			if(!addShop(shop)){
 				logger.severe(
 						"A shop was registered at %s but another shop already exists in the cache for this location! Report this issue to the developer!".formatted(
@@ -553,7 +562,7 @@ public class ShopManager{
 	}
 	
 	public List<AbstractShop> getShops(UUID playerId) {
-		return playerShops.getOrDefault(playerId,  Collections.emptyList());
+		return playerShops.getOrDefault(playerId, Collections.emptyList());
 	}
 	
 	public List<AbstractShop> getShops(Chunk chunk) {
@@ -574,7 +583,7 @@ public class ShopManager{
 		
 		for(AbstractShop shop : shops){
 			plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), task -> {
-				if(!shop.load()){
+				if(shop.load() != ShopLoadResult.OK){
 					unregisterShop(shop);
 				}
 			});
