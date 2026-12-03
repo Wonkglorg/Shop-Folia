@@ -36,14 +36,6 @@ public class PlayerNameCache{
 		if(cachedName != null){
 			return cachedName;
 		}
-		
-		// If the player is not in the cache, add a placeholder name before attempting to load from OfflinePlayer
-		// This is to avoid issues with Bukkit.getOfflinePlayer(uuid).getName() causing a recursive error loop in 1.21.5
-		// if we run into the recursive loop issue, then we'll just return the placeholder name in the future instead of lagging the server
-		String shortId = uuid.toString();
-		String unknownPlayerString = "Unknown Player (" + shortId.substring(0, 3) + "..." + shortId.substring(shortId.length() - 3) + ")";
-		cache.put(uuid, unknownPlayerString);
-		
 		// Try loading from OfflinePlayer once, otherwise we'll just return the placeholder name
 		try{
 			OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
@@ -51,6 +43,7 @@ public class PlayerNameCache{
 				String name = player.getName();
 				if(name != null){
 					cache.put(uuid, name);
+					shopDatabase().addPlayer(uuid, name);
 					return name;
 				}
 			} else {
@@ -63,14 +56,14 @@ public class PlayerNameCache{
 		}
 		
 		// Return placeholder name as fallback
-		return unknownPlayerString;
+		return "Unknown(" + uuid + ")";
 	}
 	
 	/**
 	 * Gets the uuid from a specified name
 	 */
 	public static UUID getUUID(String name) {
-		if(name != null && name.isEmpty()){
+		if(name == null || name.isEmpty()){
 			return null;
 		}
 		for(var entry : cache.entrySet()){
@@ -82,7 +75,7 @@ public class PlayerNameCache{
 	}
 	
 	/**
-	 * Caches a player name and switches off initial build mode
+	 * Caches a player name
 	 *
 	 * @param uuid Player UUID
 	 * @param name Player name
