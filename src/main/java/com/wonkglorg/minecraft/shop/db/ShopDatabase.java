@@ -9,14 +9,15 @@ import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.command.subcommand.ShopLookupSubCommand.ShopHistoryAction;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.toPlainTextMaterial;
-import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB.ShopHistoryEntry;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.settings.Setting;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.ALL_SETTINGS;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.ALL_SETTINGS;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.util.date.DateType;
 import com.wonkglorg.minecraft.util.date.DurationBuilder;
@@ -145,7 +146,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 *
 	 * @param shop the shop to insert
 	 */
-	public void addShop(AbstractChestShop shop) {
+	public void addShop(AbstractShop shop) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(SHOP_INSERT_SQL)){
 				insertShopValues(shop, ps);
@@ -172,12 +173,17 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			
 			try{
 				for(AbstractChestShop shop : shops.values()){
-					ItemStack mainStack = shop.getItemStack();
+					TradeOffer trade = shop.getTrade();
+					if(trade == null){
+						logger().error("Unable to load legacy shop " + shop + " no item trade available.");
+						continue;
+					}
+					ItemStack mainStack = trade.getItem();
 					if(mainStack == null){
 						continue;
 					}
 					mainStack.setAmount(1);
-					ItemStack barterStack = shop.getSecondaryItemStack();
+					ItemStack barterStack = trade.getSecondaryItem();
 					if(barterStack != null){
 						barterStack = barterStack.clone();
 						barterStack.setAmount(1);
@@ -186,10 +192,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					ps.setString(1, shop.getId().toString());
 					ps.setString(2, shop.getOwnerUUID().toString());
 					ps.setString(3, ItemStackJsonCodec.serialize(mainStack, true));
-					ps.setDouble(4, shop.getPrice());
-					ps.setInt(5, shop.getAmount());
-					ps.setInt(6, shop.getStock());
-					ps.setString(7, shop.getShopState().toString().toUpperCase());
+					ps.setDouble(4, trade.getPrice());
+					ps.setInt(5, trade.getAmount());
+					ps.setInt(6, trade.getStock());
+					ps.setString(7, trade.getTradeState().toString().toUpperCase());
 					ps.setString(8, shop.getType().toString().toUpperCase());
 					BlockFace facing = shop.getFacing();
 					if(facing == null){
@@ -197,16 +203,15 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					}
 					ps.setString(9, facing.toString().toUpperCase());
 					ps.setString(10, shop.getDisplay().getType() != null ? shop.getDisplay().getType().toString() : DisplayType.NONE.toString());
-					ps.setInt(11, shop.isFakeSign() ? 1 : 0);
-					ps.setString(12, barterStack != null ? ItemStackJsonCodec.serialize(barterStack, true) : null);
-					ps.setLong(13, shop.getCreationDate());
-					ps.setLong(14, deletionTimes.getOrDefault(shop.getId(), 0L));
-					ps.setString(15, mainStack.getType().toString());
-					ps.setString(16, barterStack != null ? barterStack.getType().toString() : null);
-					ps.setString(17, signLocation.getWorld().getName());
-					ps.setInt(18, signLocation.getBlockX());
-					ps.setInt(19, signLocation.getBlockY());
-					ps.setInt(20, signLocation.getBlockZ());
+					ps.setString(11, barterStack != null ? ItemStackJsonCodec.serialize(barterStack, true) : null);
+					ps.setLong(12, shop.getCreationDate());
+					ps.setLong(13, deletionTimes.getOrDefault(shop.getId(), 0L));
+					ps.setString(14, mainStack.getType().toString());
+					ps.setString(15, barterStack != null ? barterStack.getType().toString() : null);
+					ps.setString(16, signLocation.getWorld().getName());
+					ps.setInt(17, signLocation.getBlockX());
+					ps.setInt(18, signLocation.getBlockY());
+					ps.setInt(19, signLocation.getBlockZ());
 					ps.addBatch();
 				}
 				
@@ -306,8 +311,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					if(shop == null || !shop.isInitialized()){
 						continue;
 					}
-					ps.setInt(1, shop.getStock());
-					ps.setString(2, shop.getShopState().toString());
+					ps.setInt(1, shop.getTrade().getStock());
+					ps.setString(2, shop.getTrade().getTradeState().toString());
 					ps.setString(3, shop.getId().toString());
 					ps.addBatch();
 				}
@@ -365,22 +370,31 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		int amount = set.getInt("amount");
 		long creationTime = set.getLong("creation_time");
 		boolean isAdmin = AdminOfflinePlayer.adminUUID.equals(ownerId);
-		ShopType shopType = ShopType.from(set.getString("shop_type"));
+		TradeType shopType = TradeType.from(set.getString("shop_type"));
 		if(shopType == null){
 			throw new IllegalArgumentException("Shoptype is invalid provided: " + set.getString("shop_type"));
 		}
 		BlockFace facing = BlockFace.valueOf(set.getString("sign_facing"));
 		DisplayType displayType = DisplayType.valueOf(set.getString("display_type"));
 		// This inits a new shop but won't have a chestLocation until load().
-		AbstractChestShop shop = AbstractChestShop.create(id, signLocation, ownerId, price, amount, isAdmin, shopType, facing, creationTime, displayType);
+		AbstractChestShop shop = AbstractChestShop.create(id,
+				signLocation,
+				ownerId,
+				price,
+				amount,
+				isAdmin,
+				shopType,
+				facing,
+				creationTime,
+				displayType);
 		ItemStack stack = ItemStackJsonCodec.deserialize(set.getString("item"));
 		
 		int stock = set.getInt("last_known_stock_count");
 		shop.setStockOnLoad(stock);
-		ShopState state = ShopState.from(set.getString("last_known_stock_status"));
+		TradeState state = TradeState.from(set.getString("last_known_stock_status"));
 		shop.setShopState(state, false);
 		shop.setItemStack(stack);
-		if(shop.getType() == ShopType.BARTER){
+		if(shop.getType() == TradeType.BARTER){
 			ItemStack barterItem = ItemStackJsonCodec.deserialize(set.getString("secondary_item"));
 			shop.setSecondaryItemStack(barterItem);
 		}
@@ -596,62 +610,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			}
 		});
 		
-	}
-	
-	/**
-	 * Logs a transaction for migration tasks to the database and records the purchase to the player profile if they are online
-	 */
-	public void logLegacyTransactions(List<ShopHistoryEntry> entries) {
-		if(entries == null || entries.isEmpty()){
-			return;
-		}
-		
-		Connection connection = getConnection();
-		
-		try{
-			connection.setAutoCommit(false);
-			
-			try(var preparedStatement = connection.prepareStatement("""
-					INSERT INTO transactions(
-					    shop_uuid,
-					    timestamp,
-					    purchaser_uuid,
-					    gamble_reward,
-					    transaction_count
-					) VALUES (?, ?, ?, ?, ?)
-					""")){
-				
-				for(ShopHistoryEntry entry : entries){
-					preparedStatement.setString(1, entry.shopUuid().toString());
-					preparedStatement.setLong(2, entry.timestamp());
-					preparedStatement.setString(3, entry.purchaserUuid().toString());
-					preparedStatement.setNull(4, java.sql.Types.VARCHAR);
-					preparedStatement.setInt(5, 1);
-					
-					preparedStatement.addBatch();
-				}
-				
-				preparedStatement.executeBatch();
-			}
-			
-			connection.commit();
-			
-		} catch(SQLException e){
-			try{
-				connection.rollback();
-			} catch(SQLException rollbackException){
-				logger().error("Error while rolling back legacy transactions", rollbackException);
-			}
-			
-			logger().error("Error while adding legacy transactions to shop", e);
-			
-		} finally{
-			try{
-				connection.setAutoCommit(true);
-			} catch(SQLException e){
-				logger().error("Error while restoring database auto-commit", e);
-			}
-		}
 	}
 	
 	/**

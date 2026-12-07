@@ -8,10 +8,11 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.mocks.EconomyMock;
 import com.wonkglorg.minecraft.shop.mocks.MockHelper;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import net.milkbowl.vault.economy.Economy;
@@ -34,6 +35,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 public class TestBase{
 	protected static ServerMock server;
@@ -148,27 +150,17 @@ public class TestBase{
 	}
 	
 	protected ShopTransactionParty createShopTransactionParty(boolean isAdmin) {
-		return new ShopTransactionParty(createShop(ShopType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
+		return new ShopTransactionParty(createShop(TradeType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
 	}
 	
-	protected AbstractChestShop createShop(ShopType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
+	protected AbstractChestShop createShop(TradeType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
 		
 		var player = server.addPlayer();
 		
-		AbstractChestShop shop = MockHelper.createShop(type,
-				shopSignLocation,
-				player.getUniqueId(),
-				price,
-				amount,
-				admin,
-				player.getInventory(),
-				mainStack);
+		AbstractChestShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory());
+		shop.setInitialTrade(new TradeOffer(shop, UUID.randomUUID(), type, System.currentTimeMillis(), amount, price, mainStack, barterStack));
 		
-		if(type == ShopType.BARTER){
-			shop.setSecondaryItemStack(barterStack.clone());
-		}
-		
-		if(type == ShopType.GAMBLE){
+		if(type == TradeType.GAMBLE){
 			shop.getInventory().addItem(mainStack.clone());
 		}
 		

@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.settings;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest.settings;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;

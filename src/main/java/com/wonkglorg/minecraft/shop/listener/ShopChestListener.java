@@ -19,14 +19,14 @@ import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowe
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
-import com.wonkglorg.minecraft.shop.shop.ShopClickType;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.creation.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.creation.SignCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
@@ -78,7 +78,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
-public class ShopListener implements Listener{
+public class ShopChestListener implements Listener{
 	
 	private final ShopPlugin plugin;
 	private final LangManager lang;
@@ -86,7 +86,7 @@ public class ShopListener implements Listener{
 	private final ShopManager shopManager;
 	private final ShopLogger logger;
 	
-	public ShopListener(ShopPlugin instance) {
+	public ShopChestListener(ShopPlugin instance) {
 		plugin = instance;
 		lang = langManager();
 		settingsConfig = plugin.getSettingsConfig();
@@ -179,7 +179,7 @@ public class ShopListener implements Listener{
 		}
 		shopManager.getDatabase().logAction(player, process.getShopId(), ShopActionType.CREATE);
 		
-		if(process.getType() == ShopType.GAMBLE){
+		if(process.getType() == TradeType.GAMBLE){
 			event.setCancelled(true);
 			if(shopManager.shopInitialisation(process, player, ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem())){
 				logger.debug("=====SHOP CREATION SUCCESS====");
@@ -557,15 +557,15 @@ public class ShopListener implements Listener{
 		boolean actionPerformed;
 		if(player.isSneaking()){
 			if(event.getAction() == Action.RIGHT_CLICK_BLOCK){
-				actionPerformed = shop.executeClickAction(player, ShopClickType.SHIFT_RIGHT_CLICK_SIGN);
+				actionPerformed = shop.executeClickAction(player, ShopChestClickType.SHIFT_RIGHT_CLICK_SIGN);
 			} else {
-				actionPerformed = shop.executeClickAction(player, ShopClickType.SHIFT_LEFT_CLICK_SIGN);
+				actionPerformed = shop.executeClickAction(player, ShopChestClickType.SHIFT_LEFT_CLICK_SIGN);
 			}
 		} else {
 			if(event.getAction() == Action.RIGHT_CLICK_BLOCK){
-				actionPerformed = shop.executeClickAction(player, ShopClickType.RIGHT_CLICK_SIGN);
+				actionPerformed = shop.executeClickAction(player, ShopChestClickType.RIGHT_CLICK_SIGN);
 			} else {
-				actionPerformed = shop.executeClickAction(player, ShopClickType.LEFT_CLICK_SIGN);
+				actionPerformed = shop.executeClickAction(player, ShopChestClickType.LEFT_CLICK_SIGN);
 			}
 		}
 		
@@ -614,9 +614,9 @@ public class ShopListener implements Listener{
 	private void leftClickShopContainer(PlayerInteractEvent event, AbstractChestShop shop, Player player) {
 		boolean actionPerformed;
 		if(player.isSneaking()){
-			actionPerformed = shop.executeClickAction(player, ShopClickType.SHIFT_LEFT_CLICK_CHEST);
+			actionPerformed = shop.executeClickAction(player, ShopChestClickType.SHIFT_LEFT_CLICK_CHEST);
 		} else {
-			actionPerformed = shop.executeClickAction(player, ShopClickType.LEFT_CLICK_CHEST);
+			actionPerformed = shop.executeClickAction(player, ShopChestClickType.LEFT_CLICK_CHEST);
 		}
 		if(actionPerformed){
 			event.setCancelled(true);
@@ -645,7 +645,7 @@ public class ShopListener implements Listener{
 				}
 			}
 			
-			boolean actionPerformed = shop.executeClickAction(player, ShopClickType.SHIFT_RIGHT_CLICK_CHEST);
+			boolean actionPerformed = shop.executeClickAction(player, ShopChestClickType.SHIFT_RIGHT_CLICK_CHEST);
 			if(actionPerformed){
 				event.setCancelled(true);
 				// Stop processing since we cancelled the event, if no action was performed, continue with logic below
@@ -666,7 +666,7 @@ public class ShopListener implements Listener{
 			return;
 		}
 		
-		boolean actionPerformed = shop.executeClickAction(player, ShopClickType.RIGHT_CLICK_CHEST);
+		boolean actionPerformed = shop.executeClickAction(player, ShopChestClickType.RIGHT_CLICK_CHEST);
 		if(!actionPerformed){
 			lang.request("permission.error.openOther").sendToAudience(player);
 		}
@@ -701,7 +701,7 @@ public class ShopListener implements Listener{
 				return;
 			}
 			
-			Map<ShopState, List<AbstractChestShop>> grouped = new EnumMap<>(ShopState.class);
+			Map<TradeState, List<AbstractChestShop>> grouped = new EnumMap<>(TradeState.class);
 			
 			long totalSpending = 0;
 			long totalEarning = 0;
@@ -712,7 +712,7 @@ public class ShopListener implements Listener{
 				
 				AbstractChestShop shop = shopManager.getAllShops().get(shopId);
 				
-				if(shop == null || shop.getType() == ShopType.GAMBLE){
+				if(shop == null || shop.getType() == TradeType.GAMBLE){
 					continue;
 				}
 				
@@ -720,7 +720,7 @@ public class ShopListener implements Listener{
 				
 				long total = (long) shop.getPrice() * transactionCount;
 				
-				if(shop.getType() == ShopType.BUY){
+				if(shop.getType() == TradeType.BUY){
 					totalSpending += total;
 				} else {
 					totalEarning += total;
@@ -732,7 +732,7 @@ public class ShopListener implements Listener{
 				.replace("%total-spending%", totalSpending)
 				.sendToAudience(player);
 			
-			for(ShopState type : ShopState.values()){
+			for(TradeState type : TradeState.values()){
 				
 				List<AbstractChestShop> group = grouped.get(type);
 				

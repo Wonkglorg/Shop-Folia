@@ -1,7 +1,7 @@
-package com.wonkglorg.minecraft.shop.shop.creation;
+package com.wonkglorg.minecraft.shop.shop.creation.vendor.chest;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.UtilMethods;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -30,7 +30,7 @@ public final class SignCreationLayoutParser{
 	public static void reload(ConfigurationSection section) {
 		Map<String, List<Layout>> newLayouts = new HashMap<>();
 		
-		for(ShopType type : ShopType.values()){
+		for(TradeType type : TradeType.values()){
 			
 			String typePath = type.name().toLowerCase(Locale.ROOT);
 			
@@ -42,7 +42,7 @@ public final class SignCreationLayoutParser{
 		layouts = freeze(newLayouts);
 	}
 	
-	private static void parseDeclarations(ShopType type, List<?> declarations, boolean admin, Map<String, List<Layout>> result) {
+	private static void parseDeclarations(TradeType type, List<?> declarations, boolean admin, Map<String, List<Layout>> result) {
 		if(declarations == null){
 			return;
 		}
@@ -66,7 +66,7 @@ public final class SignCreationLayoutParser{
 		}
 	}
 	
-	private static Layout parseLayout(ShopType type, boolean admin, Map<?, ?> lines) {
+	private static Layout parseLayout(TradeType type, boolean admin, Map<?, ?> lines) {
 		String[][] parsedLines = new String[4][];
 		
 		for(int line = 1; line <= 4; line++){
@@ -169,18 +169,18 @@ public final class SignCreationLayoutParser{
 		return Map.copyOf(result);
 	}
 	
-	public record CreationMatch(ShopType shopType, boolean admin, int amount, double price){}
+	public record CreationMatch(TradeType shopType, boolean admin, int amount, double price){}
 	
 	private static final class Layout{
 		
-		private final ShopType type;
+		private final TradeType type;
 		private final boolean admin;
 		private final String[][] lines;
 		
 		private final int amountLine;
 		private final int priceLine;
 		
-		private Layout(ShopType type, boolean admin, String[][] lines) {
+		private Layout(TradeType type, boolean admin, String[][] lines) {
 			this.type = type;
 			this.admin = admin;
 			this.lines = lines;

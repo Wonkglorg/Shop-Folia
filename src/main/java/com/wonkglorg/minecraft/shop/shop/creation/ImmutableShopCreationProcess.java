@@ -21,6 +21,4 @@ public interface ImmutableShopCreationProcess{
 	
 	boolean isCancelled();
 	
-	boolean finishedInitialisation();
-	
 }

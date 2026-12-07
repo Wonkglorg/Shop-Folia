@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import lombok.Getter;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.event.Cancellable;
@@ -15,12 +15,12 @@ public class ShopTransactionEvent extends Event implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
 	@Getter
-	private final AbstractShop shop;
+	private final SingleTradeShop shop;
 	@Getter
 	private final OfflinePlayer player;
 	private boolean cancelled;
 	
-	public ShopTransactionEvent(AbstractShop shop, OfflinePlayer player) {
+	public ShopTransactionEvent(SingleTradeShop shop, OfflinePlayer player) {
 		this.shop = shop;
 		this.player = player;
 	}

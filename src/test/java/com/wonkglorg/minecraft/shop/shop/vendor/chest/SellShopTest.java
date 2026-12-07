@@ -1,9 +1,9 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.shop.TestBase;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.ShopTestable;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import org.junit.jupiter.api.Test;
 
 public class SellShopTest extends TestBase implements ShopTestable{
-	private final ShopType type = ShopType.SELL;
+	private final TradeType type = TradeType.SELL;
 	private final int amount = 1;
 	private final double price = 1.0;
 	
@@ -24,7 +24,7 @@ public class SellShopTest extends TestBase implements ShopTestable{
 	public void canCreateShop() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
-		assertSame(ShopType.SELL, shop.getType());
+		assertSame(TradeType.SELL, shop.getType());
 		assertEquals(1, shop.amount);
 		assertEquals(1.0, shop.price);
 		assertFalse(shop.isAdmin());
@@ -36,22 +36,22 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
 		shop.updateStock();
-		assertSame(ShopState.EMPTY, shop.getShopState());
+		assertSame(TradeState.EMPTY, shop.getShopState());
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().clear();
 		//empty has priority over overfilled
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(ShopState.EMPTY, shop.getShopState());
+		assertSame(TradeState.EMPTY, shop.getShopState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(new ItemStack(Material.STONE, 64));
 		shop.updateStock();
-		assertSame(ShopState.OVERFILLED, shop.getShopState());
+		assertSame(TradeState.OVERFILLED, shop.getShopState());
 		shop.getInventory().removeItem(new ItemStack(Material.STONE, 63));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 	}
 	
 	@Test
@@ -59,22 +59,22 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, true, mainStack, null);
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().clear();
 		//admin shops cannot be overfilled as they void the item
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 	}
 	
 	@Test

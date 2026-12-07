@@ -5,15 +5,14 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.listener.ShopChestListener;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
-import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_ADMIN_CREATION_PERMISSION;
-import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.NO_DATA;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SHOP_LIMIT_REACHED;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
@@ -54,28 +53,11 @@ public abstract class ShopCreationProcess{
 	@Getter
 	protected final Location location;
 	
-	@Getter
-	protected ShopType type = ShopType.SELL;
-	/**
-	 * How much this shop sells
-	 */
-	@Getter
-	protected int amount = 0;
-	/**
-	 * For what price
-	 */
-	@Getter
-	protected double price = 0;
 	/**
 	 * The shop is an admin shop
 	 */
 	@Getter
 	protected boolean adminShop = false;
-	
-	@Getter
-	protected ItemStack itemStack = null;
-	@Getter
-	protected ItemStack secondaryStack = null;
 	
 	@Getter
 	protected boolean finishedInitialisation = false;
@@ -99,16 +81,8 @@ public abstract class ShopCreationProcess{
 	
 	public abstract ImmutableShopCreationProcess toImmutableProgress();
 	
-	public void setItemStack(ItemStack itemStack) {
-		this.itemStack = itemStack.clone();
-	}
-	
-	public void setSecondaryStack(ItemStack secondaryStack) {
-		this.secondaryStack = secondaryStack.clone();
-	}
-	
 	/**
-	 * Verifies if the shop creation process can be completed based on the provided data, this does not verify the data up to the creation of this object previously relevant data needs to be verified before this object was created example in {@link com.wonkglorg.minecraft.shop.listener.ShopListener#onShopCreation(SignChangeEvent)}
+	 * Verifies if the shop creation process can be completed based on the provided data, this does not verify the data up to the creation of this object previously relevant data needs to be verified before this object was created example in {@link ShopChestListener#onShopCreation(SignChangeEvent)}
 	 */
 	public CreationValidationResult validateProcess() {
 		if(!hasData){
@@ -130,12 +104,6 @@ public abstract class ShopCreationProcess{
 			return DIMENSION_BLACKLIST;
 		}
 		
-		//no create permissions for any shop
-		if(!PlayerProfile.isAllowedToCreateShop(player, type)){
-			logger().debug("Player lacks permission to create shop of type " + type);
-			return LACKS_CREATION_PERMISSION;
-		}
-		
 		int numberOfShops = shopManager.getNumberOfShops(player.getUniqueId());
 		int buildPermissionNumber = getShopBuildLimit(player);
 		if(numberOfShops >= buildPermissionNumber){
@@ -151,7 +119,7 @@ public abstract class ShopCreationProcess{
 			return INSUFFICIENT_FUNDS;
 		}
 		
-		return SUCCESS;
+		return validate();
 	}
 	
 	/**
@@ -164,39 +132,10 @@ public abstract class ShopCreationProcess{
 	/**
 	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractChestShop)} to register and save the shop into the database
 	 */
-	public AbstractChestShop createShop() {
-		
-		final AbstractChestShop shop = AbstractChestShop.create(shopId,
-				sign.getLocation(),
-				player.getUniqueId(),
-				price,
-				amount,
-				adminShop,
-				type,
-				signDirection,
-				System.currentTimeMillis(),
-				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
-		shop.setFakeSign(isFakeSign);
-		
-		if(type != ShopType.GAMBLE){
-			shop.setItemStack(itemStack);
-			if(secondaryStack != null){
-				shop.setSecondaryItemStack(secondaryStack);
-			}
-		}
-		try{
-			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
-			if(result.isIndicatedRemoval()){
-				logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
-				return null;
-			}
-			shop.updateSign();
-			finishedInitialisation = true;
-			return shop;
-		} catch(Exception e){
-			logger().severe("Unable to create Shop from creation process", e);
-			Thread.currentThread().interrupt();
-			return null;
-		}
-	}
+	public abstract SingleTradeShop createShop();
+	
+	/**
+	 * The final validation step that runs after {@link #validateProcess()} and should return validation specific results
+	 */
+	protected abstract CreationValidationResult validate();
 }

@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.manager.client;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.display.AbstractDisplay;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.AbstractDisplay;
 import org.bukkit.entity.Player;
 
 import java.util.List;

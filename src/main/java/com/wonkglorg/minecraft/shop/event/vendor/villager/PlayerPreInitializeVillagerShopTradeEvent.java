@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event.vendor.villager;
 
-import com.wonkglorg.minecraft.shop.shop.creation.ImmutableVillagerCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.villager.ImmutableVillagerCreationProcess;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;

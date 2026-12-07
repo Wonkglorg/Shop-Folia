@@ -1,19 +1,16 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
-import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.EMPTY;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OVERFILLED;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.EMPTY;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OVERFILLED;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
-import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -23,57 +20,41 @@ import java.util.UUID;
 
 public class BarterShop extends AbstractChestShop{
 	
-	public BarterShop(UUID shopId,
-					  Location signLoc,
-					  UUID player,
-					  double pri,
-					  int amt,
-					  Boolean admin,
-					  BlockFace facing,
-					  long creationDate,
-					  DisplayType type) {
-		super(shopId, signLoc, player, ShopType.BARTER, pri, amt, admin, facing, creationDate, type);
-	}
-	
-	@Override
-	public boolean isInitialized() {
-		return (item != null && secondaryItem != null);
+	public BarterShop(UUID shopId, Location signLoc, UUID player, Boolean admin, BlockFace facing, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, facing, creationDate, type);
 	}
 	
 	@Override
 	protected @NotNull Transaction startTransaction(TransactionParty party, ShopTransactionParty cachedParty, int multiplier) {
-		int calculatedAmount = amount * multiplier;
-		double calculatedPrice = price * multiplier;
-		return switch(ShopPlugin.getPlugin().getSettingsConfig().getCurrencyType()) {
-			case VAULT -> new VaultTransaction(party, cachedParty, calculatedAmount, calculatedPrice, item);
-			case ITEM -> new ItemTransaction(party, cachedParty, calculatedAmount, calculatedPrice, item, secondaryItem);
-			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, calculatedAmount, calculatedPrice, item);
-		};
+		int calculatedAmount = getAmount() * multiplier;
+		double calculatedPrice = getPrice() * multiplier;
+		return new ItemTransaction(party, cachedParty, calculatedAmount, calculatedPrice, getItemStack(), getSecondaryItemStack());
 	}
 	
 	@Override
 	protected void calculateStock() {
+		TradeOffer tradeOffer = getTrade();
 		if(this.isAdmin){
 			// There is always stock in the admin shop!
-			stock = Integer.MAX_VALUE;
+			tradeOffer.setStock(Integer.MAX_VALUE);
 			setShopState(OK, true);
 			return;
 		}
-		if(item == null || secondaryItem == null){
+		if(tradeOffer.getItem() == null || tradeOffer.getSecondaryItem() == null){
 			//leave cached value
 			return;
 		}
 		Transaction transaction = startTransaction(null, 1);
 		
 		double availableFunds = transaction.getSellerAvailableItems();
-		stock = (int) (availableFunds / this.getAmount());
-		
-		if(stock < 1 && amount > 0){
+		int stock = (int) (availableFunds / this.getAmount());
+		tradeOffer.setStock(stock);
+		if(stock < 1 && getAmount() > 0){
 			setShopState(EMPTY, true);
 			return;
 		}
 		
-		if(price == 0){
+		if(getPrice() == 0){
 			setShopState(OK, true);
 			return;
 		}

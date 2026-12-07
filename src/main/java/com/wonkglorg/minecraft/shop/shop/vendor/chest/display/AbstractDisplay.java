@@ -1,10 +1,10 @@
-package com.wonkglorg.minecraft.shop.shop.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
 import com.mojang.datafixers.util.Pair;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import lombok.Getter;
 import net.minecraft.core.Rotations;
@@ -210,7 +210,7 @@ public abstract class AbstractDisplay{
 		}
 		double dropX = 0.5;
 		double dropZ = 0.5;
-		if(shop.getType() == ShopType.BARTER){
+		if(shop.getType() == TradeType.BARTER){
 			switch(shop.getFacing()) {
 				case NORTH:
 					if(isBarterItem){

@@ -1,37 +1,59 @@
 package com.wonkglorg.minecraft.shop.shop;
 
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
+import com.wonkglorg.minecraft.shop.manager.ShopManager;
+import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
 import lombok.Getter;
 import lombok.Setter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
-import java.text.DecimalFormat;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
-public abstract class AbstractShop{
+/**
+ * The base class of every trader. Implements a variety of methods and fields that every valid trade has to contain.
+ */
+public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeShop{
+	
 	/**
 	 * Static reference used for all admin shop owners
 	 */
 	public static final AdminOfflinePlayer adminOfflinePlayer = new AdminOfflinePlayer();
-	/**
-	 * Decimal Format for prices
-	 */
-	public static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.##");
 	
 	/**
 	 * The shops unique identifier
 	 */
 	@Getter
 	protected final UUID id;
+	/**
+	 * The type of shop
+	 */
+	@Getter
+	protected final ShopType type;
 	
 	/**
 	 * The millisecond time of the shops creation
@@ -63,13 +85,7 @@ public abstract class AbstractShop{
 	protected boolean isAdmin;
 	
 	/**
-	 * If the shop is currently performing a transaction
-	 */
-	@Getter
-	protected boolean isPerformingTransaction;
-	
-	/**
-	 * The UUID of every user that is banned from using this shop
+	 * The UUID of every user that is banned from using this trader
 	 */
 	@Getter
 	protected final Set<UUID> bannedPlayers = new HashSet<>();
@@ -80,16 +96,161 @@ public abstract class AbstractShop{
 	@Getter
 	protected final Set<UUID> trustedPlayers = new HashSet<>();
 	
-	public AbstractShop(UUID id, long creationDate) {
+	/**
+	 * Custom settings this shop has defined.
+	 */
+	private final Map<Setting<?>, Object> settings = new ConcurrentHashMap<>();
+	
+	/**
+	 * If the shop is currently performing a transaction
+	 */
+	@Getter
+	protected boolean isPerformingTransaction;
+	
+	/**
+	 * The last time the owner received an out-of-stock notification
+	 */
+	@Getter
+	protected long lastOutOfStockNotification = 0;
+	
+	/**
+	 * The location of the shop
+	 */
+	@Getter
+	protected Location location;
+	
+	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
 		this.id = id;
 		this.creationDate = creationDate;
+		this.isAdmin = isAdmin;
+		if(isAdmin){
+			this.owner = AdminOfflinePlayer.getAdminUUID();
+		} else {
+			this.owner = owner;
+		}
+		this.type = type;
+		this.location = location;
 	}
 	
-	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
+	/**
+	 * Condenses currency when its total value can form at least one
+	 * configured denomination.
+	 *
+	 * @return true if the inventory was condensed; false if no condensing
+	 * was possible or the result would not fit.
+	 */
+	public static boolean condenseCurrency(Inventory inventory) {
+		var itemConfig = getPlugin().getItemConfig();
+		ItemStack baseCurrency = itemConfig.getCurrencyItem();
+		List<CurrencyDenomination> denominations = itemConfig.getCurrencyDenominations();
+		
+		if(denominations.isEmpty()){
+			return false;
+		}
+		
+		long totalValue = 0;
+		ItemStack[] original = inventory.getStorageContents();
+		
+		for(ItemStack stack : original){
+			if(stack == null || stack.getType().isAir()){
+				continue;
+			}
+			
+			if(stack.isSimilar(baseCurrency)){
+				totalValue += stack.getAmount();
+				continue;
+			}
+			
+			for(CurrencyDenomination denomination : denominations){
+				if(stack.isSimilar(denomination.item())){
+					totalValue += (long) stack.getAmount() * denomination.value();
+					break;
+				}
+			}
+		}
+		
+		//not enough value to condense anything
+		if(totalValue < itemConfig.getSmallestCurrencyDenominationMultiplier()){
+			return false;
+		}
+		
+		ItemStack[] contents = new ItemStack[original.length];
+		
+		for(int i = 0; i < original.length; i++){
+			ItemStack stack = original[i];
+			
+			if(stack == null || stack.getType().isAir()){
+				continue;
+			}
+			
+			boolean isCurrency = stack.isSimilar(baseCurrency);
+			
+			if(!isCurrency){
+				for(CurrencyDenomination denomination : denominations){
+					if(stack.isSimilar(denomination.item())){
+						isCurrency = true;
+						break;
+					}
+				}
+			}
+			
+			if(!isCurrency){
+				contents[i] = stack.clone();
+			}
+		}
+		
+		for(CurrencyDenomination denomination : denominations){
+			long count = totalValue / denomination.value();
+			totalValue %= denomination.value();
+			
+			if(count > 0 && !insertItems(contents, denomination.item(), count)){
+				return false;
+			}
+		}
+		
+		if(totalValue > 0 && !insertItems(contents, baseCurrency, totalValue)){
+			return false;
+		}
+		
+		inventory.setStorageContents(contents);
+		return true;
+	}
 	
-	public abstract @NotNull ShopLoadResult loadFromRegionThread();
-	
-	public abstract boolean isChunkLoaded();
+	/**
+	 * Inserts as many items as possible into the provided storage contents.
+	 * Returns false if the entire amount cannot fit.
+	 */
+	private static boolean insertItems(ItemStack[] contents, ItemStack item, long amount) {
+		int maxStackSize = item.getMaxStackSize();
+		
+		for(int i = 0; i < contents.length && amount > 0; i++){
+			ItemStack existing = contents[i];
+			
+			if(existing == null || !existing.isSimilar(item)){
+				continue;
+			}
+			
+			int space = maxStackSize - existing.getAmount();
+			int added = (int) Math.clamp(space, 0, amount);
+			
+			existing.setAmount(existing.getAmount() + added);
+			amount -= added;
+		}
+		
+		for(int i = 0; i < contents.length && amount > 0; i++){
+			if(contents[i] != null && !contents[i].getType().isAir()){
+				continue;
+			}
+			
+			int added = (int) Math.min(amount, maxStackSize);
+			ItemStack stack = item.clone();
+			stack.setAmount(added);
+			contents[i] = stack;
+			amount -= added;
+		}
+		
+		return amount == 0;
+	}
 	
 	/**
 	 * @return If the player has trust at this shop
@@ -140,5 +301,177 @@ public abstract class AbstractShop{
 		//noinspection UnknownLangKey
 		return MiniMessage.miniMessage().deserialize(langManager().request("placeholders.shop-owner-name-color").toSingleStringResult() +
 													 PlayerNameCache.getName(this.getOwnerUUID()));
+	}
+	
+	/**
+	 * Used to initialize settings on shop loading DO NOT USE THIS FOR CHANGIFN SETTINGS use {@link #setSetting(Setting, Object)} instead
+	 */
+	@Internal
+	public void initializeSetting(Setting<?> setting, Object value) {
+		settings.put(setting, value);
+	}
+	
+	/**
+	 * Sets the settings value for this shop
+	 *
+	 * @param setting the setting to set
+	 * @param value the value to set it to
+	 */
+	public <T> void setSetting(Setting<T> setting, T value) {
+		T currentValue = getSetting(setting);
+		if(Objects.equals(value, currentValue)){
+			return;
+		}
+		if(value == null){
+			settings.remove(setting);
+		} else {
+			settings.put(setting, value);
+		}
+		shopDatabase().addSetting(this, setting, value);
+	}
+	
+	/**
+	 * If the given player is allowed to change the shop's settings
+	 */
+	public boolean isAllowedToChangeShopSettings(Player player) {
+		if(isOwner(player.getUniqueId()) && PlayerProfile.isAllowedToChangeSettings(player)){
+			return true;
+		}
+		if(isTrusted(player.getUniqueId()) &&
+		   getPlugin().getSettingsConfig().isAllowTrustedPlayerChangeSettings() &&
+		   PlayerProfile.isAllowedToChangeSettings(player)){
+			return true;
+		}
+		return PlayerProfile.isAllowedToChangeSettingsOther(player);
+	}
+	
+	/**
+	 * Disallows the player from transacting with this shop
+	 */
+	public void addPlayerBan(UUID player) {
+		if(bannedPlayers.add(player)){
+			shopDatabase().addPlayerBan(this.id, player);
+			Player onlinePlayer = Bukkit.getPlayer(player);
+			if(onlinePlayer != null){
+				//force a shop state update for the client if online
+				shopClientManager().updateShop(onlinePlayer, this);
+			}
+		}
+	}
+	
+	/**
+	 * Removes the ban from the player from transacting with this shop
+	 */
+	public void removePlayerBan(UUID player) {
+		if(bannedPlayers.remove(player)){
+			shopDatabase().removePlayerBan(this.id, player);
+			Player onlinePlayer = Bukkit.getPlayer(player);
+			if(onlinePlayer != null){
+				//force a shop state update for the client if online
+				shopClientManager().updateShop(onlinePlayer, this);
+			}
+		}
+	}
+	
+	/**
+	 * Trusts the given player in this shop
+	 */
+	public void addPlayerTrust(UUID player) {
+		if(trustedPlayers.add(player)){
+			shopDatabase().addPlayerTrust(this.id, player);
+		}
+	}
+	
+	/**
+	 * Removes the trust from the given player in this shop
+	 */
+	public void removePlayerTrust(UUID player) {
+		if(trustedPlayers.remove(player)){
+			shopDatabase().removePlayerTrust(this.id, player);
+		}
+	}
+	
+	/**
+	 * Gets a shops defined settings value or the default value if not present
+	 *
+	 * @param setting the setting to get its value of
+	 */
+	public <T> T getSetting(Setting<T> setting) {
+		Object value = settings.get(setting);
+		
+		if(value == null){
+			return setting.getDefaultValue();
+		}
+		
+		return setting.getType().cast(value);
+	}
+	
+	/**
+	 * FOR INTERNAL USE ONLY, to properly change a shops owner use {@link ShopManager#changeShopOwner(AbstractChestShop, UUID)}
+	 */
+	@Internal
+	public void setOwner(UUID owner) {
+		//admin shops cannot have their owner changed
+		if(!isAdmin){
+			this.owner = owner;
+		}
+	}
+	
+	/**
+	 * @return if the shop has outstanding data to be saved
+	 */
+	public boolean needsSave() {
+		return needsSave;
+	}
+	
+	/**
+	 * Deletes the shop, same as calling {@link ShopManager#unregisterShop(AbstractChestShop)}
+	 */
+	public void delete() {
+		shopManager().unregisterShop(this);
+	}
+	
+	/**
+	 * How often the given player has used this shop
+	 */
+	public int usageTimes(PlayerProfile player) {
+		return player.getPurchaseCount(this);
+	}
+	
+	/**
+	 * When the player has last used the shop, provided in millisecond timestamp
+	 */
+	public long lastUsedTime(PlayerProfile player) {
+		return player.getLastPurchaseTime(this);
+	}
+	
+	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
+	
+	public abstract @NotNull ShopLoadResult loadFromRegionThread();
+	
+	public abstract boolean isChunkLoaded();
+	
+	@Override
+	public String toString() {
+		return "AbstractShop{" +
+			   "id=" +
+			   id +
+			   ", creationDate=" +
+			   creationDate +
+			   ", needsSave=" +
+			   needsSave +
+			   ", isLoaded=" +
+			   isLoaded +
+			   ", owner=" +
+			   owner +
+			   ", isAdmin=" +
+			   isAdmin +
+			   ", bannedPlayers=" +
+			   bannedPlayers +
+			   ", trustedPlayers=" +
+			   trustedPlayers +
+			   ", isPerformingTransaction=" +
+			   isPerformingTransaction +
+			   '}';
 	}
 }

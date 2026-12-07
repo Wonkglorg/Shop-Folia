@@ -1,7 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
-import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
@@ -11,7 +10,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
-import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
@@ -19,7 +17,6 @@ import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
-import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager.BlockKey;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
@@ -28,26 +25,25 @@ import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplay;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplayOther;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
-import com.wonkglorg.minecraft.shop.shop.ShopClickType;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
-import com.wonkglorg.minecraft.shop.shop.ShopStateClient;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.display.AbstractDisplay;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.settings.Setting;
-import com.wonkglorg.minecraft.shop.shop.settings.Settings;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_COOLDOWN;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
+import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.Transactionable;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.AbstractDisplay;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_COOLDOWN;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
@@ -57,9 +53,7 @@ import com.wonkglorg.minecraft.util.date.DurationBuilder;
 import it.unimi.dsi.fastutil.Pair;
 import static it.unimi.dsi.fastutil.Pair.of;
 import lombok.Getter;
-import lombok.Setter;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
 import org.bukkit.Location;
@@ -88,15 +82,12 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import static java.util.Objects.requireNonNull;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import static java.util.concurrent.CompletableFuture.completedFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
-public abstract class AbstractChestShop extends AbstractShop implements Transactionable{
+public abstract class AbstractChestShop extends SingleTradeShop{
 	/**
 	 * Block Data used for positive interaction results
 	 */
@@ -138,69 +129,17 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 */
 	@Getter
 	protected BlockFace facing;
-	
-	/**
-	 * The main item being traded, in case of {@link GambleShop} this represents the item that was rolled during the last transaction, also rolls an item when {@link #getItemStack()} is being called when this variable is null
-	 */
-	protected @Nullable ItemStack item;
-	/**
-	 * The secondary item being traded used for {@link BarterShop}
-	 */
-	protected @Nullable ItemStack secondaryItem;
 	/**
 	 * The display shown above the shop
 	 */
 	@Getter
 	protected @NotNull AbstractDisplay display;
-	/**
-	 * Price of the shop
-	 */
-	@Getter
-	protected double price;
-	/**
-	 * Amount this shop sells
-	 */
-	@Getter
-	protected int amount;
-	
-	/**
-	 * The type of the shop
-	 */
-	@Getter
-	protected ShopType type;
-	
-	/**
-	 * Custom settings this shop has defined.
-	 */
-	private final Map<Setting<?>, Object> settings = new ConcurrentHashMap<>();
-	/**
-	 * If the sign used for creation was spawned by the plugin or not, used to determine if the sign drops when the shop is destroyed
-	 */
-	@Setter
-	@Getter
-	protected boolean fakeSign;
-	/**
-	 * Current stock amount of the shop, represents the stick since the last chest interaction this might have changed and should be updated using {@link #updateSign()} if any plugin container changes were performed
-	 */
-	@Getter
-	protected int stock;
-	/**
-	 * The current state of the shop stock based on the stock amount and space in the shops inventory
-	 */
-	@Getter
-	private ShopState shopState = OK;
-	
-	@Getter
-	private long lastOutOfStockNotification = 0;
 	
 	/**
 	 *
 	 * @param id the unique id of the shop
 	 * @param signLoc its sign location
 	 * @param player the owner of the shop
-	 * @param type the type of shop
-	 * @param pri the price of the shop
-	 * @param amt the amount being traded
 	 * @param admin if the shop an admin shop
 	 * @param facing the facing direction of the sign
 	 * @param creationDate when the shop was created initially
@@ -209,22 +148,13 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	protected AbstractChestShop(@NotNull UUID id,
 								@NotNull Location signLoc,
 								@NotNull UUID player,
-								@NotNull ShopType type,
-								double pri,
-								int amt,
 								boolean admin,
 								@NotNull BlockFace facing,
 								long creationDate,
 								@NotNull DisplayType displayType) {
-		super(id, creationDate);
+		super(id, creationDate, player, admin, ShopType.CHEST);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
-		this.type = type;
-		this.price = pri;
-		this.amount = amt;
-		this.isAdmin = admin;
-		this.item = null;
-		this.secondaryItem = null;
 		this.facing = facing;
 		this.creationDate = creationDate;
 		//only for mockbukkit otherwise it fails at trying to initialise nms from the displays
@@ -240,14 +170,6 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 				signLoc.getBlockY() - (double) facing.getModY(),
 				signLoc.getBlockZ() - (double) facing.getModZ());
 		this.containerKey = BlockKey.of(containerLocation);
-		fakeSign = false;
-		
-		if(isAdmin){
-			owner = AdminOfflinePlayer.getAdminUUID();
-			stock = Integer.MAX_VALUE;
-		} else {
-			this.owner = player;
-		}
 	}
 	
 	/**
@@ -255,31 +177,26 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * @param id the unique id of the shop
 	 * @param signLoc its sign location
 	 * @param player the owner of the shop
-	 * @param shopType the type of shop
-	 * @param pri the price of the shop
-	 * @param amt the amount being traded
-	 * @param admin if the shop an admin shop
+	 * @param tradeType the type of trade this shop contains
 	 * @param facing the facing direction of the sign
 	 * @param creationDate when the shop was created initially
-	 * @param type the display type to show
+	 * @param displayType the display type to show
 	 * @return a new abstract shop constructed with these values
 	 */
 	public static AbstractChestShop create(@NotNull UUID id,
 										   @NotNull Location signLoc,
 										   @NotNull UUID player,
-										   double pri,
-										   int amt,
+										   TradeType tradeType,
 										   boolean admin,
-										   ShopType shopType,
 										   @NotNull BlockFace facing,
 										   long creationDate,
-										   @NotNull DisplayType type) {
+										   @NotNull DisplayType displayType) {
 		
-		return switch(shopType) {
-			case SELL -> new SellShop(id, signLoc, player, pri, amt, admin, facing, creationDate, type);
-			case BUY -> new BuyShop(id, signLoc, player, pri, amt, admin, facing, creationDate, type);
-			case BARTER -> new BarterShop(id, signLoc, player, pri, amt, admin, facing, creationDate, type);
-			case GAMBLE -> new GambleShop(id, signLoc, player, pri, amt, facing, creationDate, type);
+		return switch(tradeType) {
+			case SELL -> new SellShop(id, signLoc, player, admin, facing, creationDate, displayType);
+			case BUY -> new BuyShop(id, signLoc, player, admin, facing, creationDate, displayType);
+			case BARTER -> new BarterShop(id, signLoc, player, admin, facing, creationDate, displayType);
+			case GAMBLE -> new GambleShop(id, signLoc, player, facing, creationDate, displayType);
 		};
 	}
 	
@@ -408,34 +325,6 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	}
 	
 	/**
-	 * @return if the shop has outstanding data to be saved
-	 */
-	public boolean needsSave() {
-		return needsSave;
-	}
-	
-	/**
-	 * Deletes the shop, same as calling {@link ShopManager#unregisterShop(AbstractChestShop)}
-	 */
-	public void delete() {
-		shopManager().unregisterShop(this);
-	}
-	
-	/**
-	 * How often the given player has used this shop
-	 */
-	public int usageTimes(PlayerProfile player) {
-		return player.getPurchaseCount(this);
-	}
-	
-	/**
-	 * When the player has last used the shop, provided in millisecond timestamp
-	 */
-	public long lastUsedTime(PlayerProfile player) {
-		return player.getLastPurchaseTime(this);
-	}
-	
-	/**
 	 * Calculates the stock amount of the shop
 	 */
 	protected abstract void calculateStock();
@@ -444,30 +333,14 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * Recalculates and updates the shops stock
 	 */
 	public void updateStock() {
-		int oldStock = stock;
+		int oldStock = trade.getStock();
 		
 		// Update the stock
 		this.calculateStock();
 		// Update sign if needed
-		boolean hasStockChange = stock != oldStock;
-		if(hasStockChange){
+		if(trade.getStock() != oldStock){
 			needsSave = true;
 		}
-	}
-	
-	/**
-	 * @param stock set the stock amount (should only be used to fill in cached data until the shop can be chunk loaded to get the proper stock count via {@link #updateStock()}
-	 */
-	public void setStockOnLoad(int stock) {
-		this.stock = stock;
-	}
-	
-	/**
-	 * @return If the shop is fully initialized and has a valid item
-	 */
-	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
-	public boolean isInitialized() {
-		return (item != null);
 	}
 	
 	/**
@@ -503,6 +376,7 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * <br> unless it is a {@link GambleShop} then a copy of the last rolled item reward is returned
 	 */
 	public @Nullable ItemStack getItemStack() {
+		ItemStack item = trade.getItem();
 		if(item != null){
 			ItemStack is = item.clone();
 			is.setAmount(1);
@@ -515,6 +389,7 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * @return copy of the secondary item of this shop (always with a count of 1)
 	 */
 	public @Nullable ItemStack getSecondaryItemStack() {
+		ItemStack secondaryItem = trade.getSecondaryItem();
 		if(secondaryItem != null){
 			ItemStack is = secondaryItem.clone();
 			is.setAmount(1);
@@ -535,30 +410,6 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 */
 	public ItemStack getSecondaryDisplayItem() {
 		return getSecondaryItemStack();
-	}
-	
-	/**
-	 * Sets this shops item stack
-	 */
-	public void setItemStack(ItemStack is) {
-		// If the item stack passed is null, go ahead and just skip it.
-		if(is == null){
-			return;
-		}
-		
-		this.item = is.clone();
-		this.item.setAmount(1);
-	}
-	
-	/**
-	 * Sets this shops secondary item stack
-	 */
-	public void setSecondaryItemStack(ItemStack is) {
-		if(is == null){
-			return;
-		}
-		this.secondaryItem = is.clone();
-		this.secondaryItem.setAmount(1);
 	}
 	
 	/**
@@ -590,108 +441,60 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	}
 	
 	/**
-	 * If the given player is allowed to change the shop's settings
+	 * Logs the transaction between the shop and the party
 	 */
-	public boolean isAllowedToChangeShopSettings(Player player) {
-		if(isOwner(player.getUniqueId()) && PlayerProfile.isAllowedToChangeSettings(player)){
-			return true;
+	protected void logTransaction(TransactionParty party, int multiplier) {
+		shopDatabase().logTransaction(getTrade().getTradeUuid(), System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
+		
+		var profileIfLoaded = PlayerManager.getOnlineProfileIfCached(party.getPlayer().getUniqueId());
+		if(profileIfLoaded != null){
+			//update cached values for the online player
+			profileIfLoaded.recordPurchase(getTrade().getTradeUuid(), System.currentTimeMillis(), multiplier);
 		}
-		if(isTrusted(player.getUniqueId()) &&
-		   getPlugin().getSettingsConfig().isAllowTrustedPlayerChangeSettings() &&
-		   PlayerProfile.isAllowedToChangeSettings(player)){
-			return true;
-		}
-		return PlayerProfile.isAllowedToChangeSettingsOther(player);
 	}
 	
 	/**
-	 * Evaluates the shop state this player should see this shop as (this differs from {@link #shopState} when either a purchase limit or a purchase cooldown is defined
+	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
 	 *
 	 * @param profile the profile of te player
 	 */
-	public ShopStateClient getClientShopState(OnlinePlayerProfile profile) {
+	public TradeStateClient getClientShopState(OnlinePlayerProfile profile) {
 		if(bannedPlayers.contains(profile.getUuid()) && !profile.canBypassShopBan()){
-			return ShopStateClient.BANNED;
+			return TradeStateClient.BANNED;
 		}
 		if(remainingTradesBeforeLimitReached(profile) <= 0){
-			return ShopStateClient.LIMIT_REACHED;
+			return TradeStateClient.LIMIT_REACHED;
 		}
 		
 		if(remainingCooldownBeforeTransactionPossible(profile) > 0){
-			return ShopStateClient.ON_COOLDOWN;
+			return TradeStateClient.ON_COOLDOWN;
 		}
 		
-		return shopState.getClientState();
+		return getTrade().getTradeState().getClientState();
 	}
 	
 	/**
-	 * Evaluates the shop state this player should see this shop as (this differs from {@link #shopState} when either a purchase limit or a purchase cooldown is defined
+	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
 	 *
 	 * @param player the player
 	 */
-	public ShopStateClient getClientShopState(Player player) {
+	public TradeStateClient getClientShopState(Player player) {
 		return getClientShopState(PlayerManager.getOnlineProfile(player));
 	}
 	
 	/**
 	 * Sets a new shop state and refreshes sign if shop state changed
 	 */
-	public void setShopState(ShopState state, boolean updateSign) {
-		var oldState = shopState;
-		shopState = state;
+	public void setShopState(TradeState state, boolean updateSign) {
+		var oldState = trade.getTradeState();
+		trade.setTradeState(state);
 		if(!updateSign){
 			return;
 		}
 		
 		//shop needs to be fully loaded first before sending sign updates to players this otherwise causes issues when a player logs into the server and in the processs of joining loads a shopp which gets sent to them too early
-		if(shopState != oldState && isLoaded){
+		if(trade.getTradeState() != oldState && isLoaded){
 			updateSign();
-		}
-	}
-	
-	/**
-	 * Disallows the player from transacting with this shop
-	 */
-	public void addPlayerBan(UUID player) {
-		if(bannedPlayers.add(player)){
-			shopDatabase().addPlayerBan(this.id, player);
-			Player onlinePlayer = Bukkit.getPlayer(player);
-			if(onlinePlayer != null){
-				//force a shop state update for the client if online
-				shopClientManager().updateShop(onlinePlayer, this);
-			}
-		}
-	}
-	
-	/**
-	 * Removes the ban from the player from transacting with this shop
-	 */
-	public void removePlayerBan(UUID player) {
-		if(bannedPlayers.remove(player)){
-			shopDatabase().removePlayerBan(this.id, player);
-			Player onlinePlayer = Bukkit.getPlayer(player);
-			if(onlinePlayer != null){
-				//force a shop state update for the client if online
-				shopClientManager().updateShop(onlinePlayer, this);
-			}
-		}
-	}
-	
-	/**
-	 * Trusts the given player in this shop
-	 */
-	public void addPlayerTrust(UUID player) {
-		if(trustedPlayers.add(player)){
-			shopDatabase().addPlayerTrust(this.id, player);
-		}
-	}
-	
-	/**
-	 * Removes the trust from the given player in this shop
-	 */
-	public void removePlayerTrust(UUID player) {
-		if(trustedPlayers.remove(player)){
-			shopDatabase().removePlayerTrust(this.id, player);
 		}
 	}
 	
@@ -758,7 +561,8 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * @param player the player this will be sent to (used for floodgate integration)
 	 */
 	public static void shopPlaceholders(LangRequest request, AbstractChestShop shop, boolean includeHover, OfflinePlayer player) {
-		ItemStack item = shop.item;
+		TradeOffer shopTrade = shop.getTrade();
+		ItemStack item = shopTrade.getItem();
 		
 		//bedrock can't have hover items
 		if(isBedrockPlayer(player.getUniqueId())){
@@ -768,14 +572,14 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 		//@formatter:off
 		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
 		request.replace("%owner%", shop::getOwnerNameFormatted)
-			   .replace("%stock-state%",shop.getShopState().toString())
+			   .replace("%stock-state%",shopTrade.getTradeState().toString())
 			   .replace("%price%",shop.getPriceFormatted())
-			   .replace("%stock%",shop.getStock())
-			   .replace("%amount%",shop.getAmount())
+			   .replace("%stock%",shopTrade.getStock())
+			   .replace("%amount%",shopTrade.getAmount())
 			   .replace("%location%",UtilMethods.getCleanLocation(shop.getSignLocation(),false))
-			   .replace("%price-per-item%",shop.price / shop.amount)
+			   .replace("%price-per-item%",shopTrade.getPrice() / shopTrade.getAmount())
 			   .replace("%world%",shop.getSignLocation().getWorld().getName())
-               .replace("%item-amount%",shop.getAmount());
+               .replace("%item-amount%",shopTrade.getAmount());
 		
 		if(profile != null){
 			if(PURCHASE_LIMIT.isEnabled()){
@@ -794,9 +598,9 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 			}
 		}
 		
-		ItemStack barterItem = shop.secondaryItem;
+		ItemStack barterItem = shopTrade.getSecondaryItem();
 		if(barterItem != null){
-			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shop.getPrice()));
+			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shopTrade.getPrice()));
 			
 			if(includeHover){
 				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
@@ -816,7 +620,9 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	protected void notifyTransaction(Player purchaser, int multiplier) {
 		LangRequest userRequest = langManager().request("transaction.success." + type + ".user");
 		shopPlaceholders(userRequest, this, false, purchaser);
+		double price = getTrade().getPrice();
 		userRequest.replace("%price%", formatPrice(price * multiplier));
+		int amount = getTrade().getAmount();
 		userRequest.replace("%item-amount%", amount * multiplier);
 		userRequest.sendToAudience(purchaser);
 		OfflinePlayer shopOwner = getOwner();
@@ -853,8 +659,8 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 		if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
 			var ownerRequest = langManager().request("transaction.issue." + type + ".owner-no-space").replace("%user%", purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
-			ownerRequest.replace("%price%", formatPrice(price * multiplier));
-			ownerRequest.replace("%item-amount%", amount * multiplier);
+			ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
+			ownerRequest.replace("%item-amount%", getTrade().getAmount() * multiplier);
 			ownerRequest.sendToAudience(requireNonNull(ownerPlayer));
 		}
 	}
@@ -912,8 +718,8 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 				var ownerRequest = langManager().request("transaction.issue." + type + ".owner-no-stock").replace("%user%", purchaser.getName());
 				
 				ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
-				ownerRequest.replace("%price%", formatPrice(price * multiplier));
-				ownerRequest.replace("%item-amount%", amount * multiplier);
+				ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
+				ownerRequest.replace("%item-amount%", getTrade().getPrice() * multiplier);
 				ownerRequest.sendToAudience(ownerPlayer);
 				
 				lastOutOfStockNotification = now;
@@ -961,8 +767,8 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
 		int maxTradesPossible = 9999;
 		if(profile != null){
-			if(!profile.isAllowedToUseShop(this.type)){
-				logger.debug("Party does not have permission to use shops of type " + type);
+			if(!profile.isAllowedToUseTrade(getTrade().getType())){
+				logger.debug("Party does not have permission to use shops of type " + getTrade().getType());
 				logger.debug("===CANCEL SHOP TRANSACTION====");
 				return of(TransactionResult.PARTY_NO_USE_PERMISSION, 0);
 			}
@@ -994,7 +800,7 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 		logger.debug("Transaction " + this + " and party " + party);
 		Transaction transaction = findAffordableTransaction(party, requestFullstack, maxTradesPossible);
 		logger.debug("Opened transaction " + transaction);
-		int multiplier = transaction.getAmount() / amount;
+		int multiplier = transaction.getAmount() / getAmount();
 		if(requestFullstack){
 			logger.debug("Set biggest possible transaction multiplier to: " + multiplier);
 		}
@@ -1026,7 +832,6 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 				shop.calculateStock();
 			}
 		}
-		postTransactionSuccess(transaction);
 		return of(result, multiplier);
 	}
 	
@@ -1081,7 +886,7 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 			return transaction;
 		}
 		logger().debug("Requesting full stack transaction");
-		int maxMultiplier = Math.min(maxPossibleTrades, getMaximumFullStackMultiplier());
+		int maxMultiplier = Math.min(maxPossibleTrades, trade.getMaximumFullStackMultiplier());
 		logger().debug("Maximum possible " + maxMultiplier);
 		Transaction transaction = null;
 		
@@ -1101,46 +906,11 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	}
 	
 	/**
-	 *
-	 * @return te maximum multiplier this shop allows based on the item being transacted.
-	 */
-	protected int getMaximumFullStackMultiplier() {
-		assert item != null;
-		int maxStackSize = item.getMaxStackSize();
-		
-		if(amount > maxStackSize){
-			return 1;
-		}
-		
-		return Math.max(1, maxStackSize / amount);
-	}
-	
-	/**
-	 * Logs the transaction between the shop and the party
-	 */
-	protected void logTransaction(TransactionParty party, int multiplier) {
-		shopDatabase().logTransaction(id, System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
-		
-		var profileIfLoaded = PlayerManager.getOnlineProfileIfCached(party.getPlayer().getUniqueId());
-		if(profileIfLoaded != null){
-			//update cached values for the online player
-			profileIfLoaded.recordPurchase(id, System.currentTimeMillis(), multiplier);
-		}
-	}
-	
-	/**
-	 * Runs after a transaction has been successfully made
-	 */
-	protected void postTransactionSuccess(Transaction transaction) {
-		//do nothing
-	}
-	
-	/**
 	 * Executes a click on this shop
 	 *
 	 * @return true if something was done false if nothing happened
 	 */
-	public boolean executeClickAction(Player player, ShopClickType clickType) {
+	public boolean executeClickAction(Player player, ShopChestClickType clickType) {
 		ShopAction action = getPlugin().getSettingsConfig().getShopAction(clickType);
 		if(action == null){
 			logger().debug("No action is mapped to " + clickType);
@@ -1316,13 +1086,13 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	 * @return constructed component list with a lnegth of 4 entries
 	 */
 	public List<Component> getSignLines(OnlinePlayerProfile player) {
-		String langKey = "sign.text." + type.toString().toLowerCase() + ".";
+		String langKey = "sign.text." + trade.getType().toString().toLowerCase() + ".";
 		langKey += switch(getClientShopState(player)) {
-			case ShopStateClient.OK -> "in-stock";
-			case ShopStateClient.OVERFILLED -> "overfilled";
-			case ShopStateClient.ON_COOLDOWN -> "transaction-cooldown";
-			case ShopStateClient.LIMIT_REACHED -> "transaction-limit";
-			case ShopStateClient.EMPTY -> "out-of-stock";
+			case TradeStateClient.OK -> "in-stock";
+			case TradeStateClient.OVERFILLED -> "overfilled";
+			case TradeStateClient.ON_COOLDOWN -> "transaction-cooldown";
+			case TradeStateClient.LIMIT_REACHED -> "transaction-limit";
+			case TradeStateClient.EMPTY -> "out-of-stock";
 			case BANNED -> "banned";
 		};
 		
@@ -1409,193 +1179,6 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 		return null;
 	}
 	
-	/**
-	 * Formats a double to the decimal price format the shop shows
-	 */
-	public static @NotNull String formatPrice(double price) {
-		return DECIMAL_FORMAT.format(price);
-	}
-	
-	/**
-	 * Shows the price of the shop as a proper formatted string to show to players
-	 */
-	public @NotNull String getPriceFormatted() {
-		return formatPrice(price);
-	}
-	
-	/**
-	 * Used to initialize settings on shop loading DO NOT USE THIS FOR CHANGIFN SETTINGS use {@link #setSetting(Setting, Object)} instead
-	 */
-	@Internal
-	public void initializeSetting(Setting<?> setting, Object value) {
-		settings.put(setting, value);
-	}
-	
-	/**
-	 * Sets the settings value for this shop
-	 *
-	 * @param setting the setting to set
-	 * @param value the value to set it to
-	 */
-	public <T> void setSetting(Setting<T> setting, T value) {
-		T currentValue = getSetting(setting);
-		if(Objects.equals(value, currentValue)){
-			return;
-		}
-		if(value == null){
-			settings.remove(setting);
-		} else {
-			settings.put(setting, value);
-		}
-		shopDatabase().addSetting(this, setting, value);
-	}
-	
-	/**
-	 * Gets a shops defined settings value or the default value if not present
-	 *
-	 * @param setting the setting to get its value of
-	 */
-	public <T> T getSetting(Setting<T> setting) {
-		Object value = settings.get(setting);
-		
-		if(value == null){
-			return setting.getDefaultValue();
-		}
-		
-		return setting.getType().cast(value);
-	}
-	
-	/**
-	 * Condenses currency when its total value can form at least one
-	 * configured denomination.
-	 *
-	 * @return true if the inventory was condensed; false if no condensing
-	 * was possible or the result would not fit.
-	 */
-	public static boolean condenseCurrency(Inventory inventory) {
-		var itemConfig = getPlugin().getItemConfig();
-		ItemStack baseCurrency = itemConfig.getCurrencyItem();
-		List<CurrencyDenomination> denominations = itemConfig.getCurrencyDenominations();
-		
-		if(denominations.isEmpty()){
-			return false;
-		}
-		
-		long totalValue = 0;
-		ItemStack[] original = inventory.getStorageContents();
-		
-		for(ItemStack stack : original){
-			if(stack == null || stack.getType().isAir()){
-				continue;
-			}
-			
-			if(stack.isSimilar(baseCurrency)){
-				totalValue += stack.getAmount();
-				continue;
-			}
-			
-			for(CurrencyDenomination denomination : denominations){
-				if(stack.isSimilar(denomination.item())){
-					totalValue += (long) stack.getAmount() * denomination.value();
-					break;
-				}
-			}
-		}
-		
-		//not enough value to condense anything
-		if(totalValue < itemConfig.getSmallestCurrencyDenominationMultiplier()){
-			return false;
-		}
-		
-		ItemStack[] contents = new ItemStack[original.length];
-		
-		for(int i = 0; i < original.length; i++){
-			ItemStack stack = original[i];
-			
-			if(stack == null || stack.getType().isAir()){
-				continue;
-			}
-			
-			boolean isCurrency = stack.isSimilar(baseCurrency);
-			
-			if(!isCurrency){
-				for(CurrencyDenomination denomination : denominations){
-					if(stack.isSimilar(denomination.item())){
-						isCurrency = true;
-						break;
-					}
-				}
-			}
-			
-			if(!isCurrency){
-				contents[i] = stack.clone();
-			}
-		}
-		
-		for(CurrencyDenomination denomination : denominations){
-			long count = totalValue / denomination.value();
-			totalValue %= denomination.value();
-			
-			if(count > 0 && !insertItems(contents, denomination.item(), count)){
-				return false;
-			}
-		}
-		
-		if(totalValue > 0 && !insertItems(contents, baseCurrency, totalValue)){
-			return false;
-		}
-		
-		inventory.setStorageContents(contents);
-		return true;
-	}
-	
-	/**
-	 * Inserts as many items as possible into the provided storage contents.
-	 * Returns false if the entire amount cannot fit.
-	 */
-	private static boolean insertItems(ItemStack[] contents, ItemStack item, long amount) {
-		int maxStackSize = item.getMaxStackSize();
-		
-		for(int i = 0; i < contents.length && amount > 0; i++){
-			ItemStack existing = contents[i];
-			
-			if(existing == null || !existing.isSimilar(item)){
-				continue;
-			}
-			
-			int space = maxStackSize - existing.getAmount();
-			int added = (int) Math.clamp(space, 0, amount);
-			
-			existing.setAmount(existing.getAmount() + added);
-			amount -= added;
-		}
-		
-		for(int i = 0; i < contents.length && amount > 0; i++){
-			if(contents[i] != null && !contents[i].getType().isAir()){
-				continue;
-			}
-			
-			int added = (int) Math.min(amount, maxStackSize);
-			ItemStack stack = item.clone();
-			stack.setAmount(added);
-			contents[i] = stack;
-			amount -= added;
-		}
-		
-		return amount == 0;
-	}
-	
-	/**
-	 * FOR INTERNAL USE ONLY, to properly change a shops owner use {@link ShopManager#changeShopOwner(AbstractChestShop, UUID)}
-	 */
-	@Internal
-	public void setOwner(UUID owner) {
-		//admin shops cannot have their owner changed
-		if(!isAdmin){
-			this.owner = owner;
-		}
-	}
-	
 	@Override
 	public boolean equals(Object obj) {
 		if(obj == null){
@@ -1616,39 +1199,45 @@ public abstract class AbstractChestShop extends AbstractShop implements Transact
 	
 	@Override
 	public String toString() {
-		return "AbstractShop{" +
-			   "id=" +
+		return "AbstractChestShop{" +
+			   "signLocation=" +
+			   signLocation +
+			   ", signKey=" +
+			   signKey +
+			   ", containerLocation=" +
+			   containerLocation +
+			   ", secondaryContainerLocation=" +
+			   secondaryContainerLocation +
+			   ", containerKey=" +
+			   containerKey +
+			   ", facing=" +
+			   facing +
+			   ", display=" +
+			   display +
+			   ", trade=" +
+			   trade +
+			   ", id=" +
 			   id +
 			   ", type=" +
-			   type.toString().toUpperCase() +
-			   ", item=" +
-			   item +
-			   ", price=" +
-			   price +
-			   ", amount=" +
-			   amount +
-			   (secondaryItem != null ? ", secondaryItem=" + secondaryItem : "") +
-			   (isAdmin ? ", isAdmin=true" : "") +
-			   ", stock=" +
-			   stock +
+			   type +
+			   ", creationDate=" +
+			   creationDate +
+			   ", needsSave=" +
+			   needsSave +
+			   ", isLoaded=" +
+			   isLoaded +
 			   ", owner=" +
 			   owner +
-			   ", signLocation=" +
-			   (signLocation != null ? signLocation.getWorld().getName() +
-									   ":" +
-									   signLocation.getBlockX() +
-									   "/" +
-									   signLocation.getBlockY() +
-									   "/" +
-									   signLocation.getBlockZ() : "null") +
-			   ", chestLocation=" +
-			   (containerLocation != null ? containerLocation.getWorld().getName() +
-											":" +
-											containerLocation.getBlockX() +
-											"/" +
-											containerLocation.getBlockY() +
-											"/" +
-											containerLocation.getBlockZ() : "null") +
+			   ", isAdmin=" +
+			   isAdmin +
+			   ", bannedPlayers=" +
+			   bannedPlayers +
+			   ", trustedPlayers=" +
+			   trustedPlayers +
+			   ", isPerformingTransaction=" +
+			   isPerformingTransaction +
+			   ", lastOutOfStockNotification=" +
+			   lastOutOfStockNotification +
 			   '}';
 	}
 }

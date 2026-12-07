@@ -1,6 +1,6 @@
-package com.wonkglorg.minecraft.shop.shop;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
-public enum ShopClickType {
+public enum ShopChestClickType{
     NONE,
     LEFT_CLICK_SIGN,
     SHIFT_LEFT_CLICK_SIGN,

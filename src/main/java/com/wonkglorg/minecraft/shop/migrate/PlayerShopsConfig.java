@@ -6,9 +6,9 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import static com.wonkglorg.minecraft.shop.shop.ShopType.typeFromString;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import static com.wonkglorg.minecraft.shop.shop.TradeType.typeFromString;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
@@ -129,10 +129,10 @@ public class PlayerShopsConfig extends Config{
 				double price = section.getDouble("price");
 				int amount = section.getInt("amount");
 				
-				ShopType shopType = typeFromString(type);
+				TradeType shopType = typeFromString(type);
 				
 				ItemStack itemStack = section.getItemStack("item");
-				if(shopType == ShopType.GAMBLE){
+				if(shopType == TradeType.GAMBLE){
 					itemStack = ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem();
 				}
 				
@@ -161,7 +161,7 @@ public class PlayerShopsConfig extends Config{
 				shop.setStockOnLoad(stock);
 				
 				shop.setItemStack(itemStack);
-				if(shop.getType() == ShopType.BARTER){
+				if(shop.getType() == TradeType.BARTER){
 					ItemStack barterItemStack = section.getItemStack("itemBarter");
 					if(barterItemStack == null){
 						logger().log(Level.WARNING,
@@ -271,12 +271,12 @@ public class PlayerShopsConfig extends Config{
 			
 			ItemStack itemStack = shop.getItemStack();
 			itemStack.setAmount(1);
-			if(shop.getType() == ShopType.GAMBLE){
+			if(shop.getType() == TradeType.GAMBLE){
 				itemStack = new ItemStack(Material.AIR);
 			}
 			section.set("item", itemStack);
 			
-			if(shop.getType() == ShopType.BARTER){
+			if(shop.getType() == TradeType.BARTER){
 				ItemStack barterItemStack = shop.getSecondaryItemStack();
 				barterItemStack.setAmount(1);
 				section.set("itemBarter", barterItemStack);

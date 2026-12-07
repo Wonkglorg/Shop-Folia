@@ -8,7 +8,7 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopStateClient;
+import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.block.Sign;
@@ -29,7 +29,7 @@ import java.util.UUID;
  * Handles player-specific sign updating and changes.
  */
 public class SignUpdateHandler implements ShopClientListener{
-	private final Map<UUID, Map<UUID, ShopStateClient>> lastSignStates = new HashMap<>();
+	private final Map<UUID, Map<UUID, TradeStateClient>> lastSignStates = new HashMap<>();
 	
 	@Override
 	public void onShopEnter(Player player, AbstractChestShop shop) {
@@ -64,11 +64,11 @@ public class SignUpdateHandler implements ShopClientListener{
 	
 	@Override
 	public boolean needsUpdate(Player player, AbstractChestShop shop) {
-		Map<UUID, ShopStateClient> map = lastSignStates.get(player.getUniqueId());
+		Map<UUID, TradeStateClient> map = lastSignStates.get(player.getUniqueId());
 		if(map == null){
 			return true;
 		}
-		ShopStateClient state = map.get(shop.getId());
+		TradeStateClient state = map.get(shop.getId());
 		if(state == null){
 			return true;
 		}
@@ -88,10 +88,10 @@ public class SignUpdateHandler implements ShopClientListener{
 		}
 		
 		//if nothing changed about the state just return
-		ShopStateClient currentSignState = shop.getClientShopState(profile);
+		TradeStateClient currentSignState = shop.getClientShopState(profile);
 		UUID shopId = shop.getId(); // use whatever your AbstractShop shop UUID getter is
 		
-		ShopStateClient previous = lastSignStates.computeIfAbsent(playerId, _ -> new HashMap<>()).get(shopId);
+		TradeStateClient previous = lastSignStates.computeIfAbsent(playerId, _ -> new HashMap<>()).get(shopId);
 		//nothing changed no update needed
 		if(currentSignState == previous){
 			return;

@@ -2,7 +2,7 @@ package com.wonkglorg.minecraft.shop.shop.vendor.villager;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -17,7 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import static java.util.concurrent.CompletableFuture.completedFuture;
 
-public class VillagerShop extends AbstractShop{
+public final class VillagerShop extends SingleTradeShop{
 	private Villager villager;
 	private Location lastKnownVillagerLocation;
 	private static final NamespacedKey identifierKey = new NamespacedKey(ShopPlugin.getPlugin(), "shop-id");

@@ -5,30 +5,57 @@ CREATE TABLE IF NOT EXISTS players
     last_online INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS shops
+-- Base Definition of all existing shops
+CREATE TABLE IF NOT EXISTS shop_meta
 (
-    shop_uuid                TEXT    NOT NULL PRIMARY KEY,
-    owner_uuid               TEXT    NOT NULL,
-    item                     TEXT    NULL,
-    price                    REAL    NOT NULL,
-    amount                   INTEGER NOT NULL,
-    last_known_stock_count   INTEGER NOT NULL,
-    last_known_stock_status  TEXT    NOT NULL,
-    shop_type                TEXT    NOT NULL,
-    sign_facing              TEXT    NOT NULL,
-    display_type             TEXT    NULL     DEFAULT NULL,
-    fake_sign                INTEGER          DEFAULT 0,
-    secondary_item           TEXT    NULL     DEFAULT NULL,
-    creation_time            INTEGER NOT NULL,
-    destroy_time             INTEGER NOT NULL DEFAULT 0,
-    item_type                TEXT    NULL,
-    secondary_item_type      TEXT    NULL     DEFAULT NULL,
-    custom_item_id           TEXT    NULL     DEFAULT NULL,
-    custom_secondary_item_id TEXT    NULL     DEFAULT NULL,
-    shop_world               TEXT    NOT NULL,
-    shop_x                   INTEGER NOT NULL,
-    shop_y                   INTEGER NOT NULL,
-    shop_z                   INTEGER NOT NULL
+    shop_uuid     TEXT    NOT NULL PRIMARY KEY,
+    owner_uuid    TEXT    NOT NULL,
+    shop_type     TEXT    NOT NULL,
+    creation_time INTEGER NOT NULL,
+    destroy_time  INTEGER NOT NULL DEFAULT 0,
+    shop_world    TEXT    NOT NULL,
+    shop_x        REAL    NOT NULL,
+    shop_y        REAL    NOT NULL,
+    shop_z        REAL    NOT NULL
+
+);
+
+-- Extra Shop data for chest shops
+CREATE TABLE IF NOT EXISTS shop_chests
+(
+    shop_uuid               TEXT    NOT NULL PRIMARY KEY,
+    last_known_stock_count  INTEGER NOT NULL,
+    last_known_stock_status TEXT    NOT NULL,
+    sign_facing             TEXT    NOT NULL,
+    display_type            TEXT    NULL DEFAULT NULL
+);
+
+-- Extra Shop data for villager shops
+CREATE TABLE IF NOT EXISTS shop_villagers
+(
+    -- No definitions yet will be added once I got the villagers implemented
+    shop_uuid TEXT NOT NULL PRIMARY KEY
+
+
+);
+
+-- Trade definitions a shop or villager references
+CREATE TABLE IF NOT EXISTS trades
+(
+    shop_uuid           TEXT    NOT NULL,
+    trade_uuid          TEXT    NOT NULL,
+    item                TEXT    NULL,
+    price               REAL    NOT NULL,
+    amount              INTEGER NOT NULL,
+    stock_count         INTEGER NOT NULL,
+    contained_goods     TEXT    NOT NULL, -- Used for villager shops to keep track how many items are available to retrieve from the trade results
+    trade_type          TEXT    NOT NULL,
+    secondary_item      TEXT    NULL     DEFAULT NULL,
+    creation_time       INTEGER NOT NULL,
+    destroy_time        INTEGER NOT NULL DEFAULT 0,
+    item_type           TEXT    NULL,
+    secondary_item_type TEXT    NULL     DEFAULT NULL,
+    primary key (shop_uuid, trade_uuid)
 );
 
 --settings a shop can have, such as a limit to how many times it can be used per player or a cooldown
@@ -51,7 +78,7 @@ CREATE TABLE IF NOT EXISTS shop_settings
 CREATE TABLE IF NOT EXISTS shop_bans
 (
     -- The shop the ban applies for
-    shop_uuid TEXT NOT NULL,
+    shop_uuid   TEXT NOT NULL,
 
     -- The user banned
     player_uuid TEXT NOT NULL,
@@ -71,7 +98,7 @@ CREATE TABLE IF NOT EXISTS shop_bans
 CREATE TABLE IF NOT EXISTS shop_trusts
 (
     -- The shop the ban applies for
-    shop_uuid TEXT NOT NULL,
+    shop_uuid   TEXT NOT NULL,
 
     -- The user banned
     player_uuid TEXT NOT NULL,

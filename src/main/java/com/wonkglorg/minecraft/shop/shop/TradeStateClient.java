@@ -5,7 +5,7 @@ import lombok.Getter;
 /**
  * The Shopstate specific to a player
  */
-public enum ShopStateClient{
+public enum TradeStateClient{
 	/**
 	 * Shop is fine to use
 	 */
@@ -32,19 +32,18 @@ public enum ShopStateClient{
 	 */
 	BANNED(5);
 	
-	@Getter
-	private final int weight;
-	
-	ShopStateClient(int weight) {
-		this.weight = weight;
-	}
-	
-	public static ShopStateClient from(String value) {
-		for(var state : ShopStateClient.values()){
+	public static TradeStateClient from(String value) {
+		for(var state : TradeStateClient.values()){
 			if(state.toString().equalsIgnoreCase(value)){
 				return state;
 			}
 		}
 		return OK;
+	}
+	@Getter
+	private final int weight;
+	
+	TradeStateClient(int weight) {
+		this.weight = weight;
 	}
 }

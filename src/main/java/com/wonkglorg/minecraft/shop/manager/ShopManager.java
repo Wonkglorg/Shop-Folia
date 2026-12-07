@@ -13,14 +13,15 @@ import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerPreInitializeChestS
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
-import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.creation.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.villager.VillagerShop;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -33,6 +34,7 @@ import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -69,7 +71,9 @@ public class ShopManager{
 	 * All registered shops
 	 */
 	@Getter
-	private final Map<UUID, AbstractChestShop> allShops = new ConcurrentHashMap<>();
+	private final Map<UUID, AbstractShop> allShops = new ConcurrentHashMap<>();
+	
+	private final Map<LivingEntity, VillagerShop> shopsByVillager = new ConcurrentHashMap<>();
 	/**
 	 * All shops by their sign location
 	 */
@@ -87,11 +91,11 @@ public class ShopManager{
 	/**
 	 * Shops by their chunk
 	 */
-	private final Map<ChunkKey, List<AbstractChestShop>> shopsByChunk = new ConcurrentHashMap<>();
+	private final Map<ChunkKey, List<AbstractShop>> shopsByChunk = new ConcurrentHashMap<>();
 	/**
 	 * Shops linked to a player
 	 */
-	private final Map<UUID, List<AbstractChestShop>> playerShops = new ConcurrentHashMap<>();
+	private final Map<UUID, List<AbstractShop>> playerShops = new ConcurrentHashMap<>();
 	
 	/**
 	 * Players who are currently in shop creation
@@ -101,7 +105,7 @@ public class ShopManager{
 	/**
 	 * Shops that get processed once the chunk they are assigned to loads
 	 */
-	private final Map<ChunkKey, List<AbstractChestShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
+	private final Map<ChunkKey, List<AbstractShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
 	
 	public ShopManager(ShopPlugin plugin) throws SQLException, IOException {
 		this.plugin = plugin;
@@ -196,28 +200,6 @@ public class ShopManager{
 			shopsToInsert.put(shop.getId(), shop);
 			shopDeletionTimes.put(shop.getId(), 0L);
 		}
-		
-		if(MarketManagerDB.containsDb()){
-			logger.info("Found market manager Database to migrate!");
-			MarketManagerDB managerDB = new MarketManagerDB();
-			Map<AbstractChestShop, Boolean> migrationDb = managerDB.getShops();
-			logger.info("Loaded market manager shop history!");
-			for(var shop : migrationDb.keySet()){
-				if(shopsToInsert.containsKey(shop.getId())){
-					//sets creation date for shop as the shop plugin did not have such data but the market manager does
-					shopsToInsert.get(shop.getId()).setCreationDate(shop.getCreationDate());
-				} else {
-					shopsToInsert.put(shop.getId(), shop);
-					shopDeletionTimes.put(shop.getId(), System.currentTimeMillis());
-				}
-			}
-			
-			logger.info("Loading Market Manager Shop Transaction History");
-			database.logLegacyTransactions(managerDB.getTransactions());
-			logger.info("Loaded Market Manager Shop Transaction History");
-		} else {
-			logger.info("No market manager Database found for migration.");
-		}
 		database.addLegacyShops(shopsToInsert, shopDeletionTimes);
 		settingsConfig.setMigrateOldData(false);
 		settingsConfig.silentSave();
@@ -279,7 +261,7 @@ public class ShopManager{
 	}
 	
 	public int getNumberOfShops(UUID playerId) {
-		List<AbstractChestShop> abstractShops = playerShops.get(playerId);
+		List<AbstractShop> abstractShops = playerShops.get(playerId);
 		if(abstractShops == null){
 			return 0;
 		}
@@ -379,7 +361,27 @@ public class ShopManager{
 		//adds the shop to the players profile if they are online
 		var onlineProfile = PlayerManager.getOnlineProfileIfCached(shop.getOwnerUUID());
 		if(onlineProfile != null){
-			onlineProfile.getOwnedShops().get(shop.getType()).add(shop);
+			onlineProfile.getOwnedShops().get(shop.getTrade().getType()).add(shop);
+		}
+		
+		playerShops.computeIfAbsent(shop.getOwnerUUID(), _ -> new ArrayList<>()).add(shop);
+		return true;
+	}
+	
+	/**
+	 * Adds a shop to the runtime cache, if the shop was added or not
+	 */
+	private boolean addShopToCache(VillagerShop shop) {
+		if(allShops.containsKey(shop.getId())){
+			return false;
+		}
+		allShops.put(shop.getId(), shop);
+		shopsByVillager.put(shop, shop);
+		shopsByChunk.computeIfAbsent(ChunkKey.of(shop.getLocation()), _ -> new ArrayList<>()).add(shop);
+		//adds the shop to the players profile if they are online
+		var onlineProfile = PlayerManager.getOnlineProfileIfCached(shop.getOwnerUUID());
+		if(onlineProfile != null){
+			onlineProfile.getOwnedShops().get(shop.getTrade().getType()).add(shop);
 		}
 		
 		playerShops.computeIfAbsent(shop.getOwnerUUID(), _ -> new ArrayList<>()).add(shop);
@@ -511,7 +513,7 @@ public class ShopManager{
 	/**
 	 * Registers a new shop and stores it in the database
 	 */
-	public CompletableFuture<ShopLoadResult> registerShop(AbstractChestShop shop) {
+	public CompletableFuture<ShopLoadResult> registerShop(AbstractShop shop) {
 		//loads the shop if not yet loaded needed to accurately store data in database
 		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
 		try{
@@ -545,7 +547,7 @@ public class ShopManager{
 	/**
 	 * Unregisters a shop and invalidates its database reference
 	 */
-	public void unregisterShop(AbstractChestShop shop) {
+	public void unregisterShop(AbstractShop shop) {
 		logger.warning("Unregistering shop %s".formatted(shop));
 		removeShopFromCache(shop);
 		database.removeShop(shop);
@@ -560,14 +562,14 @@ public class ShopManager{
 	 * Saves all shops that have pending changes and updates the stock cache for every shop
 	 */
 	public void saveAllShops() {
-		database.updateShops(allShops.values().stream().filter(AbstractChestShop::needsSave).toList());
+		database.updateShops(allShops.values().stream().filter(AbstractShop::needsSave).toList());
 		database.cacheStockValues(allShops.values());
 	}
 	
 	/**
 	 * Adds shops to be processed in the future when the chunk loads here.
 	 */
-	private void addUnloadedShopToChunkList(AbstractChestShop shop) {
+	private void addUnloadedShopToChunkList(AbstractShop shop) {
 		ChunkKey chunkKey = ChunkKey.of(shop.getSignLocation());
 		unloadedShopsByChunk.computeIfAbsent(chunkKey, _ -> new ArrayList<>()).add(shop);
 	}
@@ -600,7 +602,7 @@ public class ShopManager{
 		return shop;
 	}
 	
-	public List<AbstractChestShop> getShops(UUID playerId) {
+	public List<AbstractShop> getShops(UUID playerId) {
 		return playerShops.getOrDefault(playerId, Collections.emptyList());
 	}
 	
@@ -614,21 +616,22 @@ public class ShopManager{
 	public void processUnloadedShopsInChunk(Chunk chunk) {
 		ChunkKey chunkKey = ChunkKey.of(chunk);
 		
-		List<AbstractChestShop> shops = unloadedShopsByChunk.remove(chunkKey);
+		List<AbstractShop> shops = unloadedShopsByChunk.remove(chunkKey);
 		
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
 		
-		for(AbstractChestShop shop : shops){
-			plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), _ -> {
+		//all shops are in the same chunk so load them all from the same scheduler thread
+		plugin.getFoliaLib().getScheduler().runAtLocation(shops.getFirst().getLocation(), _ -> {
+			for(AbstractShop shop : shops){
 				ShopLoadResult result = shop.loadFromRegionThread();
 				if(result.isIndicatedRemoval()){
 					logger.warning("Shop %s is no longer valid during chunk loading Reason '%s' requesting removal".formatted(shop, result));
 					unregisterShop(shop);
 				}
-			});
-		}
+			}
+		});
 	}
 	
 	public boolean shopInitialisation(ShopCreationProcess process, Player player, ItemStack item) {
@@ -648,7 +651,7 @@ public class ShopManager{
 		}
 		
 		AbstractChestShop shop;
-		if(process.getType() != ShopType.BARTER){
+		if(process.getType() != TradeType.BARTER){
 			process.setItemStack(item);
 			shop = process.createShop();
 			logger().debug("Setting item for shop: " + item);

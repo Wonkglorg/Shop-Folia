@@ -3,7 +3,7 @@ package com.wonkglorg.minecraft.shop.dialogs;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.settings.Settings;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;

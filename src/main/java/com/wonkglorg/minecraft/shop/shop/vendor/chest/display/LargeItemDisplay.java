@@ -1,7 +1,7 @@
-package com.wonkglorg.minecraft.shop.shop.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import com.wonkglorg.minecraft.shop.util.DisplayUtil;
 import org.bukkit.Location;
@@ -44,7 +44,7 @@ public class LargeItemDisplay extends AbstractDisplay{
 		
 		Vector offset = new Vector(0, 0, 0);
 		double space = 0.24;
-		if(shop.getType() == ShopType.BARTER){
+		if(shop.getType() == TradeType.BARTER){
 			switch(shop.getFacing()) {
 				case NORTH:
 					if(isBarterItem){

@@ -4,10 +4,8 @@ import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
@@ -16,6 +14,7 @@ import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import static com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty.createVirtualInventory;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import it.unimi.dsi.fastutil.Pair;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
@@ -42,9 +41,9 @@ public class GambleShop extends AbstractChestShop{
 	 */
 	private int index = 0;
 	
-	public GambleShop(UUID shopId, Location signLoc, UUID player, double pri, int amt, BlockFace facing, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, ShopType.GAMBLE, pri, amt, true, facing, creationDate, type);
-		stock = Integer.MAX_VALUE;
+	public GambleShop(UUID shopId, Location signLoc, UUID player, BlockFace facing, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, true, facing, creationDate, type);
+		trade.setStock(Integer.MAX_VALUE);
 	}
 	
 	@Override
@@ -125,7 +124,7 @@ public class GambleShop extends AbstractChestShop{
 			gambleItems.add(item.clone());
 		}
 		if(gambleItems.isEmpty()){
-			setShopState(ShopState.EMPTY, true);
+			setShopState(TradeState.EMPTY, true);
 		} else {
 			setShopState(OK, true);
 		}

@@ -2,33 +2,33 @@ package com.wonkglorg.minecraft.shop.shop;
 
 import lombok.Getter;
 
-public enum ShopState{
+public enum TradeState{
 	/**
 	 * Shop is fine to use
 	 */
-	OK(0, ShopStateClient.OK),
+	OK(0, TradeStateClient.OK),
 	/**
 	 * Shop has no empty spaces left to accept exchange
 	 */
-	OVERFILLED(1, ShopStateClient.OVERFILLED),
+	OVERFILLED(1, TradeStateClient.OVERFILLED),
 	/**
 	 * Shop has no stock
 	 */
-	EMPTY(2, ShopStateClient.EMPTY);
+	EMPTY(2, TradeStateClient.EMPTY);
 	
 	@Getter
 	private final int weight;
 	
 	@Getter
-	private final ShopStateClient clientState;
+	private final TradeStateClient clientState;
 	
-	ShopState(int weight, ShopStateClient state) {
+	TradeState(int weight, TradeStateClient state) {
 		this.weight = weight;
 		this.clientState = state;
 	}
 	
-	public static ShopState from(String value) {
-		for(var state : ShopState.values()){
+	public static TradeState from(String value) {
+		for(var state : TradeState.values()){
 			if(state.toString().equalsIgnoreCase(value)){
 				return state;
 			}

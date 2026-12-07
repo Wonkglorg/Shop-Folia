@@ -1,8 +1,8 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.villager;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.vendor.Transactionable;
+import com.wonkglorg.minecraft.shop.shop.MultiTradeShop;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.BarterShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.GambleShop;
 import lombok.Getter;
@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class AbstractVillagerTrade implements Transactionable{
+public class AbstractVillagerTrade extends MultiTradeShop{
 	/**
 	 * The villager shop this trade belongs to
 	 */
@@ -27,7 +27,7 @@ public class AbstractVillagerTrade implements Transactionable{
 	 * The type of the shop
 	 */
 	@Getter
-	protected ShopType type;
+	protected TradeType type;
 	@Getter
 	private final long creationTime;
 	
@@ -57,7 +57,7 @@ public class AbstractVillagerTrade implements Transactionable{
 	
 	public AbstractVillagerTrade(VillagerShop villagerShop,
 								 UUID tradeUUID,
-								 ShopType type,
+								 TradeType type,
 								 long creationTime,
 								 double price,
 								 int amount,
@@ -83,7 +83,7 @@ public class AbstractVillagerTrade implements Transactionable{
 														 int storedGoods,
 														 double pri,
 														 int amt,
-														 ShopType shopType,
+														 TradeType shopType,
 														 long creationDate,
 														 @NotNull ItemStack item,
 														 @Nullable ItemStack secondaryItem) {

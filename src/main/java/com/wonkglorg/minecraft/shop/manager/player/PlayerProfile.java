@@ -5,8 +5,9 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.loadFromFile;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.OfflinePlayer;
@@ -45,13 +46,13 @@ public abstract class PlayerProfile{
 	protected int experience;
 	
 	@Getter
-	private final Map<ShopType, List<AbstractChestShop>> ownedShops = new ConcurrentHashMap<>();
+	private final Map<TradeType, List<AbstractShop>> ownedShops = new ConcurrentHashMap<>();
 	
 	private final Map<UUID, Integer> totalPurchasesPerShop = new ConcurrentHashMap<>();
 	private final Map<UUID, Long> lastPurchaseTimePerShop = new ConcurrentHashMap<>();
 	
 	protected PlayerProfile(OfflinePlayer offlinePlayer) {
-		for(var type : ShopType.values()){
+		for(var type : TradeType.values()){
 			ownedShops.put(type, new ArrayList<>());
 		}
 		
@@ -127,21 +128,21 @@ public abstract class PlayerProfile{
 	/**
 	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
 	 */
-	public static boolean isAllowedToCreateShop(Permissible player, ShopType type) {
+	public static boolean isAllowedToCreateShop(Permissible player, TradeType type) {
 		return hasActionPermission("shop.create", player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public static boolean isAllowedToUseShop(Permissible player, ShopType type) {
+	public static boolean isAllowedToUseShop(Permissible player, TradeType type) {
 		return hasActionPermission("shop.use", player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public static boolean isAllowedToDestroyShop(Permissible player, ShopType type) {
+	public static boolean isAllowedToDestroyShop(Permissible player, TradeType type) {
 		return hasActionPermission("shop.destroy", player, type);
 	}
 	
@@ -233,7 +234,7 @@ public abstract class PlayerProfile{
 		return isOperator(player) || player.hasPermission("shop.ban.bypass");
 	}
 	
-	private static boolean hasActionPermission(String permissionBase, Permissible player, ShopType type) {
+	private static boolean hasActionPermission(String permissionBase, Permissible player, TradeType type) {
 		if(isOperator(player)){
 			return true;
 		}
@@ -249,12 +250,12 @@ public abstract class PlayerProfile{
 	 * @param player the player to check.
 	 * @return all shop types the player is allowed to build
 	 */
-	public static List<ShopType> getBuildableShopTypes(Permissible player) {
-		List<ShopType> typeList = new ArrayList<>(Arrays.asList(ShopType.values()));
+	public static List<TradeType> getBuildableShopTypes(Permissible player) {
+		List<TradeType> typeList = new ArrayList<>(Arrays.asList(TradeType.values()));
 		if(isOperator(player)){
 			return typeList;
 		} else {
-			typeList.remove(ShopType.GAMBLE);
+			typeList.remove(TradeType.GAMBLE);
 		}
 		
 		if(player.hasPermission("shop.create")){

@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.villager;
 
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.UUID;
@@ -14,6 +14,6 @@ public class SellVillagerTrade extends AbstractVillagerTrade{
 	                         int stock,
 	                         int storedGoods,
 	                         ItemStack item) {
-		super(villagerShop, tradeUUID, ShopType.SELL, creationTime, price, amount, stock, storedGoods, item, null);
+		super(villagerShop, tradeUUID, TradeType.SELL, creationTime, price, amount, stock, storedGoods, item, null);
 	}
 }

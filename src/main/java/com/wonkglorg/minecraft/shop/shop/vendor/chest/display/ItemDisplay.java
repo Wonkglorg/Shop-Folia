@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import org.bukkit.entity.Player;

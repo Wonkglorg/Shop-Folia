@@ -1,8 +1,8 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.settings.Settings;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
 import org.bukkit.entity.Player;
 import org.geysermc.cumulus.form.CustomForm;
 import org.geysermc.geyser.api.GeyserApi;
@@ -34,7 +34,7 @@ public final class BedrockShopSettingsDialog{
 			form.toggle("Notify me about transactions", notifyTransactions);
 		}
 		
-		boolean showCondense = Settings.CONDENSE_CURRENCY.isEnabled() && shop.getType() != ShopType.GAMBLE && shop.getType() != ShopType.BARTER;
+		boolean showCondense = Settings.CONDENSE_CURRENCY.isEnabled() && shop.getType() != TradeType.GAMBLE && shop.getType() != TradeType.BARTER;
 		
 		if(showCondense){
 			form.toggle("Condense Currency inside shop chest", condenseCurrency);

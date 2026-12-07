@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.creation;
+package com.wonkglorg.minecraft.shop.shop.creation.vendor.chest;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
@@ -6,10 +6,18 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.creation.SignCreationLayoutParser.CreationMatch;
-import static com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop.formatPrice;
+import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
+import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult;
+import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
+import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
+import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser.CreationMatch;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.util.Components;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -19,6 +27,7 @@ import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +46,23 @@ public class SignCreationProcess extends ShopCreationProcess{
 	protected Block container;
 	protected BlockFace signDirection;
 	
+	@Getter
+	protected TradeType type = TradeType.SELL;
+	/**
+	 * How much this shop sells
+	 */
+	@Getter
+	protected int amount = 0;
+	/**
+	 * For what price
+	 */
+	@Getter
+	protected double price = 0;
+	
+	@Getter
+	protected ItemStack itemStack = null;
+	@Getter
+	protected ItemStack secondaryStack = null;
 	/**
 	 * If the shop was created via a method that required no sign
 	 */
@@ -73,14 +99,14 @@ public class SignCreationProcess extends ShopCreationProcess{
 		price = match.price();
 		
 		//gamble shops have no amount
-		if(type != ShopType.GAMBLE){
+		if(type != TradeType.GAMBLE){
 			if(amount < 1){
 				lang.request("interaction.issues.create.line-amount").sendToAudience(player);
 				return false;
 			}
 		}
 		
-		if(type == ShopType.BARTER){
+		if(type == TradeType.BARTER){
 			//barter uses 2 items so price needs to be a valid int
 			price = (int) match.price();
 			if(price < 1){
@@ -99,10 +125,18 @@ public class SignCreationProcess extends ShopCreationProcess{
 		return true;
 	}
 	
+	public void setItemStack(ItemStack itemStack) {
+		this.itemStack = itemStack.clone();
+	}
+	
+	public void setSecondaryStack(ItemStack secondaryStack) {
+		this.secondaryStack = secondaryStack.clone();
+	}
+	
 	/**
 	 * Gets the initialize context sign lines
 	 */
-	private static List<Component> getSignLines(ShopCreationProcess context) {
+	private static List<Component> getSignLines(SignCreationProcess context) {
 		List<Component> lines = new ArrayList<>(4);
 		for(var i = 1; i < 5; i++){
 			//@formatter:off
@@ -122,7 +156,7 @@ public class SignCreationProcess extends ShopCreationProcess{
 			
 			request.replace("%amount%",context.getAmount())
 				   .replace("%stock-state%",OK)
-				   .replace("%price%",formatPrice(context.getPrice()))
+				   .replace("%price%",TradeOffer.formatPrice(context.getPrice()))
 				   .replace("%owner%",context.getPlayer().getName())
 				   .replace("%stock%",0);
 			lines.add(request.toSingleComponent());
@@ -188,5 +222,72 @@ public class SignCreationProcess extends ShopCreationProcess{
 			   ", isCancelled=" +
 			   isCancelled +
 			   '}';
+	}
+	
+	@Override
+	public ImmutableSignShopCreationProcess toImmutableProgress() {
+		return new ImmutableSignShopCreationProcess(player,
+				playerIsOperator,
+				playerUUID,
+				shopId,
+				location,
+				sign,
+				container,
+				signDirection,
+				type,
+				amount,
+				price,
+				adminShop,
+				isFakeSign,
+				itemStack,
+				secondaryStack,
+				finishedInitialisation,
+				isCancelled);
+	}
+	
+	@Override
+	public SingleTradeShop createShop() {
+		final AbstractChestShop shop = AbstractChestShop.create(shopId,
+				sign.getLocation(),
+				player.getUniqueId(),
+				price,
+				amount,
+				adminShop,
+				type,
+				signDirection,
+				System.currentTimeMillis(),
+				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
+		shop.setFakeSign(isFakeSign);
+		
+		if(type != TradeType.GAMBLE){
+			shop.setItemStack(itemStack);
+			if(secondaryStack != null){
+				shop.setSecondaryItemStack(secondaryStack);
+			}
+		}
+		try{
+			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
+			if(result.isIndicatedRemoval()){
+				logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
+				return null;
+			}
+			shop.updateSign();
+			finishedInitialisation = true;
+			return shop;
+		} catch(Exception e){
+			logger().severe("Unable to create Shop from creation process", e);
+			Thread.currentThread().interrupt();
+			return null;
+		}
+	}
+	
+	@Override
+	protected CreationValidationResult validate() {
+		//no create permissions for any shop
+		if(!PlayerProfile.isAllowedToCreateShop(player, type)){
+			logger().debug("Player lacks permission to create shop of type " + type);
+			return LACKS_CREATION_PERMISSION;
+		}
+		return SUCCESS;
 	}
 }

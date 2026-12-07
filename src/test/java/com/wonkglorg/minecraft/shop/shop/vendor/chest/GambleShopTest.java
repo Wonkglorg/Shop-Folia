@@ -2,9 +2,9 @@ package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.shop.TestBase;
 import com.wonkglorg.minecraft.shop.mocks.GambleShopMock;
-import com.wonkglorg.minecraft.shop.shop.ShopState;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.ShopTestable;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 public class GambleShopTest extends TestBase implements ShopTestable{
-	private final ShopType type = ShopType.GAMBLE;
+	private final TradeType type = TradeType.GAMBLE;
 	private final int amount = 1;
 	private final double price = 1.0;
 	
@@ -29,7 +29,7 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		var shop = createGambleShop(price, amount);
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(ShopType.GAMBLE, shop.getType());
+		assertSame(TradeType.GAMBLE, shop.getType());
 		assertEquals(1, shop.amount);
 		assertEquals(1.0, shop.price);
 		assertTrue(shop.isAdmin());
@@ -48,22 +48,22 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		var shop = createGambleShop(price, amount);
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().clear();
 		//admin shops cannot be overfilled as they void the item
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getShopState());
 	}
 	
 	@Test

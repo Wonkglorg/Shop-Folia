@@ -1,8 +1,8 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.settings.Settings;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -45,7 +45,7 @@ public class JavaShopSettingsDialog{
 		}
 		//these have no use to condense payments.
 		if(Settings.CONDENSE_CURRENCY.isEnabled()){
-			if(shop.getType() != ShopType.GAMBLE && shop.getType() != ShopType.BARTER){
+			if(shop.getType() != TradeType.GAMBLE && shop.getType() != TradeType.BARTER){
 				inputs.add(DialogInput.bool("condense_currency",
 						Component.text("Condense Currency inside shop chest"),
 						condenseCurrency,

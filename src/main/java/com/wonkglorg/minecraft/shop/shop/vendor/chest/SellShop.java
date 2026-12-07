@@ -1,12 +1,9 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.EMPTY;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
-import static com.wonkglorg.minecraft.shop.shop.ShopState.OVERFILLED;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.CONDENSE_CURRENCY;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.EMPTY;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OVERFILLED;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
@@ -14,6 +11,8 @@ import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.CONDENSE_CURRENCY;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -24,16 +23,8 @@ import java.util.UUID;
 
 public class SellShop extends AbstractChestShop{
 	
-	public SellShop(UUID shopId,
-					Location signLoc,
-					UUID player,
-					double pri,
-					int amt,
-					Boolean admin,
-					BlockFace facing,
-					long creationDate,
-					DisplayType type) {
-		super(shopId, signLoc, player, ShopType.SELL, pri, amt, admin, facing, creationDate, type);
+	public SellShop(UUID shopId, Location signLoc, UUID player, Boolean admin, BlockFace facing, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, facing, creationDate, type);
 	}
 	
 	@SuppressWarnings("DuplicatedCode")
@@ -41,15 +32,16 @@ public class SellShop extends AbstractChestShop{
 	protected void calculateStock() {
 		if(this.isAdmin){
 			// There is always stock in the admin shop!
-			stock = Integer.MAX_VALUE;
+			trade.setStock(Integer.MAX_VALUE);
 			setShopState(OK, true);
 			return;
 		}
-		if(item == null){
+		if(trade.getItem() == null){
 			//leave cached value
 			return;
 		}
 		//amount is always positive
+		var amount = getAmount();
 		assert amount > 0;
 		
 		//starts a mock transaction to get accurate data on what the actual trade logic would do
@@ -58,16 +50,16 @@ public class SellShop extends AbstractChestShop{
 			condenseCurrency(transaction.getSeller().getInventory());
 		}
 		double availableFunds = transaction.getSellerAvailableItems();
-		stock = (int) (availableFunds / amount);
+		trade.setStock((int) (availableFunds / amount));
 		
 		//if we have no stock there is no need to check further
-		if(stock < 1){
+		if(trade.getStock() < 1){
 			setShopState(EMPTY, true);
 			return;
 		}
 		
 		//if the shop gives out items for free no need to check space cause the shop receives nothing
-		if(price == 0){
+		if(getPrice() == 0){
 			setShopState(OK, true);
 			return;
 		} else {
@@ -83,18 +75,18 @@ public class SellShop extends AbstractChestShop{
 	
 	@Override
 	protected @NotNull Transaction startTransaction(TransactionParty party, ShopTransactionParty cachedParty, int multiplier) {
-		int calculatedAmount = amount * multiplier;
-		double calculatedPrice = price * multiplier;
+		int calculatedAmount = getAmount() * multiplier;
+		double calculatedPrice = getPrice() * multiplier;
 		return switch(getCurrencyType()) {
-			case VAULT -> new VaultTransaction(party, cachedParty, calculatedAmount, calculatedPrice, item);
+			case VAULT -> new VaultTransaction(party, cachedParty, calculatedAmount, calculatedPrice, trade.getItem());
 			case ITEM -> new ItemCurrencyTransaction(party,
 					cachedParty,
 					calculatedAmount,
 					calculatedPrice,
-					item,
+					trade.getItem(),
 					getCurrencyItem(),
 					getCondensedCurrencies());
-			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, calculatedAmount, calculatedPrice, item);
+			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, calculatedAmount, calculatedPrice, trade.getItem());
 		};
 	}
 	
