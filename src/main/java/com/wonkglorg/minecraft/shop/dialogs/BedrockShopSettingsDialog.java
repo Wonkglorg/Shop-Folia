@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.settings.Settings;
 import org.bukkit.entity.Player;
@@ -13,7 +13,7 @@ public final class BedrockShopSettingsDialog{
 	
 	private BedrockShopSettingsDialog() {}
 	
-	public static void openShopSettings(Player player, AbstractShop shop) {
+	public static void openShopSettings(Player player, AbstractChestShop shop) {
 		UUID uuid = player.getUniqueId();
 		
 		boolean notifyStock = shop.getSetting(Settings.OUT_OF_STOCK_NOTIFICATION);

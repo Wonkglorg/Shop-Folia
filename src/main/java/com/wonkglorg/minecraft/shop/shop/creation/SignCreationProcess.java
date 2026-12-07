@@ -6,11 +6,12 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
-import static com.wonkglorg.minecraft.shop.shop.AbstractShop.formatPrice;
 import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.creation.SignCreationLayoutParser.CreationMatch;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop.formatPrice;
 import com.wonkglorg.minecraft.util.Components;
+import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -23,8 +24,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SignCreationProcess extends ShopCreationProcess{
+	
+	/**
+	 * The sign this shop is related to
+	 */
+	@Getter
+	protected Sign sign;
+	/**
+	 * The container this shop references
+	 */
+	@Getter
+	protected Block container;
+	protected BlockFace signDirection;
+	
+	/**
+	 * If the shop was created via a method that required no sign
+	 */
+	protected boolean isFakeSign = false;
+	
 	public SignCreationProcess(Player player, Sign sign, Block container, BlockFace signDirection) {
-		super(player, sign, container, signDirection);
+		super(player, sign.getLocation());
+		this.sign = sign;
+		this.container = container;
+		this.signDirection = signDirection;
 	}
 	
 	/**

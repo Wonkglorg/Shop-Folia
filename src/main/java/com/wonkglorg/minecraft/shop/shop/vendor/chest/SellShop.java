@@ -1,9 +1,10 @@
-package com.wonkglorg.minecraft.shop.shop;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.shop.ShopState.EMPTY;
 import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
 import static com.wonkglorg.minecraft.shop.shop.ShopState.OVERFILLED;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
 import static com.wonkglorg.minecraft.shop.shop.settings.Settings.CONDENSE_CURRENCY;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
@@ -21,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 import static java.lang.Boolean.TRUE;
 import java.util.UUID;
 
-public class SellShop extends AbstractShop{
+public class SellShop extends AbstractChestShop{
 	
 	public SellShop(UUID shopId,
 					Location signLoc,

@@ -8,7 +8,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
@@ -19,10 +18,9 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SHOP_LIMIT_REACHED;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import lombok.Getter;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
-import org.bukkit.block.Sign;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.inventory.ItemStack;
@@ -49,17 +47,12 @@ public abstract class ShopCreationProcess{
 	 */
 	@Getter
 	protected final UUID shopId;
+	
 	/**
-	 * The sign this shop is related to
+	 * The location where the shop creation is happening
 	 */
 	@Getter
-	protected Sign sign;
-	/**
-	 * The container this shop references
-	 */
-	@Getter
-	protected Block container;
-	protected BlockFace signDirection;
+	protected final Location location;
 	
 	@Getter
 	protected ShopType type = ShopType.SELL;
@@ -78,10 +71,7 @@ public abstract class ShopCreationProcess{
 	 */
 	@Getter
 	protected boolean adminShop = false;
-	/**
-	 * If the shop was created via a method that required no sign
-	 */
-	protected boolean isFakeSign = false;
+	
 	@Getter
 	protected ItemStack itemStack = null;
 	@Getter
@@ -97,36 +87,17 @@ public abstract class ShopCreationProcess{
 	 */
 	protected boolean hasData = false;
 	
-	protected ShopCreationProcess(@NotNull Player player, @NotNull Sign sign, @NotNull Block container, @NotNull BlockFace signDirection) {
+	protected ShopCreationProcess(@NotNull Player player, Location location) {
 		this.player = player;
+		this.location = location;
 		this.playerUUID = player.getUniqueId();
 		this.shopId = UUID.randomUUID();
-		this.sign = sign;
-		this.container = container;
-		this.signDirection = signDirection;
 		this.playerIsOperator = PlayerProfile.isOperator(player);
 		lang = langManager();
 		shopManager = shopManager();
 	}
 	
-	public ImmutableShopCreationProcess toImmutableProgress() {
-		return new ImmutableShopCreationProcess(player,
-				playerIsOperator,
-				playerUUID,
-				shopId,
-				sign,
-				container,
-				signDirection,
-				type,
-				amount,
-				price,
-				adminShop,
-				isFakeSign,
-				itemStack,
-				secondaryStack,
-				finishedInitialisation,
-				isCancelled);
-	}
+	public abstract ImmutableShopCreationProcess toImmutableProgress();
 	
 	public void setItemStack(ItemStack itemStack) {
 		this.itemStack = itemStack.clone();
@@ -187,15 +158,15 @@ public abstract class ShopCreationProcess{
 	 * @return If the shop can be created in this world
 	 */
 	protected boolean isAllowedInDimension() {
-		return !ShopPlugin.getPlugin().getSettingsConfig().getWorldBlackList().contains(container.getWorld().getName());
+		return !ShopPlugin.getPlugin().getSettingsConfig().getWorldBlackList().contains(location.getWorld().getName());
 	}
 	
 	/**
-	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractShop)} to register and save the shop into the database
+	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractChestShop)} to register and save the shop into the database
 	 */
-	public AbstractShop createShop() {
+	public AbstractChestShop createShop() {
 		
-		final AbstractShop shop = AbstractShop.create(shopId,
+		final AbstractChestShop shop = AbstractChestShop.create(shopId,
 				sign.getLocation(),
 				player.getUniqueId(),
 				price,

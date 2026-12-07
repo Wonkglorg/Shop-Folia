@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.manager.client;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.display.AbstractDisplay;
 import org.bukkit.entity.Player;
 
@@ -20,12 +20,12 @@ public class DisplayUpdateHandler implements ShopClientListener{
 	protected Map<UUID, Map<UUID, List<Integer>>> shopDisplayEntities = new ConcurrentHashMap<>(); //player UUID. Shop UUID, display entity ids
 	
 	@Override
-	public void onShopEnter(Player player, AbstractShop shop) {
+	public void onShopEnter(Player player, AbstractChestShop shop) {
 		shopDisplayEntities.computeIfAbsent(player.getUniqueId(), _ -> new ConcurrentHashMap<>()).put(shop.getId(), shop.getDisplay().spawn(player));
 	}
 	
 	@Override
-	public void onShopLeave(Player player, AbstractShop shop) {
+	public void onShopLeave(Player player, AbstractChestShop shop) {
 		onShopCleanup(player, shop);
 	}
 	
@@ -35,7 +35,7 @@ public class DisplayUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public void onShopCleanup(Player player, AbstractShop shop) {
+	public void onShopCleanup(Player player, AbstractChestShop shop) {
 		Map<UUID, List<Integer>> map = shopDisplayEntities.get(player.getUniqueId());
 		if(map == null){
 			return;
@@ -55,7 +55,7 @@ public class DisplayUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public boolean needsUpdate(Player player, AbstractShop shop) {
+	public boolean needsUpdate(Player player, AbstractChestShop shop) {
 		return true; // doesn't need direct checking just return true there is no data to compare
 	}
 }

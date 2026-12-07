@@ -1,6 +1,10 @@
-package com.wonkglorg.minecraft.shop.shop;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.shop.TestBase;
+import com.wonkglorg.minecraft.shop.mocks.GambleShopMock;
+import com.wonkglorg.minecraft.shop.shop.ShopState;
+import com.wonkglorg.minecraft.shop.shop.ShopTestable;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
@@ -10,51 +14,39 @@ import org.bukkit.inventory.ItemStack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
-public class SellShopTest extends TestBase implements ShopTestable{
-	private final ShopType type = ShopType.SELL;
+public class GambleShopTest extends TestBase implements ShopTestable{
+	private final ShopType type = ShopType.GAMBLE;
 	private final int amount = 1;
 	private final double price = 1.0;
 	
 	@Test
 	public void canCreateShop() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
-		var shop = createShop(type, price, amount, false, mainStack, null);
-		assertSame(ShopType.SELL, shop.getType());
+		var shop = createGambleShop(price, amount);
+		shop.getInventory().addItem(mainStack);
+		shop.updateStock();
+		assertSame(ShopType.GAMBLE, shop.getType());
 		assertEquals(1, shop.amount);
 		assertEquals(1.0, shop.price);
-		assertFalse(shop.isAdmin);
+		assertTrue(shop.isAdmin());
 		assertEquals(mainStack, shop.getItemStack());
 	}
 	
+	//both should behave the same
 	@Test
 	public void testShopStates() {
-		ItemStack mainStack = new ItemStack(Material.STONE);
-		var shop = createShop(type, price, amount, false, mainStack, null);
-		shop.updateStock();
-		assertSame(ShopState.EMPTY, shop.getShopState());
-		shop.getInventory().addItem(mainStack);
-		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
-		shop.getInventory().clear();
-		//empty has priority over overfilled
-		fillInventory(shop.getInventory(), Material.SADDLE);
-		shop.updateStock();
-		assertSame(ShopState.EMPTY, shop.getShopState());
-		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
-		shop.getInventory().addItem(new ItemStack(Material.STONE, 64));
-		shop.updateStock();
-		assertSame(ShopState.OVERFILLED, shop.getShopState());
-		shop.getInventory().removeItem(new ItemStack(Material.STONE, 63));
-		shop.updateStock();
-		assertSame(ShopState.OK, shop.getShopState());
+		testShopStatesAdmin();
 	}
 	
 	@Test
 	public void testShopStatesAdmin() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
-		var shop = createShop(type, price, amount, true, mainStack, null);
+		var shop = createGambleShop(price, amount);
+		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
 		assertSame(ShopState.OK, shop.getShopState());
 		shop.getInventory().addItem(createCurrencyStack(1));
@@ -77,36 +69,40 @@ public class SellShopTest extends TestBase implements ShopTestable{
 	@Test
 	public void testTransactionTypesBasedOnSetCurrency() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
-		var shop = createShop(type, price, amount, false, mainStack, null);
+		var shop = createGambleShop(price, amount);
+		shop.getInventory().addItem(mainStack);
+		shop.updateStock();
 		setCurrencyType(CurrencyType.VAULT);
 		var party = createTransactionParty();
 		var transaction = shop.startTransaction(party, 1);
 		assertSame(VaultTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
 		assertEquals(party, transaction.getBuyer());
 		assertFalse(transaction.isBuyerIsAdminShop());
-		assertFalse(transaction.isSellerIsAdminShop());
+		assertTrue(transaction.isSellerIsAdminShop());
 		
 		setCurrencyType(CurrencyType.EXPERIENCE);
 		transaction = shop.startTransaction(party, 1);
 		assertSame(ExpirienceTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
 		assertEquals(party, transaction.getBuyer());
 		assertFalse(transaction.isBuyerIsAdminShop());
-		assertFalse(transaction.isSellerIsAdminShop());
+		assertTrue(transaction.isSellerIsAdminShop());
 		
 		setCurrencyType(CurrencyType.ITEM);
 		transaction = shop.startTransaction(party, 1);
 		assertSame(ItemCurrencyTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
 		assertEquals(party, transaction.getBuyer());
 		assertFalse(transaction.isBuyerIsAdminShop());
-		assertFalse(transaction.isSellerIsAdminShop());
+		assertTrue(transaction.isSellerIsAdminShop());
+	}
+	
+	protected AbstractChestShop createGambleShop(double price, int amount) {
+		PlayerMock playerMock = server.addPlayer();
+		return new GambleShopMock(playerMock.getUniqueId(), shopSignLocation, price, amount, playerMock.getInventory());
 	}
 }

@@ -8,7 +8,7 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.mocks.EconomyMock;
 import com.wonkglorg.minecraft.shop.mocks.MockHelper;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
@@ -151,11 +151,11 @@ public class TestBase{
 		return new ShopTransactionParty(createShop(ShopType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
 	}
 	
-	protected AbstractShop createShop(ShopType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
+	protected AbstractChestShop createShop(ShopType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
 		
 		var player = server.addPlayer();
 		
-		AbstractShop shop = MockHelper.createShop(type,
+		AbstractChestShop shop = MockHelper.createShop(type,
 				shopSignLocation,
 				player.getUniqueId(),
 				price,

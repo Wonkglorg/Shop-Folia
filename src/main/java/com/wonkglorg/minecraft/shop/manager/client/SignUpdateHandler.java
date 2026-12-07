@@ -7,7 +7,7 @@ import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopStateClient;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -32,12 +32,12 @@ public class SignUpdateHandler implements ShopClientListener{
 	private final Map<UUID, Map<UUID, ShopStateClient>> lastSignStates = new HashMap<>();
 	
 	@Override
-	public void onShopEnter(Player player, AbstractShop shop) {
+	public void onShopEnter(Player player, AbstractChestShop shop) {
 		updateSign(player, shop);
 	}
 	
 	@Override
-	public void onShopLeave(Player player, AbstractShop shop) {
+	public void onShopLeave(Player player, AbstractChestShop shop) {
 		//nothing needs changing
 	}
 	
@@ -47,7 +47,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public void onShopCleanup(Player player, AbstractShop shop) {
+	public void onShopCleanup(Player player, AbstractChestShop shop) {
 		//do nothing to save on packet sending, but if need be send original shop sign via method below
 		//player.sendBlockChange(shop.getSignLocation(), shop.getSignLocation().getBlock().getBlockData());
 		//clear user data so the shop will be properly reloaded when shopEnter is next caller
@@ -63,7 +63,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public boolean needsUpdate(Player player, AbstractShop shop) {
+	public boolean needsUpdate(Player player, AbstractChestShop shop) {
 		Map<UUID, ShopStateClient> map = lastSignStates.get(player.getUniqueId());
 		if(map == null){
 			return true;
@@ -75,7 +75,7 @@ public class SignUpdateHandler implements ShopClientListener{
 		return shop.getClientShopState(player) != state;
 	}
 	
-	private void updateSign(Player player, AbstractShop shop) {
+	private void updateSign(Player player, AbstractChestShop shop) {
 		if(!player.isOnline()){
 			return;
 		}
@@ -130,7 +130,7 @@ public class SignUpdateHandler implements ShopClientListener{
 		}, 1);
 	}
 	
-	public static @NonNull List<Component> getComponents(AbstractShop shop, String langKey) {
+	public static @NonNull List<Component> getComponents(AbstractChestShop shop, String langKey) {
 		List<Component> lines = new ArrayList<>(4);
 		for(var i = 1; i < 5; i++){
 			//@formatter:off
@@ -170,7 +170,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	/**
 	 * @return a default set of sign text to assign when a shop loads so the shop sign looks similar to what the clients state would be in case something loads slow.
 	 */
-	public static List<Component> getDefaultSignLines(AbstractShop shop) {
+	public static List<Component> getDefaultSignLines(AbstractChestShop shop) {
 		return getComponents(shop, "sign.text." + shop.getType().toString() + ".in-stock-no-display");
 	}
 }

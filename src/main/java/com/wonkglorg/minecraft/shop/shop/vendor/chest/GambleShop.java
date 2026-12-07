@@ -1,10 +1,12 @@
-package com.wonkglorg.minecraft.shop.shop;
+package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
+import com.wonkglorg.minecraft.shop.shop.ShopState;
 import static com.wonkglorg.minecraft.shop.shop.ShopState.OK;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
@@ -28,7 +30,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class GambleShop extends AbstractShop{
+public class GambleShop extends AbstractChestShop{
 	
 	private static final ThreadLocalRandom RANDOM = ThreadLocalRandom.current();
 	/**

@@ -3,7 +3,7 @@ package com.wonkglorg.minecraft.shop.shop.display;
 import com.mojang.datafixers.util.Pair;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import lombok.Getter;
@@ -42,15 +42,15 @@ public abstract class AbstractDisplay{
 	@Getter
 	protected DisplayType type;
 	@Getter
-	protected AbstractShop shop;
+	protected AbstractChestShop shop;
 	
-	protected AbstractDisplay(AbstractShop shop, DisplayType type) {
+	protected AbstractDisplay(AbstractChestShop shop, DisplayType type) {
 		this.plugin = ShopPlugin.getPlugin();
 		this.shop = shop;
 		this.type = type;
 	}
 	
-	public static AbstractDisplay createDisplay(DisplayType type, AbstractShop shop) {
+	public static AbstractDisplay createDisplay(DisplayType type, AbstractChestShop shop) {
 		return switch(type) {
 			case NONE -> new NonDisplay(shop);
 			case TEXT -> new TextDisplay(shop);

@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.display;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ItemDisplay extends AbstractDisplay{
-	public ItemDisplay(AbstractShop shop) {
+	public ItemDisplay(AbstractChestShop shop) {
 		super(shop, DisplayType.ITEM);
 	}
 	

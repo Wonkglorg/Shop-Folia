@@ -7,7 +7,7 @@ import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.OfflinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import lombok.Getter;
 import org.bukkit.OfflinePlayer;
@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 public class ShopServiceProvider implements ShopService{
 	
 	@Getter
-	private final List<Consumer<Collection<AbstractShop>>> shopLoadHooks = new ArrayList<>();
+	private final List<Consumer<Collection<AbstractChestShop>>> shopLoadHooks = new ArrayList<>();
 	
 	@Override
 	public ShopDatabase getDatabase() {
@@ -30,7 +30,7 @@ public class ShopServiceProvider implements ShopService{
 	}
 	
 	@Override
-	public void onShopsLoaded(Consumer<Collection<AbstractShop>> consumer) {
+	public void onShopsLoaded(Consumer<Collection<AbstractChestShop>> consumer) {
 		shopLoadHooks.add(consumer);
 	}
 	
@@ -49,11 +49,11 @@ public class ShopServiceProvider implements ShopService{
 		return PlayerManager.getOnlineProfile(player);
 	}
 	
-	public CompletableFuture<ShopLoadResult> addShop(AbstractShop shop) {
+	public CompletableFuture<ShopLoadResult> addShop(AbstractChestShop shop) {
 		return shopManager().registerShop(shop);
 	}
 	
-	public void removeShop(AbstractShop shop) {
+	public void removeShop(AbstractChestShop shop) {
 		shopManager().unregisterShop(shop);
 	}
 }

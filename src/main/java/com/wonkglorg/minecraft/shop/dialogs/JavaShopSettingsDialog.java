@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.settings.Settings;
 import io.papermc.paper.dialog.Dialog;
@@ -19,7 +19,7 @@ import java.util.List;
 
 public class JavaShopSettingsDialog{
 	
-	public static void openShopSettings(Player player, AbstractShop shop) {
+	public static void openShopSettings(Player player, AbstractChestShop shop) {
 		
 		boolean notifyStock = shop.getSetting(Settings.OUT_OF_STOCK_NOTIFICATION);
 		

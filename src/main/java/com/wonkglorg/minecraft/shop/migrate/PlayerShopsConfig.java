@@ -5,7 +5,7 @@ import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.ShopType.typeFromString;
 import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
@@ -44,8 +44,8 @@ public class PlayerShopsConfig extends Config{
 		super(path);
 	}
 	
-	public static List<AbstractShop> loadLegacyShops() {
-		List<AbstractShop> shops = new ArrayList<>();
+	public static List<AbstractChestShop> loadLegacyShops() {
+		List<AbstractChestShop> shops = new ArrayList<>();
 		if(!Files.exists(SHOPS_DATA_FOLDER)){
 			logger().warning("No legacy shop data found under shop-old");
 			return new ArrayList<>();
@@ -79,12 +79,12 @@ public class PlayerShopsConfig extends Config{
 		return shops;
 	}
 	
-	private List<AbstractShop> loadShops() {
+	private List<AbstractChestShop> loadShops() {
 		if(!contains("shops")){
 			return new ArrayList<>();
 		}
 		
-		List<AbstractShop> shops = new ArrayList<>();
+		List<AbstractChestShop> shops = new ArrayList<>();
 		Set<String> allShopOwners = getKeys("shops", false);
 		
 		for(String shopOwner : allShopOwners){
@@ -144,7 +144,7 @@ public class PlayerShopsConfig extends Config{
 				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
 						ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault().name()));
 				
-				AbstractShop shop = AbstractShop.create(id == null ? UUID.randomUUID() : id,
+				AbstractChestShop shop = AbstractChestShop.create(id == null ? UUID.randomUUID() : id,
 						signLoc,
 						owner,
 						price,
@@ -199,10 +199,10 @@ public class PlayerShopsConfig extends Config{
 		}
 		boolean isAdminShops = uuid.equals(AdminOfflinePlayer.getAdminUUID());
 		String playerName = isAdminShops ? "admin" : plugin.getServer().getOfflinePlayer(uuid).getName();
-		List<AbstractShop> shops = PlayerProfile.getShops(uuid);
+		List<AbstractChestShop> shops = PlayerProfile.getShops(uuid);
 		
 		int needToBeSaved = 0;
-		for(AbstractShop shop : shops){
+		for(AbstractChestShop shop : shops){
 			if(shop.needsSave()){
 				needToBeSaved++;
 			}

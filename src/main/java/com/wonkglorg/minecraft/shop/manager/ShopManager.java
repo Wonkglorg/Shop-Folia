@@ -8,19 +8,19 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.TransferBehaviour;
-import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeShopEvent;
-import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeShopEvent;
+import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerPostInitializeChestShopEvent;
+import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerPreInitializeChestShopEvent;
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -69,29 +69,29 @@ public class ShopManager{
 	 * All registered shops
 	 */
 	@Getter
-	private final Map<UUID, AbstractShop> allShops = new ConcurrentHashMap<>();
+	private final Map<UUID, AbstractChestShop> allShops = new ConcurrentHashMap<>();
 	/**
 	 * All shops by their sign location
 	 */
-	private final Map<BlockKey, AbstractShop> shopsBySign = new ConcurrentHashMap<>();
+	private final Map<BlockKey, AbstractChestShop> shopsBySign = new ConcurrentHashMap<>();
 	
 	/**
 	 * All shops by their container location
 	 */
-	private final Map<BlockKey, AbstractShop> shopsByContainer = new ConcurrentHashMap<>();
+	private final Map<BlockKey, AbstractChestShop> shopsByContainer = new ConcurrentHashMap<>();
 	/**
 	 * All shops by their secondary container location (in case of double chests) a primary shop location can also take up the same spot so make sure to check for primary first in {@link #shopsByContainer}
 	 */
-	private final Map<BlockKey, AbstractShop> shopsBySecondaryContainer = new ConcurrentHashMap<>();
+	private final Map<BlockKey, AbstractChestShop> shopsBySecondaryContainer = new ConcurrentHashMap<>();
 	
 	/**
 	 * Shops by their chunk
 	 */
-	private final Map<ChunkKey, List<AbstractShop>> shopsByChunk = new ConcurrentHashMap<>();
+	private final Map<ChunkKey, List<AbstractChestShop>> shopsByChunk = new ConcurrentHashMap<>();
 	/**
 	 * Shops linked to a player
 	 */
-	private final Map<UUID, List<AbstractShop>> playerShops = new ConcurrentHashMap<>();
+	private final Map<UUID, List<AbstractChestShop>> playerShops = new ConcurrentHashMap<>();
 	
 	/**
 	 * Players who are currently in shop creation
@@ -101,7 +101,7 @@ public class ShopManager{
 	/**
 	 * Shops that get processed once the chunk they are assigned to loads
 	 */
-	private final Map<ChunkKey, List<AbstractShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
+	private final Map<ChunkKey, List<AbstractChestShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
 	
 	public ShopManager(ShopPlugin plugin) throws SQLException, IOException {
 		this.plugin = plugin;
@@ -115,7 +115,7 @@ public class ShopManager{
 		shopClientManager.addListener(new DisplayUpdateHandler());
 	}
 	
-	public void changeShopOwner(@NotNull AbstractShop shop, @NotNull UUID newOwner) {
+	public void changeShopOwner(@NotNull AbstractChestShop shop, @NotNull UUID newOwner) {
 		if(shop.isAdmin()){
 			return;
 		}
@@ -186,11 +186,11 @@ public class ShopManager{
 		}
 		
 		logger.info("Loading legacy shops from yml files...");
-		List<AbstractShop> shopPluginLegacyShops = PlayerShopsConfig.loadLegacyShops();
+		List<AbstractChestShop> shopPluginLegacyShops = PlayerShopsConfig.loadLegacyShops();
 		logger.info("Loaded %s shops from yml files!".formatted(shopPluginLegacyShops.size()));
 		
 		//the shops to insert and their "destruction time" as the value
-		Map<UUID, AbstractShop> shopsToInsert = new HashMap<>();
+		Map<UUID, AbstractChestShop> shopsToInsert = new HashMap<>();
 		Map<UUID, Long> shopDeletionTimes = new HashMap<>();
 		for(var shop : shopPluginLegacyShops){
 			shopsToInsert.put(shop.getId(), shop);
@@ -200,7 +200,7 @@ public class ShopManager{
 		if(MarketManagerDB.containsDb()){
 			logger.info("Found market manager Database to migrate!");
 			MarketManagerDB managerDB = new MarketManagerDB();
-			Map<AbstractShop, Boolean> migrationDb = managerDB.getShops();
+			Map<AbstractChestShop, Boolean> migrationDb = managerDB.getShops();
 			logger.info("Loaded market manager shop history!");
 			for(var shop : migrationDb.keySet()){
 				if(shopsToInsert.containsKey(shop.getId())){
@@ -226,7 +226,7 @@ public class ShopManager{
 	/**
 	 * Gets all shops near the current location within the defined chunk radius
 	 */
-	public Set<AbstractShop> getShopsNearLocation(Location location, int chunkRadius) {
+	public Set<AbstractChestShop> getShopsNearLocation(Location location, int chunkRadius) {
 		if(chunkRadius < 0){
 			throw new IllegalArgumentException("Chunk radius cannot be negative");
 		}
@@ -235,7 +235,7 @@ public class ShopManager{
 		int chunkZ = location.getBlockZ() >> 4;
 		UUID worldId = location.getWorld().getUID();
 		
-		Set<AbstractShop> shops = new HashSet<>();
+		Set<AbstractChestShop> shops = new HashSet<>();
 		
 		for(int x = chunkX - chunkRadius; x <= chunkX + chunkRadius; x++){
 			for(int z = chunkZ - chunkRadius; z <= chunkZ + chunkRadius; z++){
@@ -246,31 +246,31 @@ public class ShopManager{
 		return shops;
 	}
 	
-	public AbstractShop getShopBySign(Location loc) {
+	public AbstractChestShop getShopBySign(Location loc) {
 		return shopsBySign.get(BlockKey.of(loc));
 	}
 	
 	/**
 	 * Gets the shop this container is registered to, this both considers primary and secondary locations for shop containers
 	 */
-	public AbstractShop getShopByContainer(Location loc) {
+	public AbstractChestShop getShopByContainer(Location loc) {
 		BlockKey key = BlockKey.of(loc);
-		AbstractShop shop = shopsByContainer.get(key);
+		AbstractChestShop shop = shopsByContainer.get(key);
 		if(shop == null){
 			return shopsBySecondaryContainer.get(key);
 		}
 		return shop;
 	}
 	
-	public AbstractShop getShopIfPrimaryContainer(Location loc) {
+	public AbstractChestShop getShopIfPrimaryContainer(Location loc) {
 		return shopsByContainer.get(BlockKey.of(loc));
 	}
 	
-	public AbstractShop getShopIfSecondaryContainer(Location loc) {
+	public AbstractChestShop getShopIfSecondaryContainer(Location loc) {
 		return shopsBySecondaryContainer.get(BlockKey.of(loc));
 	}
 	
-	public List<AbstractShop> getShops(ChunkKey chunkKey) {
+	public List<AbstractChestShop> getShops(ChunkKey chunkKey) {
 		return shopsByChunk.getOrDefault(chunkKey, Collections.emptyList());
 	}
 	
@@ -279,7 +279,7 @@ public class ShopManager{
 	}
 	
 	public int getNumberOfShops(UUID playerId) {
-		List<AbstractShop> abstractShops = playerShops.get(playerId);
+		List<AbstractChestShop> abstractShops = playerShops.get(playerId);
 		if(abstractShops == null){
 			return 0;
 		}
@@ -363,7 +363,7 @@ public class ShopManager{
 	/**
 	 * Adds a shop to the runtime cache, if the shop was added or not
 	 */
-	private boolean addShopToCache(AbstractShop shop) {
+	private boolean addShopToCache(AbstractChestShop shop) {
 		if(shopsBySign.containsKey(shop.getSignKey())){
 			return false;
 		}
@@ -413,7 +413,7 @@ public class ShopManager{
 		return playersInShopCreation.get(player.getUniqueId());
 	}
 	
-	public void finishShopCreation(Player player, AbstractShop shop) {
+	public void finishShopCreation(Player player, AbstractChestShop shop) {
 		logger().debug("Removing player " + player.getName() + "from shop creation list");
 		playersInShopCreation.remove(player.getUniqueId());
 		logger().debug("Registering shop: " + shop);
@@ -425,8 +425,10 @@ public class ShopManager{
 	 */
 	public boolean isContainerInShopCreationProcess(Location location) {
 		for(var process : playersInShopCreation.values()){
-			if(process.getContainer().getLocation().equals(location)){
-				return true;
+			if(process instanceof SignCreationProcess signCreationProcess){
+				if(signCreationProcess.getContainer().getLocation().equals(location)){
+					return true;
+				}
 			}
 		}
 		return false;
@@ -437,8 +439,10 @@ public class ShopManager{
 	 */
 	public ShopCreationProcess getShopCreationProcessForSign(Location location) {
 		for(var process : playersInShopCreation.values()){
-			if(process.getSign().getLocation().equals(location)){
-				return process;
+			if(process instanceof SignCreationProcess signCreationProcess){
+				if(signCreationProcess.getSign().getLocation().equals(location)){
+					return process;
+				}
 			}
 		}
 		return null;
@@ -452,37 +456,40 @@ public class ShopManager{
 		logger().debug("Removing player " + player.getName() + "from shop creation list");
 		if(process != null){
 			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
-			Sign sign = process.getSign();
-			plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
-				if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
-					//its not a wall sign do not update the sign location
-					return;
-				}
-				List<Component> lines = SignUpdateHandler.getSignLinesTimeout();
-				SignSide side = sign.getSide(Side.FRONT);
-				side.line(0, lines.get(0));
-				side.line(1, lines.get(1));
-				side.line(2, lines.get(2));
-				side.line(3, lines.get(3));
-				sign.update(true);
-			}, 1);
+			if(process instanceof SignCreationProcess signCreationProcess){
+				Sign sign = signCreationProcess.getSign();
+				plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
+					if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
+						//its not a wall sign do not update the sign location
+						return;
+					}
+					List<Component> lines = SignUpdateHandler.getSignLinesTimeout();
+					SignSide side = sign.getSide(Side.FRONT);
+					side.line(0, lines.get(0));
+					side.line(1, lines.get(1));
+					side.line(2, lines.get(2));
+					side.line(3, lines.get(3));
+					sign.update(true);
+				}, 1);
+			}
+			
 		}
 	}
 	
 	@Internal
-	public void addSecondaryShopLocation(Location location, AbstractShop shop) {
+	public void addSecondaryShopLocation(Location location, AbstractChestShop shop) {
 		shopsBySecondaryContainer.putIfAbsent(BlockKey.of(location), shop);
 	}
 	
 	@Internal
-	public void removeSecondaryChestLocation(Location location, AbstractShop shop) {
+	public void removeSecondaryChestLocation(Location location, AbstractChestShop shop) {
 		shopsBySecondaryContainer.remove(BlockKey.of(location), shop);
 	}
 	
 	/**
 	 * Removes a shop from the runtime cache
 	 */
-	private void removeShopFromCache(AbstractShop shop) {
+	private void removeShopFromCache(AbstractChestShop shop) {
 		allShops.remove(shop.getId(), shop);
 		shopsBySign.remove(shop.getSignKey(), shop);
 		shopsByContainer.remove(shop.getContainerKey(), shop);
@@ -504,7 +511,7 @@ public class ShopManager{
 	/**
 	 * Registers a new shop and stores it in the database
 	 */
-	public CompletableFuture<ShopLoadResult> registerShop(AbstractShop shop) {
+	public CompletableFuture<ShopLoadResult> registerShop(AbstractChestShop shop) {
 		//loads the shop if not yet loaded needed to accurately store data in database
 		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
 		try{
@@ -538,7 +545,7 @@ public class ShopManager{
 	/**
 	 * Unregisters a shop and invalidates its database reference
 	 */
-	public void unregisterShop(AbstractShop shop) {
+	public void unregisterShop(AbstractChestShop shop) {
 		logger.warning("Unregistering shop %s".formatted(shop));
 		removeShopFromCache(shop);
 		database.removeShop(shop);
@@ -553,51 +560,51 @@ public class ShopManager{
 	 * Saves all shops that have pending changes and updates the stock cache for every shop
 	 */
 	public void saveAllShops() {
-		database.updateShops(allShops.values().stream().filter(AbstractShop::needsSave).toList());
+		database.updateShops(allShops.values().stream().filter(AbstractChestShop::needsSave).toList());
 		database.cacheStockValues(allShops.values());
 	}
 	
 	/**
 	 * Adds shops to be processed in the future when the chunk loads here.
 	 */
-	private void addUnloadedShopToChunkList(AbstractShop shop) {
+	private void addUnloadedShopToChunkList(AbstractChestShop shop) {
 		ChunkKey chunkKey = ChunkKey.of(shop.getSignLocation());
 		unloadedShopsByChunk.computeIfAbsent(chunkKey, _ -> new ArrayList<>()).add(shop);
 	}
 	
-	public AbstractShop getShopIfPrimaryContainer(Block container) {
+	public AbstractChestShop getShopIfPrimaryContainer(Block container) {
 		if(!isAllowedContainer(container)){
 			return null;
 		}
 		return shopsByContainer.get(BlockKey.of(container));
 	}
 	
-	public AbstractShop getShopIfSecondaryContainer(Block container) {
+	public AbstractChestShop getShopIfSecondaryContainer(Block container) {
 		if(!isAllowedContainer(container)){
 			return null;
 		}
 		return shopsBySecondaryContainer.get(BlockKey.of(container));
 	}
 	
-	public AbstractShop getShopByContainer(Block container) {
+	public AbstractChestShop getShopByContainer(Block container) {
 		if(!isAllowedContainer(container)){
 			return null;
 		}
 		
 		BlockKey key = BlockKey.of(container);
 		//first check if a primary shop is at that location
-		AbstractShop shop = shopsByContainer.get(key);
+		AbstractChestShop shop = shopsByContainer.get(key);
 		if(shop == null){
 			return shopsBySecondaryContainer.get(key);
 		}
 		return shop;
 	}
 	
-	public List<AbstractShop> getShops(UUID playerId) {
+	public List<AbstractChestShop> getShops(UUID playerId) {
 		return playerShops.getOrDefault(playerId, Collections.emptyList());
 	}
 	
-	public List<AbstractShop> getShops(Chunk chunk) {
+	public List<AbstractChestShop> getShops(Chunk chunk) {
 		return shopsByChunk.get(ChunkKey.of(chunk));
 	}
 	
@@ -607,13 +614,13 @@ public class ShopManager{
 	public void processUnloadedShopsInChunk(Chunk chunk) {
 		ChunkKey chunkKey = ChunkKey.of(chunk);
 		
-		List<AbstractShop> shops = unloadedShopsByChunk.remove(chunkKey);
+		List<AbstractChestShop> shops = unloadedShopsByChunk.remove(chunkKey);
 		
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
 		
-		for(AbstractShop shop : shops){
+		for(AbstractChestShop shop : shops){
 			plugin.getFoliaLib().getScheduler().runAtLocation(shop.getSignLocation(), _ -> {
 				ShopLoadResult result = shop.loadFromRegionThread();
 				if(result.isIndicatedRemoval()){
@@ -632,7 +639,7 @@ public class ShopManager{
 		}
 		
 		logger.debug("Sending shop pre init event");
-		PlayerPreInitializeShopEvent shopEvent = new PlayerPreInitializeShopEvent(player, process.toImmutableProgress(), item);
+		PlayerPreInitializeChestShopEvent shopEvent = new PlayerPreInitializeChestShopEvent(player, process.toImmutableProgress(), item);
 		Bukkit.getPluginManager().callEvent(shopEvent);
 		if(shopEvent.isCancelled()){
 			logger.debug("Event was cancelled by third party plugin");
@@ -640,7 +647,7 @@ public class ShopManager{
 			return false;
 		}
 		
-		AbstractShop shop;
+		AbstractChestShop shop;
 		if(process.getType() != ShopType.BARTER){
 			process.setItemStack(item);
 			shop = process.createShop();
@@ -664,9 +671,9 @@ public class ShopManager{
 		if(shop != null){
 			finishShopCreation(player, shop);
 			logger.debug("Sending Post init shop event");
-			Bukkit.getPluginManager().callEvent(new PlayerPostInitializeShopEvent(player, shop));
+			Bukkit.getPluginManager().callEvent(new PlayerPostInitializeChestShopEvent(player, shop));
 			LangRequest request = langManager().request("interaction.success." + shop.getType() + ".create");
-			AbstractShop.shopPlaceholders(request, shop, false, player);
+			AbstractChestShop.shopPlaceholders(request, shop, false, player);
 			request.sendToAudience(player);
 			return true;
 		}

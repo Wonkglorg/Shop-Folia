@@ -5,7 +5,7 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -61,7 +61,7 @@ public class ShopClientManager{
 	 * <p>The set should only be read/modified from the player's
 	 * entity/region thread.</p>
 	 */
-	private final Map<UUID, Set<AbstractShop>> visibleShopsByPlayer = new ConcurrentHashMap<>();
+	private final Map<UUID, Set<AbstractChestShop>> visibleShopsByPlayer = new ConcurrentHashMap<>();
 	
 	/**
 	 * Objects interested in shop visibility changes.
@@ -91,7 +91,7 @@ public class ShopClientManager{
 	/**
 	 * Forces an update to this shop for all players in range of {@link SettingsConfig#getMaxShopProcessingDistanceChunks()}, In all {@link ShopClientListener} registered to this manager
 	 */
-	public void updateShop(AbstractShop shop) {
+	public void updateShop(AbstractChestShop shop) {
 		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
@@ -105,7 +105,7 @@ public class ShopClientManager{
 	/**
 	 * Forces an update to this shop for the given player
 	 */
-	public void updateShop(Player player, AbstractShop shop) {
+	public void updateShop(Player player, AbstractChestShop shop) {
 		for(var listener : listeners){
 			listener.onShopCleanup(player, shop);
 			listener.onShopEnter(player, shop);
@@ -116,7 +116,7 @@ public class ShopClientManager{
 	/**
 	 * Forces an update to this shop for the given player
 	 */
-	public <T extends ShopClientListener> void updateShopIfNeeded(Class<T> service, Player player, AbstractShop shop) {
+	public <T extends ShopClientListener> void updateShopIfNeeded(Class<T> service, Player player, AbstractChestShop shop) {
 		T listener = getListener(service);
 		if(!listener.needsUpdate(player, shop)){
 			return;
@@ -129,13 +129,13 @@ public class ShopClientManager{
 	/**
 	 * Forces a cleanup for this shop for all players in view
 	 */
-	public void cleanupShop(AbstractShop shop) {
+	public void cleanupShop(AbstractChestShop shop) {
 		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
 				listener.onShopCleanup(player, shop);
 			}
-			Set<AbstractShop> shops = visibleShopsByPlayer.get(player.getUniqueId());
+			Set<AbstractChestShop> shops = visibleShopsByPlayer.get(player.getUniqueId());
 			if(shops == null){
 				return;
 			}
@@ -144,9 +144,9 @@ public class ShopClientManager{
 	}
 	
 	/**
-	 * Forces the shop to be added as if it was just entering the players radius, this will call {@link ShopClientListener#onShopEnter(Player, AbstractShop)}, make sure the shop is cleaned up beforehand otherwise client packets might be leftover
+	 * Forces the shop to be added as if it was just entering the players radius, this will call {@link ShopClientListener#onShopEnter(Player, AbstractChestShop)}, make sure the shop is cleaned up beforehand otherwise client packets might be leftover
 	 */
-	public void addShop(AbstractShop shop) {
+	public void addShop(AbstractChestShop shop) {
 		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			//add shops to currently visible list otherwise it will spawn another time
@@ -163,7 +163,7 @@ public class ShopClientManager{
 	 * @param service the service to call the update for
 	 * @param shop the shop to update
 	 */
-	public <T extends ShopClientListener> void updateShop(Class<T> service, AbstractShop shop) {
+	public <T extends ShopClientListener> void updateShop(Class<T> service, AbstractChestShop shop) {
 		T listener = getListener(service);
 		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
@@ -180,10 +180,10 @@ public class ShopClientManager{
 	public void clearPlayer(Player player) {
 		UUID playerId = player.getUniqueId();
 		
-		Set<AbstractShop> visible = visibleShopsByPlayer.remove(playerId);
+		Set<AbstractChestShop> visible = visibleShopsByPlayer.remove(playerId);
 		
 		if(visible != null){
-			for(AbstractShop shop : visible){
+			for(AbstractChestShop shop : visible){
 				notifyShopLeft(player, shop);
 			}
 		}
@@ -236,8 +236,8 @@ public class ShopClientManager{
 	private void updateVisibleShops(Player player, boolean force) {
 		UUID playerId = player.getUniqueId();
 		
-		Set<AbstractShop> nowVisible = findVisibleShops(player.getLocation());
-		Set<AbstractShop> previouslyVisible = visibleShopsByPlayer.get(playerId);
+		Set<AbstractChestShop> nowVisible = findVisibleShops(player.getLocation());
+		Set<AbstractChestShop> previouslyVisible = visibleShopsByPlayer.get(playerId);
 		//directly take all visible shops and refresh them no other checks
 		if(force){
 			clearPlayerState(playerId);
@@ -261,13 +261,13 @@ public class ShopClientManager{
 			previouslyVisible = Collections.emptySet();
 		}
 		
-		for(AbstractShop shop : previouslyVisible){
+		for(AbstractChestShop shop : previouslyVisible){
 			if(!nowVisible.contains(shop)){
 				notifyShopLeft(player, shop);
 			}
 		}
 		
-		for(AbstractShop shop : nowVisible){
+		for(AbstractChestShop shop : nowVisible){
 			if(!previouslyVisible.contains(shop)){
 				notifyShopEntered(player, shop);
 			}
@@ -284,12 +284,12 @@ public class ShopClientManager{
 	 * Finds all shops currently visible from the supplied location.
 	 * Visible means within the configured {@link SettingsConfig#getMaxShopProcessingDistanceBlocks()} x} radius
 	 */
-	private Set<AbstractShop> findVisibleShops(Location playerLocation) {
+	private Set<AbstractChestShop> findVisibleShops(Location playerLocation) {
 		int chunkRadius = plugin.getSettingsConfig().getMaxShopProcessingDistanceChunks();
 		double maxDistance = plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks();
 		double maxDistanceSquared = maxDistance * maxDistance;
 		
-		Set<AbstractShop> nearLocation = shopManager.getShopsNearLocation(playerLocation, chunkRadius);
+		Set<AbstractChestShop> nearLocation = shopManager.getShopsNearLocation(playerLocation, chunkRadius);
 		
 		//the above just gives all shops within the chunk radius but we don't want to calculate shop client views for shops that are at y20 while the user is at y190
 		nearLocation.removeIf(shop -> {
@@ -394,7 +394,7 @@ public class ShopClientManager{
 		clearPlayerState(player.getUniqueId());
 	}
 	
-	private void notifyShopEntered(Player player, AbstractShop shop) {
+	private void notifyShopEntered(Player player, AbstractChestShop shop) {
 		for(ShopClientListener listener : listeners){
 			try{
 				listener.onShopEnter(player, shop);
@@ -404,7 +404,7 @@ public class ShopClientManager{
 		}
 	}
 	
-	private void notifyShopLeft(Player player, AbstractShop shop) {
+	private void notifyShopLeft(Player player, AbstractChestShop shop) {
 		for(ShopClientListener listener : listeners){
 			try{
 				listener.onShopLeave(player, shop);
@@ -420,7 +420,7 @@ public class ShopClientManager{
 	 * @param player the player to cleanup any client side data
 	 * @param shop the shop to cleanup
 	 */
-	private void notifyShopCleanup(Player player, AbstractShop shop) {
+	private void notifyShopCleanup(Player player, AbstractChestShop shop) {
 		for(ShopClientListener listener : listeners){
 			try{
 				listener.onShopCleanup(player, shop);

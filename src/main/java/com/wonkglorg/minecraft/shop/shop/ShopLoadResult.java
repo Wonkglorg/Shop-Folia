@@ -7,6 +7,7 @@ public enum ShopLoadResult{
 	NO_SIGN(true),
 	UNKNOWN_ERROR(true),
 	INVALID_CONTAINER(true),
+	NO_ENTITY_PRESENT(true),
 	OK(false);
 	
 	/**

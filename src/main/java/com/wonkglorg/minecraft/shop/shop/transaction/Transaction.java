@@ -105,10 +105,7 @@ public abstract class Transaction{
 		if(amount == 0){
 			return true;
 		}
-		var inventory = buyer.createVirtualInventory();
-		var tradeStackClone = tradedStack.clone();
-		tradeStackClone.setAmount(amount);
-		return inventory.addItem(tradeStackClone).isEmpty();
+		return buyer.canAcceptItem(tradedStack.clone(),amount);
 	}
 	
 	/**

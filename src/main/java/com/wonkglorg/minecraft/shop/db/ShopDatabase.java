@@ -10,7 +10,7 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.command.subcommand.ShopLookupSubCommand.ShopHistoryAction;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.toPlainTextMaterial;
 import com.wonkglorg.minecraft.shop.migrate.MarketManagerDB.ShopHistoryEntry;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopState;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
@@ -145,7 +145,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 *
 	 * @param shop the shop to insert
 	 */
-	public void addShop(AbstractShop shop) {
+	public void addShop(AbstractChestShop shop) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(SHOP_INSERT_SQL)){
 				insertShopValues(shop, ps);
@@ -163,7 +163,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * @param deletionTimes shops and their deletion time
 	 */
 	@Internal
-	public void addLegacyShops(Map<UUID, AbstractShop> shops, Map<UUID, Long> deletionTimes) {
+	public void addLegacyShops(Map<UUID, AbstractChestShop> shops, Map<UUID, Long> deletionTimes) {
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
@@ -171,7 +171,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			connection.setAutoCommit(false);
 			
 			try{
-				for(AbstractShop shop : shops.values()){
+				for(AbstractChestShop shop : shops.values()){
 					ItemStack mainStack = shop.getItemStack();
 					if(mainStack == null){
 						continue;
@@ -273,10 +273,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 *
 	 * @param includeDeleted if already deleted shops should be included
 	 */
-	public CompletableFuture<List<AbstractShop>> getShops(boolean includeDeleted) {
-		CompletableFuture<List<AbstractShop>> future = new CompletableFuture<>();
+	public CompletableFuture<List<AbstractChestShop>> getShops(boolean includeDeleted) {
+		CompletableFuture<List<AbstractChestShop>> future = new CompletableFuture<>();
 		scheduler.runAsync(t -> {
-			List<AbstractShop> shops = new ArrayList<>();
+			List<AbstractChestShop> shops = new ArrayList<>();
 			try(var ps = getConnection().prepareStatement(SHOP_SELECT_SQL)){
 				ps.setInt(1, includeDeleted ? 1 : 0);
 				var resultSet = ps.executeQuery();
@@ -295,14 +295,14 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * Caches the shops current stock state and stock amount, used when shutting down the plugin to have a somwhat up to date initial value for shop stock before the chunk is loaded
 	 */
-	public void cacheStockValues(Collection<AbstractShop> shops) {
+	public void cacheStockValues(Collection<AbstractChestShop> shops) {
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
 		try(Connection connection = getConnection(); PreparedStatement ps = connection.prepareStatement(SHOP_CACHE_STOCK_SQL)){
 			connection.setAutoCommit(false);
 			try{
-				for(AbstractShop shop : shops){
+				for(AbstractChestShop shop : shops){
 					if(shop == null || !shop.isInitialized()){
 						continue;
 					}
@@ -354,7 +354,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 	}
 	
-	private AbstractShop buildShop(ResultSet set) throws SQLException {
+	private AbstractChestShop buildShop(ResultSet set) throws SQLException {
 		UUID id = UUID.fromString(set.getString("shop_uuid"));
 		UUID ownerId = UUID.fromString(set.getString("owner_uuid"));
 		Location signLocation = new Location(Bukkit.getWorld(set.getString("shop_world")),
@@ -372,7 +372,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		BlockFace facing = BlockFace.valueOf(set.getString("sign_facing"));
 		DisplayType displayType = DisplayType.valueOf(set.getString("display_type"));
 		// This inits a new shop but won't have a chestLocation until load().
-		AbstractShop shop = AbstractShop.create(id, signLocation, ownerId, price, amount, isAdmin, shopType, facing, creationTime, displayType);
+		AbstractChestShop shop = AbstractChestShop.create(id, signLocation, ownerId, price, amount, isAdmin, shopType, facing, creationTime, displayType);
 		ItemStack stack = ItemStackJsonCodec.deserialize(set.getString("item"));
 		
 		int stock = set.getInt("last_known_stock_count");
@@ -408,7 +408,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		return shop;
 	}
 	
-	private void insertShopValues(AbstractShop shop, PreparedStatement ps) throws SQLException {
+	private void insertShopValues(AbstractChestShop shop, PreparedStatement ps) throws SQLException {
 		ItemStack mainStack = shop.getItemStack();
 		if(mainStack != null){
 			mainStack.setAmount(1);
@@ -553,7 +553,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * Marks a shop as being destroyed in the database
 	 */
-	public void removeShop(AbstractShop shop) {
+	public void removeShop(AbstractChestShop shop) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement("""
 					UPDATE shops
@@ -744,7 +744,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		});
 	}
 	
-	public void logAction(OfflinePlayer player, AbstractShop shop, ShopActionType actionType) {
+	public void logAction(OfflinePlayer player, AbstractChestShop shop, ShopActionType actionType) {
 		if(actionType == ShopActionType.INIT){
 			logger().debug(player.getName() +
 						   " created a " +
@@ -837,7 +837,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * update all shops
 	 */
-	public void updateShops(Collection<? extends AbstractShop> shops) {
+	public void updateShops(Collection<? extends AbstractChestShop> shops) {
 		if(shops == null || shops.isEmpty() || plugin.isImmediateShutdown()){
 			return;
 		}
@@ -847,9 +847,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			connection.setAutoCommit(false);
 			
 			try{
-				List<AbstractShop> updatedShops = new ArrayList<>();
+				List<AbstractChestShop> updatedShops = new ArrayList<>();
 				
-				for(AbstractShop shop : shops){
+				for(AbstractChestShop shop : shops){
 					if(plugin.isImmediateShutdown()){
 						connection.rollback();
 						return;
@@ -872,7 +872,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.executeBatch();
 				connection.commit();
 				
-				for(AbstractShop shop : updatedShops){
+				for(AbstractChestShop shop : updatedShops){
 					shop.setNeedsSave(false);
 				}
 				
@@ -888,7 +888,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 	}
 	
-	private void updateShopValues(AbstractShop shop, PreparedStatement ps) throws SQLException {
+	private void updateShopValues(AbstractChestShop shop, PreparedStatement ps) throws SQLException {
 		ItemStack mainStack = shop.getItemStack();
 		if(mainStack != null){
 			mainStack.setAmount(1);
@@ -951,7 +951,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		});
 	}
 	
-	public <T> void addSetting(AbstractShop abstractShop, Setting<T> setting, T value) {
+	public <T> void addSetting(AbstractChestShop abstractShop, Setting<T> setting, T value) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(INSERT_SHOP_SETTING_SQL)){
 				ps.setString(1, abstractShop.getId().toString());
@@ -971,7 +971,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * @param shop the shop to query
 	 * @return
 	 */
-	public CompletableFuture<TransactionStats> getTransactionStats(AbstractShop shop) {
+	public CompletableFuture<TransactionStats> getTransactionStats(AbstractChestShop shop) {
 		CompletableFuture<TransactionStats> stats = new CompletableFuture<>();
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(TRANSACTION_STATS_SQL)){

@@ -5,7 +5,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.loadFromFile;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import lombok.Getter;
 import lombok.Setter;
@@ -45,7 +45,7 @@ public abstract class PlayerProfile{
 	protected int experience;
 	
 	@Getter
-	private final Map<ShopType, List<AbstractShop>> ownedShops = new ConcurrentHashMap<>();
+	private final Map<ShopType, List<AbstractChestShop>> ownedShops = new ConcurrentHashMap<>();
 	
 	private final Map<UUID, Integer> totalPurchasesPerShop = new ConcurrentHashMap<>();
 	private final Map<UUID, Long> lastPurchaseTimePerShop = new ConcurrentHashMap<>();
@@ -310,7 +310,7 @@ public abstract class PlayerProfile{
 	/**
 	 * Get all shops this player owns
 	 */
-	public static List<AbstractShop> getShops(UUID uuid) {
+	public static List<AbstractChestShop> getShops(UUID uuid) {
 		return shopManager().getShops(uuid);
 	}
 	
@@ -324,11 +324,11 @@ public abstract class PlayerProfile{
 		lastPurchaseTimePerShop.put(shopId, timestamp);
 	}
 	
-	public int getPurchaseCount(AbstractShop shop) {
+	public int getPurchaseCount(AbstractChestShop shop) {
 		return totalPurchasesPerShop.getOrDefault(shop.getId(), 0);
 	}
 	
-	public long getLastPurchaseTime(AbstractShop abstractShop) {
+	public long getLastPurchaseTime(AbstractChestShop abstractShop) {
 		return lastPurchaseTimePerShop.getOrDefault(abstractShop.getId(), 0L);
 	}
 }

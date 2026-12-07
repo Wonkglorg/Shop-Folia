@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -14,10 +14,10 @@ public class PlayerDestroyShopEvent extends Event implements Cancellable {
     @Getter
     private Player player;
     @Getter
-    private AbstractShop shop;
+    private AbstractChestShop shop;
     private boolean cancelled;
 
-    public PlayerDestroyShopEvent(Player p, AbstractShop s) {
+    public PlayerDestroyShopEvent(Player p, AbstractChestShop s) {
         player = p;
         shop = s;
     }

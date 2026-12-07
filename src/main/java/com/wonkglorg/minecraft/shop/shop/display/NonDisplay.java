@@ -1,13 +1,13 @@
 package com.wonkglorg.minecraft.shop.shop.display;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import org.bukkit.entity.Player;
 
 import java.util.Collections;
 import java.util.List;
 
 public class NonDisplay extends AbstractDisplay{
-	protected NonDisplay(AbstractShop shop) {
+	protected NonDisplay(AbstractChestShop shop) {
 		super(shop, DisplayType.NONE);
 	}
 	

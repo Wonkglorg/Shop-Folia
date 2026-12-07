@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import lombok.Getter;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -14,9 +14,9 @@ import java.util.function.BiPredicate;
  */
 public class ShopTransactionParty extends TransactionParty{
 	@Getter
-	private final AbstractShop shop;
+	private final AbstractChestShop shop;
 	
-	public ShopTransactionParty(AbstractShop shop) {
+	public ShopTransactionParty(AbstractChestShop shop) {
 		super(shop.getOwner(), shop.getInventory());
 		this.shop = shop;
 	}
@@ -27,7 +27,7 @@ public class ShopTransactionParty extends TransactionParty{
 	 * @param shop the shop representing this party
 	 * @param inventory the inventory this party has access to
 	 */
-	public ShopTransactionParty(AbstractShop shop, Inventory inventory) {
+	public ShopTransactionParty(AbstractChestShop shop, Inventory inventory) {
 		super(shop.getOwner(), inventory);
 		this.shop = shop;
 	}
@@ -81,11 +81,11 @@ public class ShopTransactionParty extends TransactionParty{
 	}
 	
 	@Override
-	public boolean canAcceptItemPayment(ItemStack itemStack, int amount) {
+	public boolean canAcceptItem(ItemStack itemStack, int amount) {
 		if(shop.isAdmin()){
 			return true;
 		}
-		return super.canAcceptItemPayment(itemStack, amount);
+		return super.canAcceptItem(itemStack, amount);
 	}
 	
 	@Override

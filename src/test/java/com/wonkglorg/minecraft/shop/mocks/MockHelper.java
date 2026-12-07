@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.mocks;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import org.bukkit.Location;
 import org.bukkit.inventory.Inventory;
@@ -10,15 +10,15 @@ import java.util.UUID;
 
 public class MockHelper{
 	
-	public static AbstractShop createShop(ShopType type,
-										  Location location,
-										  UUID owner,
-										  double price,
-										  int amount,
-										  boolean admin,
-										  Inventory inventory,
-										  ItemStack mainStack) {
-		AbstractShop shop = switch(type) {
+	public static AbstractChestShop createShop(ShopType type,
+											   Location location,
+											   UUID owner,
+											   double price,
+											   int amount,
+											   boolean admin,
+											   Inventory inventory,
+											   ItemStack mainStack) {
+		AbstractChestShop shop = switch(type) {
 			case SELL -> new SellShopMock(owner,location,price, amount, admin, inventory);
 			case BUY -> new BuyShopMock(owner, location,price, amount, admin, inventory);
 			case BARTER -> new BarterShopMock(owner, location,price, amount, admin, inventory);

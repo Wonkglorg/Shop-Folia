@@ -1,32 +1,29 @@
-package com.wonkglorg.minecraft.shop.event;
+package com.wonkglorg.minecraft.shop.event.vendor.villager;
 
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.creation.ImmutableVillagerCreationProcess;
 import lombok.Getter;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
-public class PlayerResizeShopEvent extends Event implements Cancellable{
+public class PlayerPreInitializeVillagerShopTradeEvent extends Event implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
 	@Getter
 	private Player player;
 	@Getter
-	private AbstractShop shop;
+	private ImmutableVillagerCreationProcess process;
 	@Getter
-	private Location location;
-	@Getter
-	private boolean isExpansion;
+	private ItemStack initialisingItem;
 	private boolean cancelled;
 	
-	public PlayerResizeShopEvent(Player p, AbstractShop s, Location location, boolean isExpansion) {
-		player = p;
-		shop = s;
-		this.location = location;
-		this.isExpansion = isExpansion;
+	public PlayerPreInitializeVillagerShopTradeEvent(Player player, ImmutableVillagerCreationProcess process, ItemStack itemStack) {
+		this.player = player;
+		this.process = process;
+		this.initialisingItem = itemStack;
 	}
 	
 	public static HandlerList getHandlerList() {

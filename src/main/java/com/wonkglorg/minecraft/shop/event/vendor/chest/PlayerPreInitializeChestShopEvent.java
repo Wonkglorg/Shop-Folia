@@ -1,5 +1,6 @@
-package com.wonkglorg.minecraft.shop.event;
+package com.wonkglorg.minecraft.shop.event.vendor.chest;
 
+import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.shop.creation.ImmutableShopCreationProcess;
 import lombok.Getter;
 import org.bukkit.entity.Player;
@@ -10,13 +11,13 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
 /**
- * Called during shop initialization of a shop with an item, currently initializing item will be null in the shop process context at the time of calling. {@link PlayerPostInitializeShopEvent} if access to the finished shop before registration is required
+ * Called during shop initialization of a shop with an item, currently initializing item will be null in the shop process context at the time of calling. {@link PlayerPostInitializeChestShopEvent} if access to the finished shop before registration is required
  * <br><br>====ORDER====<br>
  * Sign is Placed and creation word entered-> {@link PlayerCreateShopEvent} <br>
- * Item is defined for shop -> {@link PlayerPreInitializeShopEvent}<br>
- * Item was defined and shop is ready -> {@link PlayerPostInitializeShopEvent}<br>
+ * Item is defined for shop -> {@link PlayerPreInitializeChestShopEvent}<br>
+ * Item was defined and shop is ready -> {@link PlayerPostInitializeChestShopEvent}<br>
  */
-public class PlayerPreInitializeShopEvent extends Event implements Cancellable{
+public class PlayerPreInitializeChestShopEvent extends Event implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
 	@Getter
@@ -27,7 +28,7 @@ public class PlayerPreInitializeShopEvent extends Event implements Cancellable{
 	private ItemStack initialisingItem;
 	private boolean cancelled;
 	
-	public PlayerPreInitializeShopEvent(Player player, ImmutableShopCreationProcess process, ItemStack itemStack) {
+	public PlayerPreInitializeChestShopEvent(Player player, ImmutableShopCreationProcess process, ItemStack itemStack) {
 		this.player = player;
 		this.process = process;
 		this.initialisingItem = itemStack;

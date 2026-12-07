@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.mocks;
 
-import com.wonkglorg.minecraft.shop.shop.BuyShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.BuyShop;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.inventory.Inventory;

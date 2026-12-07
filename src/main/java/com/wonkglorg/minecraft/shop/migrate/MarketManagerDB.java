@@ -4,7 +4,7 @@ import com.wonkglorg.database.DatabaseType;
 import com.wonkglorg.database.databases.SqliteDatabase;
 import com.wonkglorg.database.datasources.FileDataSource;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
 import com.wonkglorg.minecraft.util.PluginLogger;
@@ -14,7 +14,6 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,10 +69,10 @@ public class MarketManagerDB extends SqliteDatabase<FileDataSource>{
 	 * @return a map where the key is the shop and the value indicates
 	 * whether the shop is active (true) or destroyed (false)
 	 */
-	public Map<AbstractShop, Boolean> getShops() {
+	public Map<AbstractChestShop, Boolean> getShops() {
 		try(var ps = getConnection().prepareStatement(SHOP_SELECT_SQL)){
 			
-			Map<AbstractShop, Boolean> entries = new HashMap<>();
+			Map<AbstractChestShop, Boolean> entries = new HashMap<>();
 			
 			try(var rs = ps.executeQuery()){
 				while(rs.next()){
@@ -97,7 +96,7 @@ public class MarketManagerDB extends SqliteDatabase<FileDataSource>{
 						continue;
 					}
 					
-					AbstractShop shop = AbstractShop.create(shopUuid,
+					AbstractChestShop shop = AbstractChestShop.create(shopUuid,
 							deserializeLegacyLocation(location),
 							ownerUuid,
 							price,

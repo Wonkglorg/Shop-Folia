@@ -1,5 +1,7 @@
 package com.wonkglorg.minecraft.shop.event;
 
+import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerPostInitializeChestShopEvent;
+import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerPreInitializeChestShopEvent;
 import com.wonkglorg.minecraft.shop.shop.creation.ImmutableShopCreationProcess;
 import lombok.Getter;
 import org.bukkit.entity.Player;
@@ -12,8 +14,8 @@ import org.jspecify.annotations.NonNull;
  * Fired when a shop is created in order
  * <br><br>====ORDER====<br>
  * Sign is Placed and creation word entered-> {@link PlayerCreateShopEvent} <br>
- * Item is defined for shop -> {@link PlayerPreInitializeShopEvent}<br>
- * Item was defined and shop is ready -> {@link PlayerPostInitializeShopEvent}<br>
+ * Item is defined for shop -> {@link PlayerPreInitializeChestShopEvent}<br>
+ * Item was defined and shop is ready -> {@link PlayerPostInitializeChestShopEvent}<br>
  */
 public class PlayerCreateShopEvent extends Event implements Cancellable{
 	
