@@ -8,10 +8,10 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.mocks.EconomyMock;
 import com.wonkglorg.minecraft.shop.mocks.MockHelper;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import net.milkbowl.vault.economy.Economy;
@@ -148,27 +148,15 @@ public class TestBase{
 	}
 	
 	protected ShopTransactionParty createShopTransactionParty(boolean isAdmin) {
-		return new ShopTransactionParty(createShop(ShopType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
+		return new ShopTransactionParty(createShop(TradeType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
 	}
 	
-	protected AbstractShop createShop(ShopType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
+	protected AbstractSignShop createShop(TradeType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
 		
 		var player = server.addPlayer();
 		
-		AbstractShop shop = MockHelper.createShop(type,
-				shopSignLocation,
-				player.getUniqueId(),
-				price,
-				amount,
-				admin,
-				player.getInventory(),
-				mainStack);
-		
-		if(type == ShopType.BARTER){
-			shop.setSecondaryItemStack(barterStack.clone());
-		}
-		
-		if(type == ShopType.GAMBLE){
+		AbstractSignShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory(),mainStack,barterStack);
+		if(type == TradeType.GAMBLE){
 			shop.getInventory().addItem(mainStack.clone());
 		}
 		

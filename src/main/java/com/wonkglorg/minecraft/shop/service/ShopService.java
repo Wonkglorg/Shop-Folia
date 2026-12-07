@@ -6,6 +6,7 @@ import com.wonkglorg.minecraft.shop.manager.player.OfflinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
@@ -28,8 +29,14 @@ public interface ShopService{
 	
 	ShopManager getShopManager();
 	
+	/**
+	 * Gets the offline profile of the given player
+	 */
 	OfflinePlayerProfile getProfile(OfflinePlayer player);
 	
+	/**
+	 * Gets the online profile of the given player
+	 */
 	OnlinePlayerProfile getProfile(Player player);
 	
 	/**

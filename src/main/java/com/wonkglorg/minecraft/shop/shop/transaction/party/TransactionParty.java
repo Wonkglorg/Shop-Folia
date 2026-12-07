@@ -139,7 +139,7 @@ public class TransactionParty{
 	 */
 	public boolean canAcceptPayment(ItemStack itemStack, double amount) {
 		return switch(ShopPlugin.getPlugin().getSettingsConfig().getCurrencyType()) {
-			case ITEM -> canAcceptItemPayment(itemStack, (int) amount);
+			case ITEM -> canAcceptItem(itemStack, (int) amount);
 			case VAULT -> canAcceptVaultPayment(amount);
 			case EXPERIENCE -> canAcceptExperiencePayment(amount);
 		};
@@ -167,7 +167,7 @@ public class TransactionParty{
 	 * @param itemStack the item stack thats used as payment
 	 * @param amount how much of this items stack will be used as payment
 	 */
-	public boolean canAcceptItemPayment(ItemStack itemStack, int amount) {
+	public boolean canAcceptItem(ItemStack itemStack, int amount) {
 		logger().debug("Checking if party can accept item payment");
 		if(amount <= 0){
 			logger().debug("Payment is 0 no check needed");
@@ -190,7 +190,7 @@ public class TransactionParty{
 	/**
 	 * Checks whether the party can receive these actual payment stacks.
 	 */
-	public boolean canAcceptItemPayment(List<ItemStack> paymentStacks) {
+	public boolean canAcceptItem(List<ItemStack> paymentStacks) {
 		Inventory virtualInventory = createVirtualInventory();
 		
 		for(ItemStack stack : paymentStacks){

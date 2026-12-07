@@ -2,12 +2,11 @@ package com.wonkglorg.minecraft.shop.manager.player;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ExperienceUtils;
 import lombok.Getter;
 import org.bukkit.entity.Player;
-import org.bukkit.permissions.Permissible;
 
 import java.util.List;
 
@@ -35,21 +34,21 @@ public class OnlinePlayerProfile extends OfflinePlayerProfile{
 	/**
 	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
 	 */
-	public boolean isAllowedToCreateShopType(ShopType type) {
+	public boolean isAllowedToCreateShopType(TradeType type) {
 		return isAllowedToCreateShop(player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public boolean isAllowedToUseShop(ShopType type) {
+	public boolean isAllowedToUseTrade(TradeType type) {
 		return isAllowedToUseShop(player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public boolean isAllowedToDestroyShop(ShopType type) {
+	public boolean isAllowedToDestroyShop(TradeType type) {
 		return isAllowedToDestroyShop(player, type);
 	}
 	
@@ -127,7 +126,7 @@ public class OnlinePlayerProfile extends OfflinePlayerProfile{
 	 *
 	 * @return all shop types the player is allowed to build
 	 */
-	public List<ShopType> getBuildableShopTypes() {
+	public List<TradeType> getBuildableShopTypes() {
 		return getBuildableShopTypes(player);
 	}
 	

@@ -8,7 +8,6 @@ import static com.wonkglorg.minecraft.shop.Constants.SHOP_PERMISSION_COMMAND;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
-import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import static io.papermc.paper.command.brigadier.Commands.literal;
 import io.papermc.paper.registry.RegistryAccess;
@@ -158,7 +157,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			ShopCreationProcess process = shopManager().getShopCreationProcess(player);
+			var process = shopManager().getTradeCreationProcess(player);
 			
 			if(process == null){
 				langManager().request("command.shop-initialize.no-initialisation").sendToAudience(player);
@@ -170,7 +169,8 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				langManager().request("command.shop-initialize.not-valid-item").sendToAudience(player);
 				return -1;
 			}
-			shopManager().shopInitialisation(process, player, item.clone());
+			var result = process.addItemAndRegisterIfFinished(item, player);
+			//todo print some info out based on result
 			return 1;
 		};
 	}
@@ -182,7 +182,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			ShopCreationProcess process = shopManager().getShopCreationProcess(player);
+			var process = shopManager().getTradeCreationProcess(player);
 			
 			if(process == null){
 				langManager().request("command.shop-initialize.no-initialisation").sendToAudience(player);
@@ -214,7 +214,8 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			shopManager().shopInitialisation(process, player, item.clone());
+			var result = process.addItemAndRegisterIfFinished(item.clone(), player);
+			//todo handle result messages
 			return 1;
 		};
 	}

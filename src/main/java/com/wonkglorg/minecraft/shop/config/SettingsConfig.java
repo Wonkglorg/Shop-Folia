@@ -12,9 +12,9 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.MATERIAL_NAME;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.valueOf;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.values;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
-import com.wonkglorg.minecraft.shop.shop.ShopClickType;
-import com.wonkglorg.minecraft.shop.shop.creation.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import lombok.Getter;
 import org.bukkit.Material;
@@ -167,7 +167,7 @@ public class SettingsConfig extends Config{
 	 * Mappings for actions on a shop
 	 */
 	@Getter
-	private Map<ShopClickType, ShopAction> clickTypeActionMap = new EnumMap<>(ShopClickType.class);
+	private Map<ShopChestClickType, ShopAction> clickTypeActionMap = new EnumMap<>(ShopChestClickType.class);
 	
 	/**
 	 * If {@link ShopAction#VIEW_DETAILS} should also print out the shop history for owners
@@ -310,20 +310,20 @@ public class SettingsConfig extends Config{
 		signWaxed = getBoolean("sign.waxed-sign");
 		
 		for(var action : getStringList("mappings.transact-with-shop")){
-			clickTypeActionMap.put(ShopClickType.valueOf(action), ShopAction.TRANSACT);
+			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.TRANSACT);
 		}
 		for(var action : getStringList("mappings.transact-with-shop-full-stack")){
-			clickTypeActionMap.put(ShopClickType.valueOf(action), ShopAction.TRANSACT_FULL_STACK);
+			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.TRANSACT_FULL_STACK);
 		}
 		
 		for(var action : getStringList("mappings.view-shop-details")){
-			clickTypeActionMap.put(ShopClickType.valueOf(action), ShopAction.VIEW_DETAILS);
+			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.VIEW_DETAILS);
 		}
 		for(var action : getStringList("mappings.cycle-shop-display")){
-			clickTypeActionMap.put(ShopClickType.valueOf(action), ShopAction.CYCLE_DISPLAY);
+			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.CYCLE_DISPLAY);
 		}
 		for(var action : getStringList("mappings.open-shop-settings")){
-			clickTypeActionMap.put(ShopClickType.valueOf(action), ShopAction.OPEN_SETTINGS);
+			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.OPEN_SETTINGS);
 		}
 		
 		printHistoryWithShopInfo = getBoolean("print-history-with-shop-details");
@@ -396,7 +396,7 @@ public class SettingsConfig extends Config{
 		return whitelistMaterials.isEmpty() || whitelistMaterials.contains(itemStack.getType());
 	}
 	
-	public ShopAction getShopAction(ShopClickType type) {
+	public ShopAction getShopAction(ShopChestClickType type) {
 		return clickTypeActionMap.get(type);
 	}
 	
@@ -485,6 +485,8 @@ public class SettingsConfig extends Config{
 		 */
 		@Getter
 		private Set<ItemNameFormat> stripTextFormatting = new HashSet<>();
+		
+		//todo redo config to be per Shop type rather than one mixed with all stuff. also rename values here they changed.
 		
 		/**
 		 * returns the matching formatter to use for the given item

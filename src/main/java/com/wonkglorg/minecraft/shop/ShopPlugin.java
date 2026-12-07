@@ -8,7 +8,9 @@ import com.wonkglorg.minecraft.shop.config.ItemConfig;
 import com.wonkglorg.minecraft.shop.config.ItemConfigProvider;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
+import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.ShopListener;
+import com.wonkglorg.minecraft.shop.listener.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
@@ -102,6 +104,8 @@ public class ShopPlugin extends JavaPlugin{
 		reload();
 		
 		getServer().getPluginManager().registerEvents(new ShopListener(this), this);
+		getServer().getPluginManager().registerEvents(new ShopSignListener(this), this);
+		getServer().getPluginManager().registerEvents(new ShopVillagerListener(this), this);
 		
 		logger().info("Enabled Shop " + this.getPluginMeta().getVersion());
 		
@@ -128,7 +132,7 @@ public class ShopPlugin extends JavaPlugin{
 		
 		//save any remaining shops (usually not required but just in case)
 		if(shopmanager != null){
-			shopmanager.saveAllShops();
+			shopManager().cacheShopTradeStates();
 		}
 		
 		if(shopDatabase() != null){
@@ -146,7 +150,7 @@ public class ShopPlugin extends JavaPlugin{
 		logger.setLogLevel(settingsConfig.getLogLevel());
 		langManager.silentLoad();
 		shopmanager.reload();
-		shopDatabase().updateCurrencyIfChanged(settingsConfig.getCurrencyType(),itemConfig.getCurrencyItem());
+		shopDatabase().updateCurrencyIfChanged(settingsConfig.getCurrencyType(), itemConfig.getCurrencyItem());
 	}
 	
 	private boolean setupEconomy() {

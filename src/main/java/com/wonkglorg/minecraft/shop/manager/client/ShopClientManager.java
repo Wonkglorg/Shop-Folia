@@ -6,6 +6,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -92,7 +93,7 @@ public class ShopClientManager{
 	 * Forces an update to this shop for all players in range of {@link SettingsConfig#getMaxShopProcessingDistanceChunks()}, In all {@link ShopClientListener} registered to this manager
 	 */
 	public void updateShop(AbstractShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
 				listener.onShopCleanup(player, shop);
@@ -116,7 +117,7 @@ public class ShopClientManager{
 	/**
 	 * Forces an update to this shop for the given player
 	 */
-	public <T extends ShopClientListener> void updateShopIfNeeded(Class<T> service, Player player, AbstractShop shop) {
+	public <T extends ShopClientListener> void updateShopIfNeeded(Class<T> service, Player player, AbstractSignShop shop) {
 		T listener = getListener(service);
 		if(!listener.needsUpdate(player, shop)){
 			return;
@@ -130,7 +131,7 @@ public class ShopClientManager{
 	 * Forces a cleanup for this shop for all players in view
 	 */
 	public void cleanupShop(AbstractShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
 				listener.onShopCleanup(player, shop);
@@ -147,7 +148,7 @@ public class ShopClientManager{
 	 * Forces the shop to be added as if it was just entering the players radius, this will call {@link ShopClientListener#onShopEnter(Player, AbstractShop)}, make sure the shop is cleaned up beforehand otherwise client packets might be leftover
 	 */
 	public void addShop(AbstractShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			//add shops to currently visible list otherwise it will spawn another time
 			for(var listener : listeners){
@@ -165,7 +166,7 @@ public class ShopClientManager{
 	 */
 	public <T extends ShopClientListener> void updateShop(Class<T> service, AbstractShop shop) {
 		T listener = getListener(service);
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			listener.onShopCleanup(player, shop);
 			listener.onShopEnter(player, shop);
@@ -293,7 +294,7 @@ public class ShopClientManager{
 		
 		//the above just gives all shops within the chunk radius but we don't want to calculate shop client views for shops that are at y20 while the user is at y190
 		nearLocation.removeIf(shop -> {
-			Location shopLocation = shop.getSignLocation();
+			Location shopLocation = shop.getLocation();
 			
 			if(shopLocation == null || shopLocation.getWorld() == null || !shopLocation.getWorld().equals(playerLocation.getWorld())){
 				return true;

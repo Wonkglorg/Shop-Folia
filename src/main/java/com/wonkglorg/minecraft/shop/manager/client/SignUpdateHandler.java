@@ -8,7 +8,8 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.ShopStateClient;
+import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.block.Sign;
@@ -29,11 +30,13 @@ import java.util.UUID;
  * Handles player-specific sign updating and changes.
  */
 public class SignUpdateHandler implements ShopClientListener{
-	private final Map<UUID, Map<UUID, ShopStateClient>> lastSignStates = new HashMap<>();
+	private final Map<UUID, Map<UUID, TradeStateClient>> lastSignStates = new HashMap<>();
 	
 	@Override
 	public void onShopEnter(Player player, AbstractShop shop) {
-		updateSign(player, shop);
+		if(shop instanceof AbstractSignShop chestShop){
+			updateSign(player, chestShop);
+		}
 	}
 	
 	@Override
@@ -64,18 +67,22 @@ public class SignUpdateHandler implements ShopClientListener{
 	
 	@Override
 	public boolean needsUpdate(Player player, AbstractShop shop) {
-		Map<UUID, ShopStateClient> map = lastSignStates.get(player.getUniqueId());
+		Map<UUID, TradeStateClient> map = lastSignStates.get(player.getUniqueId());
 		if(map == null){
 			return true;
 		}
-		ShopStateClient state = map.get(shop.getId());
+		TradeStateClient state = map.get(shop.getId());
 		if(state == null){
 			return true;
 		}
-		return shop.getClientShopState(player) != state;
+		
+		if(shop instanceof AbstractSignShop chestShop){
+			return chestShop.getClientShopState(player) != state;
+		}
+		return false;
 	}
 	
-	private void updateSign(Player player, AbstractShop shop) {
+	private void updateSign(Player player, AbstractSignShop shop) {
 		if(!player.isOnline()){
 			return;
 		}
@@ -88,10 +95,10 @@ public class SignUpdateHandler implements ShopClientListener{
 		}
 		
 		//if nothing changed about the state just return
-		ShopStateClient currentSignState = shop.getClientShopState(profile);
+		TradeStateClient currentSignState = shop.getClientShopState(profile);
 		UUID shopId = shop.getId(); // use whatever your AbstractShop shop UUID getter is
 		
-		ShopStateClient previous = lastSignStates.computeIfAbsent(playerId, _ -> new HashMap<>()).get(shopId);
+		TradeStateClient previous = lastSignStates.computeIfAbsent(playerId, _ -> new HashMap<>()).get(shopId);
 		//nothing changed no update needed
 		if(currentSignState == previous){
 			return;
@@ -104,7 +111,7 @@ public class SignUpdateHandler implements ShopClientListener{
 				return;
 			}
 			
-			WallSign realSign = shop.getSign();
+			WallSign realSign = shop.getWallSign();
 			
 			if(realSign == null){
 				return;
@@ -130,18 +137,18 @@ public class SignUpdateHandler implements ShopClientListener{
 		}, 1);
 	}
 	
-	public static @NonNull List<Component> getComponents(AbstractShop shop, String langKey) {
+	public static @NonNull List<Component> getComponents(AbstractSignShop shop, String langKey) {
 		List<Component> lines = new ArrayList<>(4);
 		for(var i = 1; i < 5; i++){
 			//@formatter:off
 			LangRequest request = langManager().request(langKey + "." + i);
 			
 			request.replace("%item%",() -> itemName(shop.getItemStack(),FormatUse.SIGN))
-				   .replace("%stock-state%",shop.getShopState())
+				   .replace("%stock-state%",shop.getTrade().getTradeState())
 				   .replace("%amount%",shop.getAmount())
 				   .replace("%price%",shop.getPriceFormatted())
 				   .replace("%owner%",shop::getOwnerNameFormatted)
-				   .replace("%stock%",shop.getStock());
+				   .replace("%stock%",shop.getTrade().getStock());
 			
 			ItemStack barterStack = shop.getSecondaryItemStack();
 			if(barterStack!=null){
@@ -170,7 +177,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	/**
 	 * @return a default set of sign text to assign when a shop loads so the shop sign looks similar to what the clients state would be in case something loads slow.
 	 */
-	public static List<Component> getDefaultSignLines(AbstractShop shop) {
-		return getComponents(shop, "sign.text." + shop.getType().toString() + ".in-stock-no-display");
+	public static List<Component> getDefaultSignLines(AbstractSignShop shop) {
+		return getComponents(shop, "sign.text." + shop.getShopType().toString() + ".in-stock-no-display");
 	}
 }

@@ -4,14 +4,14 @@ import com.wonkglorg.minecraft.config.types.Config;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.ShopType;
-import static com.wonkglorg.minecraft.shop.shop.ShopType.typeFromString;
-import com.wonkglorg.minecraft.shop.shop.display.DisplayType;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
+import static com.wonkglorg.minecraft.shop.shop.AbstractShop.createSignShop;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
+import com.wonkglorg.minecraft.shop.shop.TradeType;
+import static com.wonkglorg.minecraft.shop.shop.TradeType.typeFromString;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -19,7 +19,6 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -44,8 +43,8 @@ public class PlayerShopsConfig extends Config{
 		super(path);
 	}
 	
-	public static List<AbstractShop> loadLegacyShops() {
-		List<AbstractShop> shops = new ArrayList<>();
+	public static List<AbstractSignShop> loadLegacyShops() {
+		List<AbstractSignShop> shops = new ArrayList<>();
 		if(!Files.exists(SHOPS_DATA_FOLDER)){
 			logger().warning("No legacy shop data found under shop-old");
 			return new ArrayList<>();
@@ -79,12 +78,12 @@ public class PlayerShopsConfig extends Config{
 		return shops;
 	}
 	
-	private List<AbstractShop> loadShops() {
+	private List<AbstractSignShop> loadShops() {
 		if(!contains("shops")){
 			return new ArrayList<>();
 		}
 		
-		List<AbstractShop> shops = new ArrayList<>();
+		List<AbstractSignShop> shops = new ArrayList<>();
 		Set<String> allShopOwners = getKeys("shops", false);
 		
 		for(String shopOwner : allShopOwners){
@@ -100,9 +99,11 @@ public class PlayerShopsConfig extends Config{
 				}
 				Location signLoc = locationFromString(section.getString("location"));
 				String idString = section.getString("id");
-				UUID id = null;
+				UUID id;
 				if(idString != null && !idString.isEmpty()){
 					id = UUID.fromString(idString);
+				} else {
+					id = UUID.randomUUID();
 				}
 				boolean isAdmin;
 				if(shopOwner.equals("admin")){
@@ -113,26 +114,16 @@ public class PlayerShopsConfig extends Config{
 					isAdmin = false;
 				}
 				
-				BlockFace facing = null;
-				String facingStr = section.getString("facing");
-				if(facingStr == null){
-					logger().warning(
-							"Shop without a facing location during migration usually indicates a no longer valid shop, marking as invalid (id:%s,owner:%s)".formatted(
-									id,
-									owner));
-					facing = BlockFace.EAST;
-				} else {
-					facing = BlockFace.valueOf(facingStr);
-				}
-				
 				String type = section.getString("type");
 				double price = section.getDouble("price");
 				int amount = section.getInt("amount");
+				int stock = section.getInt("stock");
 				
-				ShopType shopType = typeFromString(type);
+				TradeType tradeType = typeFromString(type);
 				
 				ItemStack itemStack = section.getItemStack("item");
-				if(shopType == ShopType.GAMBLE){
+				ItemStack barterStack = null;
+				if(tradeType == TradeType.GAMBLE){
 					itemStack = ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem();
 				}
 				
@@ -141,45 +132,29 @@ public class PlayerShopsConfig extends Config{
 					continue;
 				}
 				
-				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
-						ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault().name()));
-				
-				AbstractShop shop = AbstractShop.create(id == null ? UUID.randomUUID() : id,
-						signLoc,
-						owner,
-						price,
-						amount,
-						isAdmin,
-						shopType,
-						facing,
-						System.currentTimeMillis(),
-						displayType);
-				
-				// Important: apply saved stock BEFORE setting item stacks, since setItemStack()
-				// may calculate stock (inventory may be null pre-load) and may also render sign text.
-				int stock = section.getInt("stock");
-				shop.setStockOnLoad(stock);
-				
-				shop.setItemStack(itemStack);
-				if(shop.getType() == ShopType.BARTER){
-					ItemStack barterItemStack = section.getItemStack("itemBarter");
-					if(barterItemStack == null){
+				if(tradeType == TradeType.BARTER){
+					barterStack = section.getItemStack("itemBarter");
+					if(barterStack == null){
 						logger().log(Level.WARNING,
 								"Unable to load Shop #" + shopNumber + " for owner '" + shopOwner + "'! no valid barter item Skipping!");
 						continue;
 					}
-					shop.setSecondaryItemStack(barterItemStack);
 				}
 				
-				boolean isFakeSign = section.getBoolean("fakeSign");
-				if(isFakeSign){
-					shop.setFakeSign(true);
-				}
+				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
+						ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault().name()));
 				
-				// If we just added an ID to a shop for the first time, then it will need to be saved/updated as well
-				if(idString == null || idString.isEmpty()){
-					shop.setNeedsSave(true);
-				}
+				AbstractSignShop shop = createSignShop(id, owner, System.currentTimeMillis(), isAdmin, tradeType, signLoc, displayType);
+				shop.setInitialTrade(new ImmutableTradeOffer(id,
+						tradeType,
+						System.currentTimeMillis(),
+						amount,
+						stock,
+						price,
+						0,
+						TradeState.OK,
+						itemStack,
+						barterStack));
 				shops.add(shop);
 				playerLoadedShops++;
 			}
@@ -189,173 +164,6 @@ public class PlayerShopsConfig extends Config{
 			logger().debug("Loaded (" + playerLoadedShops + ") shops for Player " + ownerName + " from: " + shopOwner + ".yml");
 		}
 		return shops;
-	}
-	
-	public int saveShops(final UUID uuid, boolean force) {
-		// Check if any of the players shops want to be saved
-		ShopPlugin plugin = ShopPlugin.getPlugin();
-		if(plugin.isImmediateShutdown()){
-			return 0;
-		}
-		boolean isAdminShops = uuid.equals(AdminOfflinePlayer.getAdminUUID());
-		String playerName = isAdminShops ? "admin" : plugin.getServer().getOfflinePlayer(uuid).getName();
-		List<AbstractShop> shops = PlayerProfile.getShops(uuid);
-		
-		int needToBeSaved = 0;
-		for(AbstractShop shop : shops){
-			if(shop.needsSave()){
-				needToBeSaved++;
-			}
-		}
-		
-		if(!force && needToBeSaved == 0 && !shops.isEmpty()){
-			logger().debug("save shops for player (" + playerName + ") was called, but no shops for player need updating! " + uuid);
-			return 0;
-		}
-		
-		// There are shops that need to be saved, so go ahead and save the file!
-		logger().debug("attempting to save shops for player " +
-					   playerName +
-					   " (" +
-					   uuid +
-					   ") isAdmin: " +
-					   (uuid.equals(AdminOfflinePlayer.getAdminUUID())));
-		
-		Path tempFile = SHOPS_DATA_FOLDER.resolve(isAdminShops ? playerName : uuid + ".tmp");
-		Path file = SHOPS_DATA_FOLDER.resolve(isAdminShops ? playerName : uuid + ".yml");
-		if(shops.isEmpty()){
-			try{
-				Files.deleteIfExists(tempFile);
-			} catch(IOException e){
-				logger().severe("Unable to delete file " + tempFile, e);
-				return 0;
-			}
-		}
-		
-		PlayerShopsConfig config = new PlayerShopsConfig(tempFile);
-		int shopNumber = 0;
-		for(var shop : shops){
-			if(plugin.isImmediateShutdown()){
-				return 0;
-			}
-			
-			//this is to remove a bug that caused one shop to be saved to multiple files at one point
-			if(!shop.isOwner(uuid)){
-				continue;
-			}
-			if(!shop.isInitialized()){
-				continue;
-			}
-			shopNumber++;
-			var section = config.createSection("shops." + uuid + "." + shopNumber);
-			
-			section.set("id", shop.getId().toString());
-			section.set("location", locationToString(shop.getSignLocation()));
-			if(shop.getFacing() != null){
-				section.set("facing", shop.getFacing().toString());
-			}
-			section.set("amount", shop.getAmount());
-			section.set("type", shop.getType().toString());
-			if(shop.getDisplay().getType() != null){
-				section.set("displayType", shop.getDisplay().getType().toString());
-			} else {
-				section.set("displayType", null);
-			}
-			if(shop.isFakeSign()){
-				section.set("fakeSign", true);
-			} else {
-				section.set("fakeSign", null);
-			}
-			
-			section.set("stock", shop.getStock());
-			
-			ItemStack itemStack = shop.getItemStack();
-			itemStack.setAmount(1);
-			if(shop.getType() == ShopType.GAMBLE){
-				itemStack = new ItemStack(Material.AIR);
-			}
-			section.set("item", itemStack);
-			
-			if(shop.getType() == ShopType.BARTER){
-				ItemStack barterItemStack = shop.getSecondaryItemStack();
-				barterItemStack.setAmount(1);
-				section.set("itemBarter", barterItemStack);
-			}
-			
-			shop.setNeedsSave(false);
-		}
-		config.silentSave();
-		
-		try{
-			Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-		} catch(Exception ex){
-			try{
-				logger().debug("Error during atomic move", ex);
-				logger().debug("Filesystem does not support atomic move; using manual two-step replacement with backup...");
-				//try using non atomic move (filesystem might not support it)
-				Files.move(tempFile, file, StandardCopyOption.REPLACE_EXISTING);
-			} catch(Exception moveEx){
-				// Attempt to restore from backup on failure
-				logger().severe("Critical error writing updated shop file for (" +
-								playerName +
-								") to (" +
-								file +
-								")! This issue should not be ignored! Error message: " +
-								moveEx.getMessage());
-				Path backupFile = tempFile.resolveSibling(tempFile.getFileName() + ".bak");
-				try{
-					if(Files.exists(file)){
-						logger.warning("Original file was left untouched. Player shop updates were not saved!");
-					} else if(Files.exists(backupFile)){
-						logger.warning("Restoring backup player shop file for " + playerName + " from (" + backupFile + ") to (" + file + ")");
-						Files.move(backupFile, file, StandardCopyOption.REPLACE_EXISTING);
-						logger.info("Successfully restored backup player shop file for " +
-									playerName +
-									" from (" +
-									backupFile +
-									") to (" +
-									file +
-									")!");
-					}
-				} catch(Exception restoreEx){
-					logger.severe("Failed to restore backup player shop file for " +
-								  playerName +
-								  " from (" +
-								  backupFile +
-								  ") to (" +
-								  file +
-								  ")! Exception: " +
-								  restoreEx.getMessage());
-				}
-				// Double check that the file was restored successfully and/or the current state of the files
-				if(Files.exists(file)){
-					logger.warning("Original file was left untouched. Player shop updates were not saved!");
-				} else if(Files.exists(backupFile)){
-					logger.severe("Failed to restore backup player shop file for " + playerName);
-					logger.severe("You will need to manually restore this players backup file from (" + backupFile + ") to (" + file + ")!");
-				} else {
-					// uh... no files exist somehow? Should never get here, but just in case since this is a critical failure
-					logger.severe("Possible data loss detected! Original file does not exist and Backup file does not exist for player (" +
-								  playerName +
-								  ")! Original MISSING: (" +
-								  file +
-								  "), Backup MISSING: (" +
-								  backupFile +
-								  ")!!!");
-					logger.severe(
-							"Do not startup the plugin again until you have traced and fixed the issue! You may delete a new player file with each startup if the issue is not fixed!");
-					// Immediate shutdown of server. Something is very wrong.
-					logger.severe("Shutting down plugin immediately to prevent Shop save data loss...");
-					ShopPlugin.getPlugin().immediateShutdown();
-				}
-			}
-		}
-		return shopNumber;
-	}
-	
-	private static String locationToString(Location loc) {
-		String worldName = loc.getWorld() == null ? "unknown_world" : loc.getWorld().getName();
-		return worldName + "," + loc.getBlockX() + "," + loc.getBlockY() + "," + loc.getBlockZ();
 	}
 	
 	private Location locationFromString(String locString) {
