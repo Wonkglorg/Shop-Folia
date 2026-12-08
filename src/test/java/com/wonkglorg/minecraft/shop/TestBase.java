@@ -9,7 +9,6 @@ import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.mocks.EconomyMock;
 import com.wonkglorg.minecraft.shop.mocks.MockHelper;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
@@ -35,7 +34,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
 
 public class TestBase{
 	protected static ServerMock server;
@@ -157,9 +155,7 @@ public class TestBase{
 		
 		var player = server.addPlayer();
 		
-		AbstractSignShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory());
-		shop.setInitialTrade(new TradeOffer(shop, UUID.randomUUID(), type, System.currentTimeMillis(), amount, price, mainStack, barterStack));
-		
+		AbstractSignShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory(),mainStack,barterStack);
 		if(type == TradeType.GAMBLE){
 			shop.getInventory().addItem(mainStack.clone());
 		}

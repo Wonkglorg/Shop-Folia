@@ -38,22 +38,22 @@ public class BarterShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		ItemStack secondaryStack = new ItemStack(Material.GRASS_BLOCK);
 		var shop = createShop(type, price, amount, false, mainStack, secondaryStack);
-		assertSame(TradeState.EMPTY, shop.getTrade().getTradeState());
+		assertSame(TradeState.EMPTY, shop.getTradeState());
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
 		//empty has priority over overfilled
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(TradeState.EMPTY, shop.getShopState());
+		assertSame(TradeState.EMPTY,shop.getTrade().getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(new ItemStack(Material.STONE, 64));
 		shop.updateStock();
-		assertSame(TradeState.OVERFILLED, shop.getShopState());
+		assertSame(TradeState.OVERFILLED, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.STONE, 63));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 	}
 	
 	@Test
@@ -62,22 +62,22 @@ public class BarterShopTest extends TestBase implements ShopTestable{
 		ItemStack secondaryStack = new ItemStack(Material.GRASS_BLOCK);
 		var shop = createShop(type, price, amount, true, mainStack, secondaryStack);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
 		//admin shops cannot be overfilled as they void the item
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 	}
 	
 	@Test
@@ -88,17 +88,18 @@ public class BarterShopTest extends TestBase implements ShopTestable{
 		setCurrencyType(CurrencyType.VAULT);
 		var party = createTransactionParty();
 		var transaction = shop.startTransaction(party, 1);
-		assertSame(VaultTransaction.class, transaction.getClass());
+		//no matter what currency its always item because its 2 items being traded
+		assertSame(ItemTransaction.class, transaction.getClass());
 		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
 		assertEquals(party, transaction.getBuyer());
 		assertFalse(transaction.isBuyerIsAdminShop());
 		assertFalse(transaction.isSellerIsAdminShop());
-		
 		setCurrencyType(CurrencyType.EXPERIENCE);
 		transaction = shop.startTransaction(party, 1);
-		assertSame(ExpirienceTransaction.class, transaction.getClass());
+		//no matter what currency its always item because its 2 items being traded
+		assertSame(ItemTransaction.class, transaction.getClass());
 		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());

@@ -8,7 +8,6 @@ import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
-import com.wonkglorg.minecraft.shop.shop.MultiTradeShop;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
@@ -17,6 +16,7 @@ import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationRes
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_AMOUNT;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_ITEM;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_PRICE;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.NOT_COMPLETED_YET;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.SUCCESS;
 import lombok.Getter;
 import org.bukkit.Bukkit;
@@ -186,5 +186,31 @@ public class TradeCreationProcess{
 		}
 		
 		return setSecondaryItem(itemStack, player);
+	}
+	
+	/**
+	 * Adds an item to the process, if the trade type is barter fills the first then the second slot, if this action finishes the creation process registers the trade in the shop, writes it to the database and finished the transaction
+	 *
+	 * @param itemStack the stack to add
+	 * @param player the player adding the stack
+	 * @return the result of the validation
+	 */
+	public TradeCreationValidationResult addItemAndRegisterIfFinished(@NotNull ItemStack itemStack, @NotNull Player player) {
+		TradeCreationValidationResult result = addItem(itemStack, player);
+		if(result.failed()){
+			return result;
+		}
+		
+		if(!isCompleted()){
+			return NOT_COMPLETED_YET;
+		}
+		
+		createOffer();
+		finish();
+		return SUCCESS;
+	}
+	
+	public void finish() {
+		shopManager().removeTradeCreationProcess(player);
 	}
 }

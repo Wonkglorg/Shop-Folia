@@ -73,6 +73,13 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 		return trade.getType();
 	}
 	
+	public TradeState getTradeState() {
+		if(trade == null){
+			return TradeState.OK;
+		}
+		return trade.getTradeState();
+	}
+	
 	/**
 	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
 	 *

@@ -1,6 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 
 import com.wonkglorg.minecraft.shop.TestBase;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -132,16 +133,16 @@ public class AbstractChestShopTest extends TestBase{
 	
 	@Test
 	void formatPrice() {
-		assertEquals("0", AbstractSignShop.formatPrice(0.0));
-		assertEquals("1", AbstractSignShop.formatPrice(1.0));
-		assertEquals("1.01", AbstractSignShop.formatPrice(1.01));
-		assertEquals("1.1", AbstractSignShop.formatPrice(1.10));
-		assertEquals("1.12", AbstractSignShop.formatPrice(1.123));
-		assertEquals("1.13", AbstractSignShop.formatPrice(1.126));
-		assertEquals("10.99", AbstractSignShop.formatPrice(10.99));
-		assertEquals("100", AbstractSignShop.formatPrice(100.0));
-		assertEquals("0.01", AbstractSignShop.formatPrice(0.01));
-		assertEquals("0.1", AbstractSignShop.formatPrice(0.1));
+		assertEquals("0", TradeOffer.formatPrice(0.0));
+		assertEquals("1", TradeOffer.formatPrice(1.0));
+		assertEquals("1.01", TradeOffer.formatPrice(1.01));
+		assertEquals("1.1", TradeOffer.formatPrice(1.10));
+		assertEquals("1.12", TradeOffer.formatPrice(1.123));
+		assertEquals("1.13", TradeOffer.formatPrice(1.126));
+		assertEquals("10.99", TradeOffer.formatPrice(10.99));
+		assertEquals("100", TradeOffer.formatPrice(100.0));
+		assertEquals("0.01", TradeOffer.formatPrice(0.01));
+		assertEquals("0.1", TradeOffer.formatPrice(0.1));
 	}
 	
 }

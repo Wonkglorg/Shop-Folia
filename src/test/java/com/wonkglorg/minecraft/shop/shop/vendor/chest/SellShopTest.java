@@ -24,9 +24,9 @@ public class SellShopTest extends TestBase implements ShopTestable{
 	public void canCreateShop() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
-		assertSame(TradeType.SELL, shop.getShopType());
-		assertEquals(1, shop.amount);
-		assertEquals(1.0, shop.price);
+		assertSame(TradeType.SELL, shop.getTradeType());
+		assertEquals(1, shop.getAmount());
+		assertEquals(1.0, shop.getPrice());
 		assertFalse(shop.isAdmin());
 		assertEquals(mainStack, shop.getItemStack());
 	}
@@ -36,22 +36,22 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
 		shop.updateStock();
-		assertSame(TradeState.EMPTY, shop.getShopState());
+		assertSame(TradeState.EMPTY, shop.getTradeState());
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
 		//empty has priority over overfilled
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(TradeState.EMPTY, shop.getShopState());
+		assertSame(TradeState.EMPTY, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(new ItemStack(Material.STONE, 64));
 		shop.updateStock();
-		assertSame(TradeState.OVERFILLED, shop.getShopState());
+		assertSame(TradeState.OVERFILLED, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.STONE, 63));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 	}
 	
 	@Test
@@ -59,22 +59,22 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, true, mainStack, null);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
 		//admin shops cannot be overfilled as they void the item
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 	}
 	
 	@Test

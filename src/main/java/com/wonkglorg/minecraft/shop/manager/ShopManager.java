@@ -395,6 +395,10 @@ public class ShopManager{
 		return playersInTradeCreation.containsKey(player.getUniqueId());
 	}
 	
+	public void removeTradeCreationProcess(Player player) {
+		playersInTradeCreation.remove(player.getUniqueId());
+	}
+	
 	public TradeCreationProcess getTradeCreationProcess(Player player) {
 		return playersInTradeCreation.get(player.getUniqueId());
 	}

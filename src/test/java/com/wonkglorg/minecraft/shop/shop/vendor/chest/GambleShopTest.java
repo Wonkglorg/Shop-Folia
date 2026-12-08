@@ -29,9 +29,9 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		var shop = createGambleShop(price, amount);
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(TradeType.GAMBLE, shop.getShopType());
-		assertEquals(1, shop.amount);
-		assertEquals(1.0, shop.price);
+		assertSame(TradeType.GAMBLE, shop.getTradeType());
+		assertEquals(1, shop.getAmount());
+		assertEquals(1.0, shop.getPrice());
 		assertTrue(shop.isAdmin());
 		assertEquals(mainStack, shop.getItemStack());
 	}
@@ -48,22 +48,22 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		var shop = createGambleShop(price, amount);
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
 		//admin shops cannot be overfilled as they void the item
 		fillInventory(shop.getInventory(), Material.SADDLE);
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
 		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
-		assertSame(TradeState.OK, shop.getShopState());
+		assertSame(TradeState.OK, shop.getTradeState());
 	}
 	
 	@Test
@@ -103,6 +103,6 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 	
 	protected AbstractSignShop createGambleShop(double price, int amount) {
 		PlayerMock playerMock = server.addPlayer();
-		return new GambleShopMock(playerMock.getUniqueId(), shopSignLocation, price, amount, playerMock.getInventory());
+		return new GambleShopMock(playerMock.getUniqueId(), shopSignLocation, price, amount, playerMock.getInventory(), itemConfigMock.getGambleDisplayItem());
 	}
 }
