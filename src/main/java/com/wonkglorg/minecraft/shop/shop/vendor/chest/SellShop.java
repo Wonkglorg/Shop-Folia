@@ -22,8 +22,8 @@ import java.util.UUID;
 
 public class SellShop extends AbstractSignShop{
 	
-	public SellShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type, int lastAssignedTradeId) {
-		super(shopId, signLoc, player, admin, creationDate, type,lastAssignedTradeId);
+	public SellShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, creationDate, type);
 	}
 	
 	@SuppressWarnings("DuplicatedCode")

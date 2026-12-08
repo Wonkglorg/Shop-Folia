@@ -3,6 +3,7 @@ package com.wonkglorg.minecraft.shop.shop.creation.vendor.sign;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
@@ -17,7 +18,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 
@@ -47,11 +47,6 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 	 */
 	@Getter
 	protected double price = 0;
-	
-	@Getter
-	protected ItemStack itemStack = null;
-	@Getter
-	protected ItemStack secondaryStack = null;
 	/**
 	 * If the shop was created via a method that required no sign
 	 */
@@ -113,14 +108,6 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 		return true;
 	}
 	
-	public void setItemStack(ItemStack itemStack) {
-		this.itemStack = itemStack.clone();
-	}
-	
-	public void setSecondaryStack(ItemStack secondaryStack) {
-		this.secondaryStack = secondaryStack.clone();
-	}
-	
 	@Override
 	public String toString() {
 		return "SignCreationProcess{" +
@@ -148,10 +135,6 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 			   adminShop +
 			   ", isFakeSign=" +
 			   isFakeSign +
-			   ", itemStack=" +
-			   itemStack +
-			   ", secondaryStack=" +
-			   secondaryStack +
 			   ", finishedInitialisation=" +
 			   finishedInitialisation +
 			   ", isCancelled=" +
@@ -174,20 +157,18 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 				price,
 				adminShop,
 				isFakeSign,
-				itemStack,
-				secondaryStack,
 				finishedInitialisation,
 				isCancelled);
 	}
 	
 	@Override
 	public AbstractSignShop createShop() {
-		return AbstractSignShop.create(shopId,
-				sign.getLocation(),
+		return AbstractShop.createSignShop(shopId,
 				player.getUniqueId(),
-				type,
-				adminShop,
 				System.currentTimeMillis(),
+				adminShop,
+				type,
+				sign.getLocation(),
 				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
 	}
 	

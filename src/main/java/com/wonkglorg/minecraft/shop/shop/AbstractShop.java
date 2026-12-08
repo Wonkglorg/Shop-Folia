@@ -9,6 +9,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
@@ -53,7 +54,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The base class of every trader. Implements a variety of methods and fields that every valid trade has to contain.
@@ -139,12 +139,7 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	@Getter
 	protected final Location location;
 	
-	/**
-	 * The next ID to use when a new trade offer is being registered to this shop
-	 */
-	protected AtomicInteger lastAssignedTradeId;
-	
-	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location, int lastAssignedTradeId) {
+	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
 		this.id = id;
 		this.creationDate = creationDate;
 		this.isAdmin = isAdmin;
@@ -155,22 +150,6 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		}
 		this.shopType = shopType;
 		this.location = location;
-		this.lastAssignedTradeId = new AtomicInteger(lastAssignedTradeId);
-	}
-	
-	/**
-	 * The last id that was assigned to a trade
-	 */
-	public int getLastAssignedOfferId() {
-		return lastAssignedTradeId.get();
-	}
-	
-	/**
-	 * Increments the trade offer ID and returns the next free one for a shop trade offer
-	 */
-	private int getNextTradeOfferId() {
-		needsSave = true;
-		return lastAssignedTradeId.incrementAndGet();
 	}
 	
 	public static AbstractSignShop createSignShop(UUID id,
@@ -179,14 +158,13 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 												  boolean isAdmin,
 												  TradeType type,
 												  Location location,
-												  DisplayType displayType,
-												  int lastAssignedTradeId) {
+												  DisplayType displayType) {
 		
 		return switch(type) {
-			case SELL -> new SellShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
-			case BUY -> new BuyShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
-			case BARTER -> new BarterShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
-			case GAMBLE -> new GambleShop(id, location, owner, creationDate, displayType, lastAssignedTradeId);
+			case SELL -> new SellShop(id, location, owner, isAdmin, creationDate, displayType);
+			case BUY -> new BuyShop(id, location, owner, isAdmin, creationDate, displayType);
+			case BARTER -> new BarterShop(id, location, owner, isAdmin, creationDate, displayType);
+			case GAMBLE -> new GambleShop(id, location, owner, creationDate, displayType);
 		};
 	}
 	
@@ -637,9 +615,9 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	/**
 	 * Removes a trade from the shop based on the provided id. In case of {@link SingleTradeShop} this will fail, as at least one trade needs to be registered for a valid shop. Use {@link #createTrade(TradeType, int, double, ItemStack, ItemStack)} instead to replace it with a new trade.
 	 *
-	 * @param tadeId the id of the trade
+	 * @param tradeId the id of the trade
 	 */
-	public abstract void removeTrade(int tradeId);
+	public abstract void removeTrade(UUID tradeId);
 	
 	/**
 	 * Defines an offer for a trade a shop can offer
@@ -649,7 +627,7 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		 * The trade id in relation to the assigned shop. This is an incremental unique ID unique to the parent shop
 		 */
 		@Getter
-		private final int tradeId;
+		private final UUID tradeId;
 		/**
 		 * The type of trade
 		 */
@@ -698,13 +676,30 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		private boolean needsSaving = false;
 		
 		protected TradeOffer(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
-			this.tradeId = getNextTradeOfferId();
+			this.tradeId = UUID.randomUUID();
 			this.type = type;
 			this.creationDate = System.currentTimeMillis();
 			this.amount = amount;
 			this.price = price;
 			this.item = item;
 			this.secondaryItem = secondaryItem;
+		}
+		
+		/**
+		 * USED WHEN INITIALISING A TRADE FROM THE DATABASE NEVER NEVER NEVER UNDER ANY OTHER CIRCUMSTANCE!!
+		 */
+		@Internal
+		protected TradeOffer(ImmutableTradeOffer offer) {
+			this.tradeId = offer.id();
+			this.type = offer.type();
+			this.creationDate = offer.creationDate();
+			this.amount = offer.amount();
+			this.price = offer.price();
+			this.item = offer.item();
+			this.secondaryItem = offer.secondaryItem();
+			this.tradeState = offer.lastKnownStockState();
+			this.pendingPayoutCount = offer.pendingPayoutCount();
+			this.stock = offer.stock();
 		}
 		
 		public AbstractShop getShop() {

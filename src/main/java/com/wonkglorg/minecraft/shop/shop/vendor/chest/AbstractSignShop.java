@@ -21,13 +21,13 @@ import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplay;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplayOther;
+import static com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
-import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
@@ -141,9 +141,8 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 							   @NotNull UUID player,
 							   boolean admin,
 							   long creationDate,
-							   @NotNull DisplayType displayType,
-							   int lastAssignedTradeId) {
-		super(id, creationDate, player, admin, ShopType.SIGN, signLoc, lastAssignedTradeId);
+							   @NotNull DisplayType displayType) {
+		super(id, creationDate, player, admin, ShopType.SIGN, signLoc);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
 		this.creationDate = creationDate;

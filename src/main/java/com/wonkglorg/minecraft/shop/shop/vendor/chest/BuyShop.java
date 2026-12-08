@@ -22,8 +22,8 @@ import java.util.UUID;
 
 public class BuyShop extends AbstractSignShop{
 	
-	public BuyShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type, int lastAssignedTradeId) {
-		super(shopId, signLoc, player, admin, creationDate, type, lastAssignedTradeId);
+	public BuyShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, creationDate, type);
 	}
 	
 	@Override

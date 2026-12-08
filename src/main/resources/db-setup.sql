@@ -17,15 +17,14 @@ CREATE TABLE IF NOT EXISTS shop_metas
     shop_world    TEXT    NOT NULL,
     shop_x        REAL    NOT NULL,
     shop_y        REAL    NOT NULL,
-    shop_z        REAL    NOT NULL,
-    next_trade_id INTEGER NOT NULL DEFAULT 1
+    shop_z        REAL    NOT NULL
 );
 
 -- Trade definitions a shop or villager references
 CREATE TABLE IF NOT EXISTS shop_trade_offers
 (
     shop_uuid               TEXT    NOT NULL,
-    trade_id                INTEGER NOT NULL DEFAULT 1,
+    trade_uuid              TEXT    NOT NULL,
     item                    TEXT    NULL,
     price                   REAL    NOT NULL,
     amount                  INTEGER NOT NULL,
@@ -36,7 +35,7 @@ CREATE TABLE IF NOT EXISTS shop_trade_offers
     secondary_item          TEXT    NULL     DEFAULT NULL,
     creation_time           INTEGER NOT NULL,
     destroy_time            INTEGER NOT NULL DEFAULT 0,
-    primary key (shop_uuid, trade_id)
+    primary key (shop_uuid, trade_uuid)
 );
 
 --settings a shop can have, such as a limit to how many times it can be used per player or a cooldown
@@ -80,9 +79,7 @@ CREATE TABLE IF NOT EXISTS transactions
 (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     -- the id of the shop
-    shop_uuid         TEXT    NOT NULL,
-    -- the id of the trade that executed the transaction
-    trade_id          INTEGER NOT NULL,
+    trade_uuid        TEXT    NOT NULL,
     -- when the transaction happened
     timestamp         INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- the user who did the transaction with the shop
@@ -95,11 +92,11 @@ CREATE TABLE IF NOT EXISTS transactions
 
 --lookups for the purchaser
 CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_shop
-    ON transactions (purchaser_uuid, trade_id);
+    ON transactions (purchaser_uuid, trade_uuid);
 
 --lookups for latest time
 CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_shop_timestamp
-    ON transactions (purchaser_uuid, trade_id, timestamp);
+    ON transactions (purchaser_uuid, trade_uuid, timestamp);
 
 CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_timestamp
     ON transactions (purchaser_uuid, timestamp DESC);
@@ -145,7 +142,7 @@ SELECT 'TRANSACTION'    AS source_type,
        owner.name       AS owner_name,
 
        s.shop_uuid,
-       tr.trade_id,
+       tr.trade_uuid,
        tr.item,
        tr.secondary_item,
 
@@ -161,8 +158,7 @@ SELECT 'TRANSACTION'    AS source_type,
 
 FROM transactions t
          JOIN shop_trade_offers tr
-              ON tr.shop_uuid = t.shop_uuid
-                  AND tr.trade_id = t.trade_id
+              ON tr.trade_uuid = t.trade_uuid
          JOIN shop_metas s
               ON s.shop_uuid = tr.shop_uuid
          LEFT JOIN players p
@@ -187,7 +183,7 @@ SELECT 'ACTION'         AS source_type,
        owner.name       AS owner_name,
 
        s.shop_uuid,
-       NULL             AS trade_id,
+       NULL             AS trade_uuid,
        NULL             AS item,
        NULL             AS secondary_item,
 

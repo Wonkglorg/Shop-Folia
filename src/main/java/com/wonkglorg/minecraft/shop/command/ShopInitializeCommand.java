@@ -8,9 +8,6 @@ import static com.wonkglorg.minecraft.shop.Constants.SHOP_PERMISSION_COMMAND;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
-import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import static io.papermc.paper.command.brigadier.Commands.literal;
@@ -182,12 +179,9 @@ public final class ShopInitializeCommand extends AbstractCommand{
 			if(!process.isCompleted()){
 				return -1;
 			}
-			
-			TradeOffer offer = process.createOffer();
-			AbstractShop shop = process.getShop();
-			
-			
-			shopManager().finishShopTradeCreationProcess(process, player, item.clone());
+			//todo centralize this more.
+			process.createOffer();
+			shopManager().cancelTradeCreationProcess(player);
 			return 1;
 		};
 	}
@@ -199,7 +193,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			ShopCreationProcess process = shopManager().getShopCreationProcess(player);
+			var process = shopManager().getTradeCreationProcess(player);
 			
 			if(process == null){
 				langManager().request("command.shop-initialize.no-initialisation").sendToAudience(player);

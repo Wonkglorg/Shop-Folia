@@ -1,6 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
@@ -22,17 +23,17 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	 * The trades this merchant offers
 	 */
 	@Getter
-	protected final Map<Integer, TradeOffer> trades = new ConcurrentHashMap<>();
+	protected final Map<UUID, TradeOffer> trades = new ConcurrentHashMap<>();
 	
-	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location, int lastAssignedId) {
-		super(id, creationDate, owner, isAdmin, shopType, location, lastAssignedId);
+	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
+		super(id, creationDate, owner, isAdmin, shopType, location);
 	}
 	
 	/**
 	 * Called when the shop is loaded from the database
 	 */
 	@Internal
-	public void setInitialTradeOffers(Set<TradeOffer> offers) {
+	public void setInitialTradeOffers(Set<ShopDatabase.ImmutableTradeOffer> offers) {
 		if(!trades.isEmpty()){
 			throw new IllegalArgumentException("Stuff");
 		}
@@ -40,7 +41,8 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 			if(offer == null){
 				continue;
 			}
-			trades.put(offer.getTradeId(), offer);
+			TradeOffer tradeOffer = new TradeOffer(offer);
+			trades.put(tradeOffer.getTradeId(), tradeOffer);
 		}
 	}
 	
@@ -54,7 +56,7 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	}
 	
 	@Override
-	public void removeTrade(int tradeId) {
+	public void removeTrade(UUID tradeId) {
 		TradeOffer trade = trades.get(tradeId);
 		if(trade != null){
 			shopManager().getDatabase().markTradeAsExpired(trade);

@@ -154,11 +154,12 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 		try(var ps = getConnection().prepareStatement("""
 				INSERT INTO shop_trade_offers
-				(shop_uuid, trade_id, item, secondary_item, price, amount, stock, last_known_stock_status, pending_payout_count, trade_type, creation_time)
+				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
 				VALUES (?,?,?,?,?,?,?,?,?,?,?)
+				ON CONFLICT(trade_uuid) DO NOTHING;
 				""")){
 			ps.setString(1, offer.getShop().getId().toString());
-			ps.setInt(2, offer.getTradeId());
+			ps.setString(2, offer.getTradeId().toString());
 			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
 			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
 			ps.setDouble(5, offer.getPrice());
@@ -178,22 +179,26 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		if(offer == null){
 			return;
 		}
-		
 		try(var ps = getConnection().prepareStatement("""
-				UPDATE shop_trade_offers
-				SET destroy_time = ?
-				WHERE shop_uuid = ?
-				  AND trade_id = ?
+				INSERT INTO shop_trade_offers
+				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?)
+				ON CONFLICT(trade_uuid) DO NOTHING;
 				""")){
-			
-			ps.setLong(1, System.currentTimeMillis());
-			ps.setString(2, offer.getShop().getId().toString());
-			ps.setInt(3, offer.getTradeId());
-			
+			ps.setString(1, offer.getShop().getId().toString());
+			ps.setString(2, offer.getTradeId().toString());
+			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
+			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
+			ps.setDouble(5, offer.getPrice());
+			ps.setInt(6, offer.getAmount());
+			ps.setInt(7, offer.getStock());
+			ps.setString(8, offer.getTradeState().toString().toUpperCase());
+			ps.setInt(9, offer.getPendingPayoutCount());
+			ps.setString(10, offer.getType().toString().toUpperCase());
+			ps.setLong(11, offer.getCreationDate());
 			ps.executeUpdate();
-			
 		} catch(SQLException e){
-			logger().error("Error while marking shop trade offer as expired", e);
+			logger().error("Error while inserting shop trade offer", e);
 		}
 	}
 	
@@ -654,7 +659,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			case SIGN -> {
 				ImmutableTradeOffer first = tradeOffersForShop.getFirst();
 				AbstractSignShop signShop = AbstractShop.createSignShop(id, ownerId, creationTime, isAdmin, first.type, shopLocation, displayType);
-				signShop.setInitialTrade(first.id, first.type, first.creationDate, first.amount, first.price, first.item, first.secondaryItem);
+				signShop.setInitialTrade(first);
 				yield signShop;
 			}
 			case VILLAGER -> null;
@@ -822,24 +827,22 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * Logs a transaction to the database and records the purchase to the player profile if they are online
 	 *
-	 * @param shopId the id of the shop
-	 * @param tradeId the id of the trade doing the transaction
+	 * @param tradeId the id of the shop
 	 * @param timestamp when the transaction happened
 	 * @param purchaserId the id of the purchaser
 	 * @param gambleReward the reward given out from gambling
 	 * @param multiplier how often the transaction happened
 	 */
-	public void logTransaction(UUID shopId, int tradeId, long timestamp, UUID purchaserId, @Nullable ItemStack gambleReward, int multiplier) {
+	public void logTransaction(UUID tradeId, long timestamp, UUID purchaserId, @Nullable ItemStack gambleReward, int multiplier) {
 		scheduler.runAsync(_ -> {
 			try(var preparedStatement = getConnection().prepareStatement("""
-					INSERT INTO transactions(trade_uuid, trade_id, timestamp, purchaser_uuid,gamble_reward, transaction_count) VALUES (?,?,?,?,?,?)
+					INSERT INTO transactions(trade_uuid, timestamp, purchaser_uuid,gamble_reward, transaction_count) VALUES (?,?,?,?,?)
 					""")){//SQLITE auto increments primary keys, message here is false!
-				preparedStatement.setString(1, shopId.toString());
-				preparedStatement.setInt(2, tradeId);
-				preparedStatement.setLong(3, timestamp);
-				preparedStatement.setString(4, purchaserId.toString());
-				preparedStatement.setString(5, ItemStackJsonCodec.serialize(gambleReward, false));
-				preparedStatement.setInt(6, multiplier);
+				preparedStatement.setString(1, tradeId.toString());
+				preparedStatement.setLong(2, timestamp);
+				preparedStatement.setString(3, purchaserId.toString());
+				preparedStatement.setString(4, ItemStackJsonCodec.serialize(gambleReward, false));
+				preparedStatement.setInt(5, multiplier);
 				preparedStatement.execute();
 			} catch(SQLException e){
 				logger().error("Error while adding transaction to shop", e);
@@ -1076,7 +1079,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setLong(1, now - TimeUnit.DAYS.toMillis(1));
 				ps.setLong(2, now - TimeUnit.DAYS.toMillis(7));
 				ps.setLong(3, now - TimeUnit.DAYS.toMillis(30));
-				ps.setInt(4, shop.getTrade().getTradeId());
+				ps.setString(4, shop.getTrade().getTradeId().toString());
 				
 				try(var rs = ps.executeQuery()){
 					if(rs.next()){
