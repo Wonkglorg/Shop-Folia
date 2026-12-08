@@ -20,7 +20,7 @@ public class TradeOffer{
 	@Getter
 	private final AbstractShop parent;
 	@Getter
-	private final UUID tradeUuid;
+	private final UUID id;
 	@Getter
 	private final TradeType type;
 	@Getter
@@ -30,12 +30,14 @@ public class TradeOffer{
 	@Getter
 	private final double price;
 	@Getter
+	private int pendingPayoutCount;
+	@Getter
 	private final ItemStack item;
 	@Getter
 	private final @Nullable ItemStack secondaryItem;
 	
 	/**
-	 * Current stock amount of the shop, represents the stock since the last chest interaction this might have changed and should be updated when trying to start a {@link com.wonkglorg.minecraft.shop.shop.transaction.Transaction}
+	 * Current stock amount of the trade, represents the stock since the last interaction, this might have changed and should be updated when trying to start a {@link com.wonkglorg.minecraft.shop.shop.transaction.Transaction}
 	 */
 	@Getter
 	@Setter
@@ -48,7 +50,7 @@ public class TradeOffer{
 	private TradeState tradeState = OK;
 	
 	public TradeOffer(AbstractShop parent,
-					  UUID tradeUuid,
+					  UUID id,
 					  TradeType type,
 					  long creationDate,
 					  int amount,
@@ -56,7 +58,7 @@ public class TradeOffer{
 					  ItemStack item,
 					  @Nullable ItemStack secondaryItem) {
 		this.parent = parent;
-		this.tradeUuid = tradeUuid;
+		this.id = id;
 		this.type = type;
 		this.creationDate = creationDate;
 		this.amount = amount;

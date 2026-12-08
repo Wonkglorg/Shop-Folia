@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -22,7 +22,7 @@ import java.util.List;
 import static java.util.Objects.requireNonNull;
 
 public class ItemFrameDisplay extends AbstractDisplay{
-	protected ItemFrameDisplay(AbstractChestShop shop) {
+	protected ItemFrameDisplay(AbstractSignShop shop) {
 		super(shop, DisplayType.ITEM_FRAME);
 	}
 	

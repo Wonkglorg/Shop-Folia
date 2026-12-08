@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import com.wonkglorg.minecraft.shop.util.DisplayUtil;
 import org.bukkit.Location;
@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GlassCaseDisplay extends AbstractDisplay{
-	protected GlassCaseDisplay(AbstractChestShop shop) {
+	protected GlassCaseDisplay(AbstractSignShop shop) {
 		super(shop, DisplayType.GLASS_CASE);
 	}
 	

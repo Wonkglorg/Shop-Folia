@@ -18,7 +18,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 9));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK), 1));
 		assertFalse(inventory.contains(new ItemStack(Material.DIAMOND)));
@@ -29,7 +29,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 27));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK), 3));
 		assertFalse(inventory.contains(new ItemStack(Material.DIAMOND)));
@@ -40,7 +40,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 8));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND), 8));
 		assertFalse(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK)));
@@ -51,7 +51,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 10));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK), 1));
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND), 1));
@@ -62,7 +62,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.STONE, 64));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.STONE), 64));
 		assertFalse(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK)));
@@ -74,7 +74,7 @@ public class AbstractChestShopTest extends TestBase{
 		inventory.addItem(new ItemStack(Material.DIAMOND_BLOCK, 2));
 		inventory.addItem(new ItemStack(Material.DIAMOND, 9));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK), 3));
 		assertFalse(inventory.contains(new ItemStack(Material.DIAMOND)));
@@ -86,7 +86,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 86));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.EMERALD_BLOCK), 1));
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND), 5));
@@ -102,7 +102,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 100));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.EMERALD_BLOCK), 1));
 		assertTrue(inventory.contains(new ItemStack(Material.DIAMOND_BLOCK), 2));
@@ -119,7 +119,7 @@ public class AbstractChestShopTest extends TestBase{
 		var inventory = server.addPlayer().getInventory();
 		inventory.addItem(new ItemStack(Material.DIAMOND, 729));
 		
-		AbstractChestShop.condenseCurrency(inventory);
+		AbstractSignShop.condenseCurrency(inventory);
 		
 		assertTrue(inventory.contains(new ItemStack(Material.NETHERITE_BLOCK), 1));
 		assertFalse(inventory.contains(new ItemStack(Material.EMERALD_BLOCK)));
@@ -132,16 +132,16 @@ public class AbstractChestShopTest extends TestBase{
 	
 	@Test
 	void formatPrice() {
-		assertEquals("0", AbstractChestShop.formatPrice(0.0));
-		assertEquals("1", AbstractChestShop.formatPrice(1.0));
-		assertEquals("1.01", AbstractChestShop.formatPrice(1.01));
-		assertEquals("1.1", AbstractChestShop.formatPrice(1.10));
-		assertEquals("1.12", AbstractChestShop.formatPrice(1.123));
-		assertEquals("1.13", AbstractChestShop.formatPrice(1.126));
-		assertEquals("10.99", AbstractChestShop.formatPrice(10.99));
-		assertEquals("100", AbstractChestShop.formatPrice(100.0));
-		assertEquals("0.01", AbstractChestShop.formatPrice(0.01));
-		assertEquals("0.1", AbstractChestShop.formatPrice(0.1));
+		assertEquals("0", AbstractSignShop.formatPrice(0.0));
+		assertEquals("1", AbstractSignShop.formatPrice(1.0));
+		assertEquals("1.01", AbstractSignShop.formatPrice(1.01));
+		assertEquals("1.1", AbstractSignShop.formatPrice(1.10));
+		assertEquals("1.12", AbstractSignShop.formatPrice(1.123));
+		assertEquals("1.13", AbstractSignShop.formatPrice(1.126));
+		assertEquals("10.99", AbstractSignShop.formatPrice(10.99));
+		assertEquals("100", AbstractSignShop.formatPrice(100.0));
+		assertEquals("0.01", AbstractSignShop.formatPrice(0.01));
+		assertEquals("0.1", AbstractSignShop.formatPrice(0.1));
 	}
 	
 }

@@ -3,7 +3,7 @@ package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 import com.mojang.datafixers.util.Pair;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import lombok.Getter;
@@ -42,15 +42,15 @@ public abstract class AbstractDisplay{
 	@Getter
 	protected DisplayType type;
 	@Getter
-	protected AbstractChestShop shop;
+	protected AbstractSignShop shop;
 	
-	protected AbstractDisplay(AbstractChestShop shop, DisplayType type) {
+	protected AbstractDisplay(AbstractSignShop shop, DisplayType type) {
 		this.plugin = ShopPlugin.getPlugin();
 		this.shop = shop;
 		this.type = type;
 	}
 	
-	public static AbstractDisplay createDisplay(DisplayType type, AbstractChestShop shop) {
+	public static AbstractDisplay createDisplay(DisplayType type, AbstractSignShop shop) {
 		return switch(type) {
 			case NONE -> new NonDisplay(shop);
 			case TEXT -> new TextDisplay(shop);
@@ -210,7 +210,7 @@ public abstract class AbstractDisplay{
 		}
 		double dropX = 0.5;
 		double dropZ = 0.5;
-		if(shop.getType() == TradeType.BARTER){
+		if(shop.getTrade().getType() == TradeType.BARTER){
 			switch(shop.getFacing()) {
 				case NORTH:
 					if(isBarterItem){

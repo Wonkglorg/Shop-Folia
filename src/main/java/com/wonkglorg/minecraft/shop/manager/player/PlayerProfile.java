@@ -7,7 +7,7 @@ import static com.wonkglorg.minecraft.shop.manager.PlayerManager.loadFromFile;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.OfflinePlayer;
@@ -311,7 +311,7 @@ public abstract class PlayerProfile{
 	/**
 	 * Get all shops this player owns
 	 */
-	public static List<AbstractChestShop> getShops(UUID uuid) {
+	public static List<AbstractShop> getShops(UUID uuid) {
 		return shopManager().getShops(uuid);
 	}
 	
@@ -320,16 +320,16 @@ public abstract class PlayerProfile{
 		this.experience = experience;
 	}
 	
-	public void recordPurchase(UUID shopId, long timestamp, int multiplier) {
-		totalPurchasesPerShop.merge(shopId, multiplier, Integer::sum);
-		lastPurchaseTimePerShop.put(shopId, timestamp);
+	public void recordPurchase(UUID tradeId, long timestamp, int multiplier) {
+		totalPurchasesPerShop.merge(tradeId, multiplier, Integer::sum);
+		lastPurchaseTimePerShop.put(tradeId, timestamp);
 	}
 	
-	public int getPurchaseCount(AbstractChestShop shop) {
-		return totalPurchasesPerShop.getOrDefault(shop.getId(), 0);
+	public int getPurchaseCount(TradeOffer trade) {
+		return totalPurchasesPerShop.getOrDefault(trade.getId(), 0);
 	}
 	
-	public long getLastPurchaseTime(AbstractChestShop abstractShop) {
-		return lastPurchaseTimePerShop.getOrDefault(abstractShop.getId(), 0L);
+	public long getLastPurchaseTime(TradeOffer trade) {
+		return lastPurchaseTimePerShop.getOrDefault(trade.getId(), 0L);
 	}
 }

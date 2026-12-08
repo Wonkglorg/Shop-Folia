@@ -14,17 +14,16 @@ import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.CONDENSE_CURRENCY;
 import org.bukkit.Location;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import static java.lang.Boolean.TRUE;
 import java.util.UUID;
 
-public class BuyShop extends AbstractChestShop{
+public class BuyShop extends AbstractSignShop{
 	
-	public BuyShop(UUID shopId, Location signLoc, UUID player, Boolean admin, BlockFace facing, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, admin, facing, creationDate, type);
+	public BuyShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, creationDate, type);
 	}
 	
 	@Override

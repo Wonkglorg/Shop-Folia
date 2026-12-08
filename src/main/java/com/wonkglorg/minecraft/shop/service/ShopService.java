@@ -42,10 +42,10 @@ public interface ShopService{
 	/**
 	 * Adds a new shop and writes it to the database
 	 */
-	CompletableFuture<ShopLoadResult> addShop(SingleTradeShop shop);
+	CompletableFuture<ShopLoadResult> addShop(AbstractShop shop);
 	
 	/**
 	 * Removes a shop and marks it as delete in the database
 	 */
-	void removeShop(SingleTradeShop shop);
+	void removeShop(AbstractShop shop);
 }

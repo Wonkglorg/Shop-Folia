@@ -1,10 +1,19 @@
 package com.wonkglorg.minecraft.shop.shop;
 
+import com.wonkglorg.minecraft.shop.manager.PlayerManager;
+import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
+import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_COOLDOWN;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
 import lombok.Getter;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -18,19 +27,25 @@ public non-sealed abstract class SingleTradeShop extends AbstractShop{
 	@Getter
 	protected TradeOffer trade;
 	
-	public SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type) {
-		super(id, creationDate, owner, isAdmin, type);
+	public SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
+		super(id, creationDate, owner, isAdmin, type, location);
 	}
 	
 	/**
 	 * Sets the trade this shop offers
 	 */
 	@Internal
-	public void setInitialTrade(TradeOffer trade) {
+	public void setInitialTrade(UUID id,
+								TradeType type,
+								long creationDate,
+								int amount,
+								double price,
+								ItemStack item,
+								@Nullable ItemStack secondaryItem) {
 		if(this.trade != null){
 			throw new IllegalArgumentException("trade initialisation attempt on a single trade shop with a trade already defined %s".formatted(this));
 		}
-		this.trade = trade;
+		this.trade = new TradeOffer(this, id, type, creationDate, amount, price, item, secondaryItem);
 	}
 	
 	public double getPrice() {
@@ -42,9 +57,89 @@ public non-sealed abstract class SingleTradeShop extends AbstractShop{
 	}
 	
 	/**
+	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
+	 *
+	 * @param profile the profile of te player
+	 */
+	public TradeStateClient getClientShopState(OnlinePlayerProfile profile) {
+		if(bannedPlayers.contains(profile.getUuid()) && !profile.canBypassShopBan()){
+			return TradeStateClient.BANNED;
+		}
+		if(remainingTradesBeforeLimitReached(profile) <= 0){
+			return TradeStateClient.LIMIT_REACHED;
+		}
+		
+		if(remainingCooldownBeforeTransactionPossible(profile) > 0){
+			return TradeStateClient.ON_COOLDOWN;
+		}
+		
+		return getTrade().getTradeState().getClientState();
+	}
+	
+	protected int remainingTradesBeforeLimitReached(PlayerProfile profile) {
+		if(!PURCHASE_LIMIT.isEnabled()){
+			return 9999;
+		}
+		
+		int purchaseLimit = getSetting(PURCHASE_LIMIT);
+		if(purchaseLimit == 0){
+			return 9999;
+		}
+		return Math.max(0, purchaseLimit - profile.getPurchaseCount(this.trade));
+	}
+	
+	/**
+	 * How often the given player has used this shop
+	 */
+	public int usageTimes(PlayerProfile player) {
+		return player.getPurchaseCount(this.trade);
+	}
+	
+	/**
+	 * When the player has last used the shop, provided in millisecond timestamp
+	 */
+	public long lastUsedTime(PlayerProfile player) {
+		return player.getLastPurchaseTime(this.trade);
+	}
+	
+	protected long remainingCooldownBeforeTransactionPossible(PlayerProfile profile) {
+		if(!PURCHASE_COOLDOWN.isEnabled()){
+			return 0;
+		}
+		
+		long purchaseCooldown = getSetting(PURCHASE_COOLDOWN);
+		if(purchaseCooldown == 0){
+			return 0;
+		}
+		long purchaseTime = profile.getLastPurchaseTime(this.trade);
+		if(purchaseTime == 0){
+			return 0;
+		}
+		
+		long cooldownExpiresAt = purchaseTime + purchaseCooldown;
+		long remaining = cooldownExpiresAt - System.currentTimeMillis();
+		
+		if(remaining <= 0){
+			return 0;
+		}
+		
+		return remaining;
+	}
+	
+	/**
+	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
+	 *
+	 * @param player the player
+	 */
+	public TradeStateClient getClientShopState(Player player) {
+		return getClientShopState(PlayerManager.getOnlineProfile(player));
+	}
+	
+	/**
 	 * @return If the shop is fully initialized and has a valid item
 	 */
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
+	@Override
 	public boolean isInitialized() {
 		return (trade != null);
 	}

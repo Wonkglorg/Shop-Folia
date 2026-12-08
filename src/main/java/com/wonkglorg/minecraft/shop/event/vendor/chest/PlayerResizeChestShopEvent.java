@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event.vendor.chest;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -15,14 +15,14 @@ public class PlayerResizeChestShopEvent extends Event implements Cancellable{
 	@Getter
 	private Player player;
 	@Getter
-	private AbstractChestShop shop;
+	private AbstractSignShop shop;
 	@Getter
 	private Location location;
 	@Getter
 	private boolean isExpansion;
 	private boolean cancelled;
 	
-	public PlayerResizeChestShopEvent(Player p, AbstractChestShop s, Location location, boolean isExpansion) {
+	public PlayerResizeChestShopEvent(Player p, AbstractSignShop s, Location location, boolean isExpansion) {
 		player = p;
 		shop = s;
 		this.location = location;

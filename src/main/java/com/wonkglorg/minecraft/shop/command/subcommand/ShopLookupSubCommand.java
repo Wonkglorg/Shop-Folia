@@ -12,7 +12,7 @@ import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.util.date.DurationBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import lombok.Getter;
@@ -244,7 +244,7 @@ public class ShopLookupSubCommand{
 					request = request
 							.replace("%owner%", data.ownerName())
 							.replace("%owner-uuid%", data.ownerUuid().toString())
-							.replace("%price%", AbstractChestShop.formatPrice(data.price()))
+							.replace("%price%", TradeOffer.formatPrice(data.price()))
 							.replace("%amount%", data.amount())
 							.replace("%transaction-count%", data.transactionCount());
 				}
@@ -253,7 +253,7 @@ public class ShopLookupSubCommand{
 					request = request
 							.replace("%owner%", data.ownerName())
 							.replace("%owner-uuid%", data.ownerUuid().toString())
-							.replace("%price%", AbstractChestShop.formatPrice(data.price()))
+							.replace("%price%", TradeOffer.formatPrice(data.price()))
 							.replace("%amount%", data.amount());
 					if(data.gambleReward() != null){
 						request.replace("%reward%", ()->itemName(data.gambleReward(),FormatUse.TEXT).hoverEvent(getItemHover(data.gambleReward())));
@@ -264,7 +264,7 @@ public class ShopLookupSubCommand{
 					request = request
 							.replace("%owner%", data.ownerName())
 							.replace("%owner-uuid%", data.ownerUuid().toString())
-							.replace("%price%", AbstractChestShop.formatPrice(data.price()))
+							.replace("%price%", TradeOffer.formatPrice(data.price()))
 							.replace("%amount%", data.amount());
 				}
 			//@formatter:on

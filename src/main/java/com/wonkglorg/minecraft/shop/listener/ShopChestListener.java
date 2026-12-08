@@ -10,17 +10,14 @@ import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.chest.PlayerResizeChestShopEvent;
-import com.wonkglorg.minecraft.shop.manager.PlayerManager;
-import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
-import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
@@ -32,7 +29,6 @@ import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.Components;
-import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -59,25 +55,19 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Slf4j
+/**
+ * Listener specific for shop chest related events
+ */
 public class ShopChestListener implements Listener{
 	
 	private final ShopPlugin plugin;
@@ -237,7 +227,7 @@ public class ShopChestListener implements Listener{
 		
 		logger.debug("Current player process data: " + process);
 		
-		if(!process.getSign().getLocation().equals(event.getClickedBlock().getLocation())){
+		if(!signProcess.getSign().getLocation().equals(event.getClickedBlock().getLocation())){
 			logger.debug("Click was not on the shop creations sign");
 			logger.debug("====SHOP INITIALISATION CANCEL====");
 			return;
@@ -267,7 +257,7 @@ public class ShopChestListener implements Listener{
 	 */
 	@EventHandler
 	public void onWaterFlow(BlockFromToEvent event) {
-		AbstractChestShop shop = shopManager().getShopByContainer(event.getToBlock().getRelative(BlockFace.DOWN));
+		AbstractSignShop shop = shopManager().getShopByContainer(event.getToBlock().getRelative(BlockFace.DOWN));
 		if(shop != null){
 			event.setCancelled(true);
 		}
@@ -293,7 +283,7 @@ public class ShopChestListener implements Listener{
 	
 	@EventHandler(priority = EventPriority.HIGH)
 	public void onBlockPlace(BlockPlaceEvent event) {
-		AbstractChestShop shop = shopManager().getShopByContainer(event.getBlock().getRelative(BlockFace.DOWN));
+		AbstractSignShop shop = shopManager().getShopByContainer(event.getBlock().getRelative(BlockFace.DOWN));
 		if(shop != null && shop.getDisplay().getType() != DisplayType.NONE){
 			event.setCancelled(true);
 		}
@@ -307,7 +297,7 @@ public class ShopChestListener implements Listener{
 	public void onExplosion(EntityExplodeEvent event) {
 		//save all potential shop blocks
 		Iterator<Block> blockIterator = event.blockList().iterator();
-		AbstractChestShop shop = null;
+		AbstractSignShop shop = null;
 		while(blockIterator.hasNext()){
 			Block block = blockIterator.next();
 			if(SIGNS.contains(block.getType())){
@@ -329,7 +319,7 @@ public class ShopChestListener implements Listener{
 		
 		if(b.getType() == Material.HOPPER){
 			//if below or above is a shop cancel event if not owner.
-			AbstractChestShop shop = shopManager.getShopByContainer(b.getRelative(BlockFace.UP));
+			AbstractSignShop shop = shopManager.getShopByContainer(b.getRelative(BlockFace.UP));
 			if(shop != null){
 				if(!player.isOp() && !shop.isOwner(player.getUniqueId())){
 					event.setCancelled(true);
@@ -344,26 +334,13 @@ public class ShopChestListener implements Listener{
 		}
 	}
 	
-	@EventHandler
-	public void onLogout(PlayerQuitEvent event) {
-		Player player = event.getPlayer();
-		PlayerManager.removeProfile(player);
-		shopManager.getShopClientManager().handlePlayerQuit(player);
-		shopManager.getDatabase().setPlayerLastSeen(player.getUniqueId(), System.currentTimeMillis());
-	}
-	
-	@EventHandler
-	public void onChunkLoad(ChunkLoadEvent event) {
-		shopManager.processUnloadedShopsInChunk(event.getChunk());
-	}
-	
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
 	public void onShopDestroy(BlockBreakEvent event) {
 		Block b = event.getBlock();
 		Player player = event.getPlayer();
 		
 		if(b.getBlockData() instanceof WallSign){
-			AbstractChestShop shop = shopManager.getShopBySign(b.getLocation());
+			AbstractSignShop shop = shopManager.getShopBySign(b.getLocation());
 			if(shop == null){
 				var process = shopManager.getShopCreationProcessForSign(b.getLocation());
 				if(process == null){
@@ -392,7 +369,7 @@ public class ShopChestListener implements Listener{
 				return;
 			}
 			
-			AbstractChestShop shop = shopManager.getShopByContainer(b);
+			AbstractSignShop shop = shopManager.getShopByContainer(b);
 			if(shop == null){
 				return;
 			}
@@ -433,7 +410,7 @@ public class ShopChestListener implements Listener{
 		
 		Block otherChest = b.getRelative(otherChestDirection);
 		
-		AbstractChestShop shop = shopManager.getShopByContainer(otherChest);
+		AbstractSignShop shop = shopManager.getShopByContainer(otherChest);
 		
 		//check if a shop is there and if its the same chest type (should not be the case but just in case)
 		if(shop == null || (b.getType() != shop.getContainerLocation().getBlock().getType())){
@@ -469,13 +446,13 @@ public class ShopChestListener implements Listener{
 		Block b = event.getBlockClicked();
 		
 		if(b.getBlockData() instanceof WallSign){
-			AbstractChestShop shop = shopManager.getShopBySign(b.getLocation());
+			AbstractSignShop shop = shopManager.getShopBySign(b.getLocation());
 			if(shop != null){
 				event.setCancelled(true);
 			}
 		}
 		Block blockToFill = event.getBlockClicked().getRelative(event.getBlockFace());
-		AbstractChestShop shop = shopManager.getShopByContainer(blockToFill.getRelative(BlockFace.DOWN));
+		AbstractSignShop shop = shopManager.getShopByContainer(blockToFill.getRelative(BlockFace.DOWN));
 		if(shop != null){
 			event.setCancelled(true);
 		}
@@ -485,7 +462,7 @@ public class ShopChestListener implements Listener{
 	public void onShopInventoryClose(InventoryCloseEvent event) {
 		InventoryHolder holder = event.getInventory().getHolder();
 		if(holder instanceof Container container){
-			AbstractChestShop shop = shopManager.getShopByContainer(container.getBlock());
+			AbstractSignShop shop = shopManager.getShopByContainer(container.getBlock());
 			
 			if(shop != null){
 				shop.updateStock();
@@ -500,29 +477,13 @@ public class ShopChestListener implements Listener{
 				return;
 			}
 			Block block = leftSide.getInventory().getLocation().getBlock();
-			AbstractChestShop shop = shopManager.getShopByContainer(block);
+			AbstractSignShop shop = shopManager.getShopByContainer(block);
 			
 			if(shop != null){
 				shop.updateStock();
 			}
 		}
 		
-	}
-	
-	@EventHandler
-	public void onLogin(PlayerJoinEvent event) {
-		final Player player = event.getPlayer();
-		PlayerManager.loadProfile(player);
-		PlayerNameCache.cacheName(player.getUniqueId(), player.getName());
-		
-		shopManager.getShopClientManager().handlePlayerJoin(player);
-		if(!player.hasPlayedBefore()){
-			return;
-		}
-		
-		if(settingsConfig.isSendOfflineTransactionsOnJoin()){
-			sendOfflineTransaction(player);
-		}
 	}
 	
 	@EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
@@ -545,7 +506,7 @@ public class ShopChestListener implements Listener{
 			return;
 		}
 		
-		AbstractChestShop shop = shopManager.getShopBySign(block.getLocation());
+		AbstractSignShop shop = shopManager.getShopBySign(block.getLocation());
 		if(shop == null){
 			return;
 		}
@@ -595,7 +556,7 @@ public class ShopChestListener implements Listener{
 			return;
 		}
 		
-		AbstractChestShop shop = shopManager.getShopByContainer(block);
+		AbstractSignShop shop = shopManager.getShopByContainer(block);
 		if(shop == null){
 			return;
 		}
@@ -611,7 +572,7 @@ public class ShopChestListener implements Listener{
 		}
 	}
 	
-	private void leftClickShopContainer(PlayerInteractEvent event, AbstractChestShop shop, Player player) {
+	private void leftClickShopContainer(PlayerInteractEvent event, AbstractSignShop shop, Player player) {
 		boolean actionPerformed;
 		if(player.isSneaking()){
 			actionPerformed = shop.executeClickAction(player, ShopChestClickType.SHIFT_LEFT_CLICK_CHEST);
@@ -623,7 +584,7 @@ public class ShopChestListener implements Listener{
 		}
 	}
 	
-	private void rightClickShopContainer(PlayerInteractEvent event, AbstractChestShop shop, Player player) {
+	private void rightClickShopContainer(PlayerInteractEvent event, AbstractSignShop shop, Player player) {
 		if((!shopManager.isAllowedContainer(shop.getContainerLocation().getBlock())) ||
 		   !(shop.getSignLocation().getBlock().getBlockData() instanceof WallSign)){
 			logger.warning("Deleting Shop because chest does not exist, or sign is not exist! " + shop);
@@ -680,7 +641,7 @@ public class ShopChestListener implements Listener{
 																				   .collect(Collectors.toUnmodifiableSet());
 	
 	private static boolean isPushedBlockPartOfShop(Block block, BlockFace direction) {
-		AbstractChestShop shop = shopManager().getShopByContainer(block.getRelative(direction).getRelative(BlockFace.DOWN));
+		AbstractSignShop shop = shopManager().getShopByContainer(block.getRelative(direction).getRelative(BlockFace.DOWN));
 		if(shop != null && shop.getDisplay().getType() != DisplayType.NONE){
 			return true;  //prevent piston movement if the display is active and a piston tries to push the block above it
 		}
@@ -694,76 +655,11 @@ public class ShopChestListener implements Listener{
 		return false;
 	}
 	
-	private void sendOfflineTransaction(Player player) {
-		shopManager.getOfflineTransactions(player.getUniqueId()).thenAccept(transactions -> {
-			
-			if(transactions.isEmpty()){
-				return;
-			}
-			
-			Map<TradeState, List<AbstractChestShop>> grouped = new EnumMap<>(TradeState.class);
-			
-			long totalSpending = 0;
-			long totalEarning = 0;
-			
-			for(var entry : transactions.entrySet()){
-				UUID shopId = entry.getKey();
-				long transactionCount = entry.getValue();
-				
-				AbstractChestShop shop = shopManager.getAllShops().get(shopId);
-				
-				if(shop == null || shop.getType() == TradeType.GAMBLE){
-					continue;
-				}
-				
-				grouped.computeIfAbsent(shop.getShopState(), _ -> new ArrayList<>()).add(shop);
-				
-				long total = (long) shop.getPrice() * transactionCount;
-				
-				if(shop.getType() == TradeType.BUY){
-					totalSpending += total;
-				} else {
-					totalEarning += total;
-				}
-			}
-			
-			lang.request("transaction.offline-summary.header")
-				.replace("%total-profits%", totalEarning)
-				.replace("%total-spending%", totalSpending)
-				.sendToAudience(player);
-			
-			for(TradeState type : TradeState.values()){
-				
-				List<AbstractChestShop> group = grouped.get(type);
-				
-				if(group == null || group.isEmpty()){
-					continue;
-				}
-				
-				for(var shop : group){
-					var request = lang.request("transaction.offline-summary.entry." + shop.getType().toString().toLowerCase());
-					
-					AbstractChestShop.shopPlaceholders(request, shop, true, player);
-					request.replace("%total-transactions%", transactions.get(shop.getId())).sendToAudience(player);
-				}
-			}
-			
-			lang.request("transaction.offline-summary.footer")
-				.replace("%total-profits%", totalEarning)
-				.replace("%total-spending%", totalSpending)
-				.sendToAudience(player);
-		});
-	}
-	
 	/**
 	 * Called when a shop sign is trying to be broken
 	 */
-	private void breakShopSign(@NonNull BlockBreakEvent event, AbstractChestShop shop) {
+	private void breakShopSign(@NonNull BlockBreakEvent event, AbstractSignShop shop) {
 		Player player = event.getPlayer();
-		// Disable dropping sign if its fake
-		if(shop.isFakeSign()){
-			event.setDropItems(false);
-		}
 		if(!shop.isInitialized()){
 			event.setCancelled(true);
 			return;
@@ -771,7 +667,7 @@ public class ShopChestListener implements Listener{
 		
 		boolean isOwner = shop.isOwner(player.getUniqueId());
 		
-		if(isOwner && !isAllowedToDestroyShop(player, shop.getType())){
+		if(isOwner && !isAllowedToDestroyShop(player, shop.getTrade().getType())){
 			logger.debug("Owner %s without permission trying to break shop container".formatted(player.getName()));
 			lang.request("permission.error.destroy").replace("%shop-type%", shop.getType().toString().toLowerCase()).sendToAudience(player);
 			//send an update for the sign on cancle otherwise it reverts back to the "initial sign" without the custom sending part
@@ -845,7 +741,7 @@ public class ShopChestListener implements Listener{
 	/**
 	 * Called when a shop container is being broken
 	 */
-	private void breakShopContainer(BlockBreakEvent event, AbstractChestShop shop) {
+	private void breakShopContainer(BlockBreakEvent event, AbstractSignShop shop) {
 		Player player = event.getPlayer();
 		// since we are dealing with an existing shop, cancel the event so that
 		// we can explicitly "uncancel" it later if we want to allow the chest to be broken.
@@ -856,7 +752,7 @@ public class ShopChestListener implements Listener{
 		
 		boolean isOwner = shop.isOwner(player.getUniqueId());
 		
-		if(isOwner && !isAllowedToDestroyShop(player, shop.getType())){
+		if(isOwner && !isAllowedToDestroyShop(player, shop.getTrade().getType())){
 			logger.debug("Owner %s without permission trying to break shop container".formatted(player.getName()));
 			lang.request("permission.error.destroy").sendToAudience(player);
 			return;

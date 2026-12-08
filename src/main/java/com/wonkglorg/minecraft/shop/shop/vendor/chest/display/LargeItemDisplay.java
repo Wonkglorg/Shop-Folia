@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import com.wonkglorg.minecraft.shop.util.DisplayUtil;
@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class LargeItemDisplay extends AbstractDisplay{
-	protected LargeItemDisplay(AbstractChestShop shop) {
+	protected LargeItemDisplay(AbstractSignShop shop) {
 		super(shop, DisplayType.LARGE_ITEM);
 	}
 	
@@ -40,11 +40,11 @@ public class LargeItemDisplay extends AbstractDisplay{
 	}
 	
 	private Vector getLargeItemBarterOffset(boolean isBarterItem) {
-		AbstractChestShop shop = this.getShop();
+		AbstractSignShop shop = this.getShop();
 		
 		Vector offset = new Vector(0, 0, 0);
 		double space = 0.24;
-		if(shop.getType() == TradeType.BARTER){
+		if(shop.getTrade().getType() == TradeType.BARTER){
 			switch(shop.getFacing()) {
 				case NORTH:
 					if(isBarterItem){

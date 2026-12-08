@@ -10,7 +10,8 @@ import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
 import lombok.Getter;
 import lombok.Setter;
@@ -25,6 +26,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -117,7 +119,7 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 	 * The location of the shop
 	 */
 	@Getter
-	protected Location location;
+	protected final Location location;
 	
 	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
 		this.id = id;
@@ -130,6 +132,16 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 		}
 		this.type = type;
 		this.location = location;
+	}
+	
+	public static AbstractSignShop createSignShop(UUID id,
+												  UUID owner,
+												  long creationDate,
+												  boolean isAdmin,
+												  TradeType type,
+												  Location location,
+												  DisplayType displayType) {
+		return AbstractSignShop.create(id, location, owner, type, isAdmin, creationDate, displayType);
 	}
 	
 	/**
@@ -312,6 +324,32 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 	}
 	
 	/**
+	 * !!INTERNAL USE ONLY!! To change the list use {@link #addPlayerBan(UUID)} or {@link #removePlayerBan(UUID)}
+	 *
+	 * @param players the player bans to set for this shop (overrides the existing list)
+	 */
+	@Internal
+	public void initializePlayerBans(Collection<UUID> players) {
+		this.bannedPlayers.clear();
+		if(!players.isEmpty()){
+			this.bannedPlayers.addAll(players);
+		}
+	}
+	
+	/**
+	 * !!INTERNAL USE ONLY!! To change the list use {@link #addPlayerBan(UUID)} or {@link #removePlayerBan(UUID)}
+	 *
+	 * @param players the player bans to set for this shop (overrides the existing list)
+	 */
+	@Internal
+	public void initializePlayerTrusts(Collection<UUID> players) {
+		this.trustedPlayers.clear();
+		if(!players.isEmpty()){
+			this.trustedPlayers.addAll(players);
+		}
+	}
+	
+	/**
 	 * Sets the settings value for this shop
 	 *
 	 * @param setting the setting to set
@@ -329,6 +367,8 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 		}
 		shopDatabase().addSetting(this, setting, value);
 	}
+	
+	public abstract boolean isInitialized();
 	
 	/**
 	 * If the given player is allowed to change the shop's settings
@@ -407,7 +447,7 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 	}
 	
 	/**
-	 * FOR INTERNAL USE ONLY, to properly change a shops owner use {@link ShopManager#changeShopOwner(AbstractChestShop, UUID)}
+	 * FOR INTERNAL USE ONLY, to properly change a shops owner use {@link ShopManager#changeShopOwner(AbstractSignShop, UUID)}
 	 */
 	@Internal
 	public void setOwner(UUID owner) {
@@ -425,24 +465,10 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 	}
 	
 	/**
-	 * Deletes the shop, same as calling {@link ShopManager#unregisterShop(AbstractChestShop)}
+	 * Deletes the shop, same as calling {@link ShopManager#unregisterShop(AbstractShop)}
 	 */
 	public void delete() {
 		shopManager().unregisterShop(this);
-	}
-	
-	/**
-	 * How often the given player has used this shop
-	 */
-	public int usageTimes(PlayerProfile player) {
-		return player.getPurchaseCount(this);
-	}
-	
-	/**
-	 * When the player has last used the shop, provided in millisecond timestamp
-	 */
-	public long lastUsedTime(PlayerProfile player) {
-		return player.getLastPurchaseTime(this);
 	}
 	
 	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
@@ -474,4 +500,5 @@ public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeSho
 			   isPerformingTransaction +
 			   '}';
 	}
+	
 }

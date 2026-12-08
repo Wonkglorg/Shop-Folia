@@ -28,7 +28,7 @@ import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowe
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToChangeTrustShops;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToChangeTrustShopsOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import static io.papermc.paper.command.brigadier.Commands.argument;
@@ -133,7 +133,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop shop = getTargetingShop(player);
+		AbstractSignShop shop = getTargetingShop(player);
 		if(shop == null){
 			lang.request("command.shop.debug.refill.not-at-cursor").sendToAudience(player);
 			return -1;
@@ -174,7 +174,7 @@ public class ShopCommand extends AbstractCommand{
 			if(!(ctx.getSource().getSender() instanceof Player player)){
 				return builder.buildFuture();
 			}
-			AbstractChestShop shop = getTargetingShop(player);
+			AbstractSignShop shop = getTargetingShop(player);
 			if(shop == null){
 				return builder.buildFuture();
 			}
@@ -200,7 +200,7 @@ public class ShopCommand extends AbstractCommand{
 			if(!(ctx.getSource().getSender() instanceof Player player)){
 				return builder.buildFuture();
 			}
-			AbstractChestShop shop = getTargetingShop(player);
+			AbstractSignShop shop = getTargetingShop(player);
 			if(shop == null){
 				return builder.buildFuture();
 			}
@@ -221,7 +221,7 @@ public class ShopCommand extends AbstractCommand{
 		};
 	}
 	
-	private @Nullable AbstractChestShop getTargetingShop(Player player) {
+	private @Nullable AbstractSignShop getTargetingShop(Player player) {
 		RayTraceResult rayTraceResult = player.rayTraceBlocks(5, FluidCollisionMode.NEVER);
 		if(rayTraceResult == null){
 			return null;
@@ -240,7 +240,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.ban.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -280,7 +280,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.ban.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -325,7 +325,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.ban.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -361,7 +361,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.trust.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -406,7 +406,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.trust.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -446,7 +446,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.trust.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -487,7 +487,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop targetShop = getTargetingShop(player);
+		AbstractSignShop targetShop = getTargetingShop(player);
 		if(targetShop == null){
 			lang.request("command.shop.transactions.no-valid-shop").sendToAudience(player);
 			return -1;
@@ -502,7 +502,7 @@ public class ShopCommand extends AbstractCommand{
 			
 			LangRequest request = lang.request("command.shop.transactions.shop-entry-%s".formatted(targetShop.getType()));
 			
-			AbstractChestShop.shopPlaceholders(request, targetShop, true, player);
+			AbstractSignShop.shopPlaceholders(request, targetShop, true, player);
 			
 			//@formatter:off
 			request.replace("%sales-1d%", stats.day1())
@@ -535,7 +535,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop shop = shopManager().getAllShops().get(shopId);
+		AbstractSignShop shop = shopManager().getAllShops().get(shopId);
 		
 		if(shop == null){
 			lang.request("command.shop.debug.shop.not-found").replace("%shop-id%", shopIdString).sendToAudience(sender);
@@ -550,7 +550,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractChestShop shop = getTargetingShop(player);
+		AbstractSignShop shop = getTargetingShop(player);
 		if(shop == null){
 			lang.request("command.shop.debug.shop.not-at-cursor").sendToAudience(player);
 			return -1;
@@ -559,10 +559,10 @@ public class ShopCommand extends AbstractCommand{
 		return 0;
 	}
 	
-	private int sendShopDebug(Player player, AbstractChestShop shop) {
+	private int sendShopDebug(Player player, AbstractSignShop shop) {
 		LangRequest request = lang.request("command.shop.debug.shop.result");
 		
-		AbstractChestShop.shopPlaceholders(request, shop, true, player);
+		AbstractSignShop.shopPlaceholders(request, shop, true, player);
 		//@formatter:off
 		request
 				.replace("%shop-id%", String.valueOf(shop.getId()))
@@ -739,9 +739,9 @@ public class ShopCommand extends AbstractCommand{
 				.lazyReplace("%build-limit%",() -> String.valueOf(getShopBuildLimit(player)))
 				.sendToAudience(sender);
 			//@formatter:on
-			List<AbstractChestShop> shops = new ArrayList<>(shopManager().getShops(player.getUniqueId()));
+			List<AbstractSignShop> shops = new ArrayList<>(shopManager().getShops(player.getUniqueId()));
 			
-			shops.sort(Comparator.comparingInt(AbstractChestShop::getStock).thenComparing(AbstractChestShop::getType));
+			shops.sort(Comparator.comparingInt(AbstractSignShop::getStock).thenComparing(AbstractSignShop::getType));
 			
 			for(var shop : shops){
 				LangRequest request = switch(shop.getType()) {
@@ -753,7 +753,7 @@ public class ShopCommand extends AbstractCommand{
 				if(request == null){
 					continue;
 				}
-				AbstractChestShop.shopPlaceholders(request, shop, true, player);
+				AbstractSignShop.shopPlaceholders(request, shop, true, player);
 				request.sendToAudience(player);
 			}
 		} else {

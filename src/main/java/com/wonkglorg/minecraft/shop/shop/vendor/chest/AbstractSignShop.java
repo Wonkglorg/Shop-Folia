@@ -87,7 +87,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import static java.util.concurrent.CompletableFuture.completedFuture;
 
-public abstract class AbstractChestShop extends SingleTradeShop{
+public abstract class AbstractSignShop extends SingleTradeShop{
 	/**
 	 * Block Data used for positive interaction results
 	 */
@@ -141,21 +141,18 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 	 * @param signLoc its sign location
 	 * @param player the owner of the shop
 	 * @param admin if the shop an admin shop
-	 * @param facing the facing direction of the sign
 	 * @param creationDate when the shop was created initially
 	 * @param displayType the display type to show
 	 */
-	protected AbstractChestShop(@NotNull UUID id,
-								@NotNull Location signLoc,
-								@NotNull UUID player,
-								boolean admin,
-								@NotNull BlockFace facing,
-								long creationDate,
-								@NotNull DisplayType displayType) {
-		super(id, creationDate, player, admin, ShopType.CHEST);
+	protected AbstractSignShop(@NotNull UUID id,
+							   @NotNull Location signLoc,
+							   @NotNull UUID player,
+							   boolean admin,
+							   long creationDate,
+							   @NotNull DisplayType displayType) {
+		super(id, creationDate, player, admin, ShopType.SIGN, signLoc);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
-		this.facing = facing;
 		this.creationDate = creationDate;
 		//only for mockbukkit otherwise it fails at trying to initialise nms from the displays
 		if(displayType == null){
@@ -163,13 +160,6 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 		} else {
 			this.display = AbstractDisplay.createDisplay(displayType, this);
 		}
-		
-		//infer the container location where it should be
-		this.containerLocation = new Location(signLoc.getWorld(),
-				signLoc.getBlockX() - (double) facing.getModX(),
-				signLoc.getBlockY() - (double) facing.getModY(),
-				signLoc.getBlockZ() - (double) facing.getModZ());
-		this.containerKey = BlockKey.of(containerLocation);
 	}
 	
 	/**
@@ -178,25 +168,23 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 	 * @param signLoc its sign location
 	 * @param player the owner of the shop
 	 * @param tradeType the type of trade this shop contains
-	 * @param facing the facing direction of the sign
 	 * @param creationDate when the shop was created initially
 	 * @param displayType the display type to show
 	 * @return a new abstract shop constructed with these values
 	 */
-	public static AbstractChestShop create(@NotNull UUID id,
-										   @NotNull Location signLoc,
-										   @NotNull UUID player,
-										   TradeType tradeType,
-										   boolean admin,
-										   @NotNull BlockFace facing,
-										   long creationDate,
-										   @NotNull DisplayType displayType) {
+	public static AbstractSignShop create(@NotNull UUID id,
+										  @NotNull Location signLoc,
+										  @NotNull UUID player,
+										  TradeType tradeType,
+										  boolean admin,
+										  long creationDate,
+										  @NotNull DisplayType displayType) {
 		
 		return switch(tradeType) {
-			case SELL -> new SellShop(id, signLoc, player, admin, facing, creationDate, displayType);
-			case BUY -> new BuyShop(id, signLoc, player, admin, facing, creationDate, displayType);
-			case BARTER -> new BarterShop(id, signLoc, player, admin, facing, creationDate, displayType);
-			case GAMBLE -> new GambleShop(id, signLoc, player, facing, creationDate, displayType);
+			case SELL -> new SellShop(id, signLoc, player, admin, creationDate, displayType);
+			case BUY -> new BuyShop(id, signLoc, player, admin, creationDate, displayType);
+			case BARTER -> new BarterShop(id, signLoc, player, admin, creationDate, displayType);
+			case GAMBLE -> new GambleShop(id, signLoc, player, creationDate, displayType);
 		};
 	}
 	
@@ -444,42 +432,13 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 	 * Logs the transaction between the shop and the party
 	 */
 	protected void logTransaction(TransactionParty party, int multiplier) {
-		shopDatabase().logTransaction(getTrade().getTradeUuid(), System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
+		shopDatabase().logTransaction(getTrade().getId(), System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
 		
 		var profileIfLoaded = PlayerManager.getOnlineProfileIfCached(party.getPlayer().getUniqueId());
 		if(profileIfLoaded != null){
 			//update cached values for the online player
-			profileIfLoaded.recordPurchase(getTrade().getTradeUuid(), System.currentTimeMillis(), multiplier);
+			profileIfLoaded.recordPurchase(getTrade().getId(), System.currentTimeMillis(), multiplier);
 		}
-	}
-	
-	/**
-	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
-	 *
-	 * @param profile the profile of te player
-	 */
-	public TradeStateClient getClientShopState(OnlinePlayerProfile profile) {
-		if(bannedPlayers.contains(profile.getUuid()) && !profile.canBypassShopBan()){
-			return TradeStateClient.BANNED;
-		}
-		if(remainingTradesBeforeLimitReached(profile) <= 0){
-			return TradeStateClient.LIMIT_REACHED;
-		}
-		
-		if(remainingCooldownBeforeTransactionPossible(profile) > 0){
-			return TradeStateClient.ON_COOLDOWN;
-		}
-		
-		return getTrade().getTradeState().getClientState();
-	}
-	
-	/**
-	 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
-	 *
-	 * @param player the player
-	 */
-	public TradeStateClient getClientShopState(Player player) {
-		return getClientShopState(PlayerManager.getOnlineProfile(player));
 	}
 	
 	/**
@@ -495,32 +454,6 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 		//shop needs to be fully loaded first before sending sign updates to players this otherwise causes issues when a player logs into the server and in the processs of joining loads a shopp which gets sent to them too early
 		if(trade.getTradeState() != oldState && isLoaded){
 			updateSign();
-		}
-	}
-	
-	/**
-	 * !!INTERNAL USE ONLY!! To change the list use {@link #addPlayerBan(UUID)} or {@link #removePlayerBan(UUID)}
-	 *
-	 * @param players the player bans to set for this shop (overrides the existing list)
-	 */
-	@Internal
-	public void initializePlayerBans(Collection<UUID> players) {
-		this.bannedPlayers.clear();
-		if(!players.isEmpty()){
-			this.bannedPlayers.addAll(players);
-		}
-	}
-	
-	/**
-	 * !!INTERNAL USE ONLY!! To change the list use {@link #addPlayerBan(UUID)} or {@link #removePlayerBan(UUID)}
-	 *
-	 * @param players the player bans to set for this shop (overrides the existing list)
-	 */
-	@Internal
-	public void initializePlayerTrusts(Collection<UUID> players) {
-		this.trustedPlayers.clear();
-		if(!players.isEmpty()){
-			this.trustedPlayers.addAll(players);
 		}
 	}
 	
@@ -560,7 +493,7 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 	 * @param includeHover if items should contain hover components
 	 * @param player the player this will be sent to (used for floodgate integration)
 	 */
-	public static void shopPlaceholders(LangRequest request, AbstractChestShop shop, boolean includeHover, OfflinePlayer player) {
+	public static void shopPlaceholders(LangRequest request, AbstractSignShop shop, boolean includeHover, OfflinePlayer player) {
 		TradeOffer shopTrade = shop.getTrade();
 		ItemStack item = shopTrade.getItem();
 		
@@ -583,7 +516,7 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 		
 		if(profile != null){
 			if(PURCHASE_LIMIT.isEnabled()){
-				request.replace("%current-purchase-limit%", profile.getPurchaseCount(shop))
+				request.replace("%current-purchase-limit%", profile.getPurchaseCount(shop.trade))
 						.replace("%total-purchase-limit%",shop.getSetting(PURCHASE_LIMIT));
 			}
 		}
@@ -827,48 +760,12 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 		
 		//also recalculate the secondary locations stock as both could be affected by this transaction
 		if(secondaryContainerLocation != null){
-			AbstractChestShop shop = shopManager().getShopIfPrimaryContainer(secondaryContainerLocation);
+			AbstractSignShop shop = shopManager().getShopIfPrimaryContainer(secondaryContainerLocation);
 			if(shop != null){
 				shop.calculateStock();
 			}
 		}
 		return of(result, multiplier);
-	}
-	
-	protected int remainingTradesBeforeLimitReached(PlayerProfile profile) {
-		if(!PURCHASE_LIMIT.isEnabled()){
-			return 9999;
-		}
-		
-		int purchaseLimit = getSetting(PURCHASE_LIMIT);
-		if(purchaseLimit == 0){
-			return 9999;
-		}
-		return Math.max(0, purchaseLimit - profile.getPurchaseCount(this));
-	}
-	
-	protected long remainingCooldownBeforeTransactionPossible(PlayerProfile profile) {
-		if(!PURCHASE_COOLDOWN.isEnabled()){
-			return 0;
-		}
-		
-		long purchaseCooldown = getSetting(PURCHASE_COOLDOWN);
-		if(purchaseCooldown == 0){
-			return 0;
-		}
-		long purchaseTime = profile.getLastPurchaseTime(this);
-		if(purchaseTime == 0){
-			return 0;
-		}
-		
-		long cooldownExpiresAt = purchaseTime + purchaseCooldown;
-		long remaining = cooldownExpiresAt - System.currentTimeMillis();
-		
-		if(remaining <= 0){
-			return 0;
-		}
-		
-		return remaining;
 	}
 	
 	/**
@@ -1185,7 +1082,7 @@ public abstract class AbstractChestShop extends SingleTradeShop{
 			return false;
 		}
 		
-		if(!(obj instanceof AbstractChestShop shop)){
+		if(!(obj instanceof AbstractSignShop shop)){
 			return false;
 		}
 		

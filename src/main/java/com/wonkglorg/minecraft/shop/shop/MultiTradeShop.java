@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop.shop;
 
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import lombok.Getter;
+import org.bukkit.Location;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import java.util.Map;
@@ -19,8 +20,8 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	@Getter
 	protected final Map<UUID, TradeOffer> trades = new ConcurrentHashMap<>();
 	
-	public MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin) {
-		super(id, creationDate, owner, isAdmin);
+	public MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
+		super(id, creationDate, owner, isAdmin, shopType, location);
 	}
 	
 	/**
@@ -35,7 +36,7 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 			if(offer == null){
 				continue;
 			}
-			trades.put(offer.getTradeUuid(), offer);
+			trades.put(offer.getId(), offer);
 		}
 	}
 	
@@ -43,15 +44,16 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	 * @return If the shop is fully initialized and has a valid item
 	 */
 	@SuppressWarnings("BooleanMethodIsAlwaysInverted")
+	@Override
 	public boolean isInitialized() {
 		return (!trades.isEmpty());
 	}
 	
 	public void addTradeOffer(TradeOffer offer) {
-		if(trades.containsKey(offer.getTradeUuid())){
+		if(trades.containsKey(offer.getId())){
 			throw new IllegalArgumentException("A trade offer was assigned to a shop with an id that is already present on the shop %s".formatted(this));
 		}
-		trades.put(offer.getTradeUuid(), offer);
+		trades.put(offer.getId(), offer);
 	}
 	
 	public void remove(UUID tradeId) {

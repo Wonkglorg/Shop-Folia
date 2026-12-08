@@ -101,7 +101,7 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		assertTrue(transaction.isSellerIsAdminShop());
 	}
 	
-	protected AbstractChestShop createGambleShop(double price, int amount) {
+	protected AbstractSignShop createGambleShop(double price, int amount) {
 		PlayerMock playerMock = server.addPlayer();
 		return new GambleShopMock(playerMock.getUniqueId(), shopSignLocation, price, amount, playerMock.getInventory());
 	}

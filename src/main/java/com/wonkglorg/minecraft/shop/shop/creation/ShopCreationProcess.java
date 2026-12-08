@@ -17,7 +17,7 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SHOP_LIMIT_REACHED;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -130,7 +130,7 @@ public abstract class ShopCreationProcess{
 	}
 	
 	/**
-	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractChestShop)} to register and save the shop into the database
+	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractSignShop)} to register and save the shop into the database
 	 */
 	public abstract SingleTradeShop createShop();
 	

@@ -6,6 +6,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
@@ -17,7 +18,6 @@ import static com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionPar
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import it.unimi.dsi.fastutil.Pair;
 import org.bukkit.Location;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class GambleShop extends AbstractChestShop{
+public class GambleShop extends AbstractSignShop{
 	
 	private static final ThreadLocalRandom RANDOM = ThreadLocalRandom.current();
 	/**
@@ -37,12 +37,17 @@ public class GambleShop extends AbstractChestShop{
 	 */
 	private final List<ItemStack> gambleItems = new ArrayList<>();
 	/**
+	 * Last rolled item
+	 */
+	private ItemStack lastRolledItem = null;
+	/**
 	 * Index of the next item to give out when a player successfully completes a transaction with this shop
 	 */
 	private int index = 0;
+	public int amount = 0;
 	
-	public GambleShop(UUID shopId, Location signLoc, UUID player, BlockFace facing, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, true, facing, creationDate, type);
+	public GambleShop(UUID shopId, Location signLoc, UUID player, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, true, creationDate, type);
 		trade.setStock(Integer.MAX_VALUE);
 	}
 	
@@ -58,8 +63,8 @@ public class GambleShop extends AbstractChestShop{
 			case OK -> {
 				LangRequest userRequest = lang.request("transaction.success.gamble.user");
 				shopPlaceholders(userRequest, this, false, player);
-				userRequest.replace("%price%", formatPrice(price * multiplier));
-				userRequest.replace("%item-amount%", amount * multiplier);
+				userRequest.replace("%price%", formatPrice(getPrice() * multiplier));
+				userRequest.replace("%item-amount%", getAmount() * multiplier);
 				userRequest.sendToAudience(player);
 			}
 			case SHOP_IS_PERFORMING_TRANSACTION -> lang.request("transaction.issue.gamble.shop-performing-transaction").sendToAudience(player);
@@ -84,11 +89,11 @@ public class GambleShop extends AbstractChestShop{
 	public @Nullable ItemStack rollNextItem() {
 		index = randomIndex();
 		if(gambleItems.isEmpty()){
-			item = null;
+			lastRolledItem = null;
 			return null;
 		}
 		ItemStack stack = gambleItems.get(index);
-		item = stack.clone();
+		lastRolledItem = stack.clone();
 		return stack;
 	}
 	
@@ -98,11 +103,11 @@ public class GambleShop extends AbstractChestShop{
 	@Override
 	public ItemStack getItemStack() {
 		//if no item has been rolled yet roll a random one so a proper value can be returned
-		if(item == null && !gambleItems.isEmpty()){
-			item = rollNextItem();
+		if(lastRolledItem == null && !gambleItems.isEmpty()){
+			lastRolledItem = rollNextItem();
 		}
-		if(item != null){
-			return item.clone();
+		if(lastRolledItem != null){
+			return lastRolledItem.clone();
 		}
 		return null;
 	}
@@ -170,9 +175,9 @@ public class GambleShop extends AbstractChestShop{
 		assert itemStack != null;
 		amount = itemStack.getAmount();
 		return switch(ShopPlugin.getPlugin().getSettingsConfig().getCurrencyType()) {
-			case VAULT -> new VaultTransaction(party, cachedParty, amount, price, itemStack);
-			case ITEM -> new ItemCurrencyTransaction(party, cachedParty, amount, price, itemStack, getCurrencyItem(), getCondensedCurrencies());
-			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, amount, price, itemStack);
+			case VAULT -> new VaultTransaction(party, cachedParty, amount, getPrice(), itemStack);
+			case ITEM -> new ItemCurrencyTransaction(party, cachedParty, amount, getPrice(), itemStack, getCurrencyItem(), getCondensedCurrencies());
+			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, amount, getPrice(), itemStack);
 		};
 	}
 }

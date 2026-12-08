@@ -4,7 +4,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.EMPTY;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OVERFILLED;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
@@ -12,16 +11,15 @@ import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import org.bukkit.Location;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
-public class BarterShop extends AbstractChestShop{
+public class BarterShop extends AbstractSignShop{
 	
-	public BarterShop(UUID shopId, Location signLoc, UUID player, Boolean admin, BlockFace facing, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, admin, facing, creationDate, type);
+	public BarterShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type) {
+		super(shopId, signLoc, player, admin, creationDate, type);
 	}
 	
 	@Override
@@ -33,7 +31,7 @@ public class BarterShop extends AbstractChestShop{
 	
 	@Override
 	protected void calculateStock() {
-		TradeOffer tradeOffer = getTrade();
+		var tradeOffer = getTrade();
 		if(this.isAdmin){
 			// There is always stock in the admin shop!
 			tradeOffer.setStock(Integer.MAX_VALUE);

@@ -2,13 +2,13 @@ package com.wonkglorg.minecraft.shop.shop.vendor.chest.settings;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Settings each {@link AbstractChestShop} can define
+ * Settings each {@link AbstractSignShop} can define
  */
 public final class Settings{
 	public static final Map<String, Setting<?>> ALL_SETTINGS = new ConcurrentHashMap<>();

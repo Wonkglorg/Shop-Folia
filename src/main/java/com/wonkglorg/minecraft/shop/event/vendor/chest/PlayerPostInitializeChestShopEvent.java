@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.event.vendor.chest;
 
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -21,9 +21,9 @@ public class PlayerPostInitializeChestShopEvent extends Event{
 	@Getter
 	private Player player;
 	@Getter
-	private AbstractChestShop shop;
+	private AbstractSignShop shop;
 	
-	public PlayerPostInitializeChestShopEvent(Player p, AbstractChestShop s) {
+	public PlayerPostInitializeChestShopEvent(Player p, AbstractSignShop s) {
 		player = p;
 		shop = s;
 	}

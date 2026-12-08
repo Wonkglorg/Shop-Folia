@@ -17,7 +17,7 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser.CreationMatch;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.util.Components;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -247,7 +247,7 @@ public class SignCreationProcess extends ShopCreationProcess{
 	
 	@Override
 	public SingleTradeShop createShop() {
-		final AbstractChestShop shop = AbstractChestShop.create(shopId,
+		final AbstractSignShop shop = AbstractSignShop.create(shopId,
 				sign.getLocation(),
 				player.getUniqueId(),
 				price,
@@ -257,7 +257,6 @@ public class SignCreationProcess extends ShopCreationProcess{
 				signDirection,
 				System.currentTimeMillis(),
 				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
-		shop.setFakeSign(isFakeSign);
 		
 		if(type != TradeType.GAMBLE){
 			shop.setItemStack(itemStack);

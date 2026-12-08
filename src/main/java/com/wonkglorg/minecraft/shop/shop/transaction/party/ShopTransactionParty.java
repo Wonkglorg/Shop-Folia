@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -14,9 +14,9 @@ import java.util.function.BiPredicate;
  */
 public class ShopTransactionParty extends TransactionParty{
 	@Getter
-	private final AbstractChestShop shop;
+	private final AbstractSignShop shop;
 	
-	public ShopTransactionParty(AbstractChestShop shop) {
+	public ShopTransactionParty(AbstractSignShop shop) {
 		super(shop.getOwner(), shop.getInventory());
 		this.shop = shop;
 	}
@@ -27,7 +27,7 @@ public class ShopTransactionParty extends TransactionParty{
 	 * @param shop the shop representing this party
 	 * @param inventory the inventory this party has access to
 	 */
-	public ShopTransactionParty(AbstractChestShop shop, Inventory inventory) {
+	public ShopTransactionParty(AbstractSignShop shop, Inventory inventory) {
 		super(shop.getOwner(), inventory);
 		this.shop = shop;
 	}

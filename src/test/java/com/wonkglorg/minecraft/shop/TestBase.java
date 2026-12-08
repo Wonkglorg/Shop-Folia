@@ -12,7 +12,7 @@ import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import net.milkbowl.vault.economy.Economy;
@@ -153,11 +153,11 @@ public class TestBase{
 		return new ShopTransactionParty(createShop(TradeType.SELL, 1.0, 1, isAdmin, createCurrencyStack(1), null));
 	}
 	
-	protected AbstractChestShop createShop(TradeType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
+	protected AbstractSignShop createShop(TradeType type, double price, int amount, boolean admin, ItemStack mainStack, ItemStack barterStack) {
 		
 		var player = server.addPlayer();
 		
-		AbstractChestShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory());
+		AbstractSignShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory());
 		shop.setInitialTrade(new TradeOffer(shop, UUID.randomUUID(), type, System.currentTimeMillis(), amount, price, mainStack, barterStack));
 		
 		if(type == TradeType.GAMBLE){

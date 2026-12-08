@@ -8,13 +8,14 @@ import com.wonkglorg.minecraft.command.paged.PageResult;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.command.subcommand.ShopLookupSubCommand.ShopHistoryAction;
-import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.toPlainTextMaterial;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.MultiTradeShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
-import com.wonkglorg.minecraft.shop.shop.TradeState;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.ALL_SETTINGS;
@@ -51,22 +52,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 public class ShopDatabase extends SqliteDatabase<FileDataSource>{
-	private static final String SHOP_INSERT_SQL = """
-			INSERT INTO shops
-			(shop_uuid, owner_uuid, item, price, amount,last_known_stock_count, last_known_stock_status, shop_type,sign_facing, display_type,fake_sign, secondary_item, creation_time, item_type, secondary_item_type, shop_world, shop_x, shop_y, shop_z)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-			ON CONFLICT(shop_uuid) DO NOTHING;
-			""";
-	
-	private static final String SHOP_SELECT_SQL = """
-			SELECT shop_uuid, owner_uuid, item, price, amount, last_known_stock_count,last_known_stock_status, destroy_time, shop_type,sign_facing, display_type, fake_sign, secondary_item, creation_time, item_type, secondary_item_type, shop_world, shop_x, shop_y, shop_z
-			  FROM shops
-			 WHERE destroy_time = 0 OR 1 = ?
-			 ORDER BY creation_time DESC
-			""";
 	
 	private static final String SHOP_CACHE_STOCK_SQL = """
-			UPDATE shops SET last_known_stock_count = ?, last_known_stock_status = ? WHERE shop_uuid = ?
+			
 			""";
 	
 	private static final String SHOP_UPDATE_SQL = """
@@ -92,11 +80,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	
 	private static final String INSERT_SHOP_SETTING_SQL = """
 			INSERT INTO shop_settings(shop_uuid,setting_key,value) VALUES(?,?,?) ON CONFLICT DO UPDATE SET value = EXCLUDED.value
-			""";
-	
-	private static final String SELECT_SHOP_SETTING_SQL = """
-			SELECT shop_uuid, setting_key, value FROm shop_settings
-			WHERE shop_uuid = ?
 			""";
 	
 	public static final String TRANSACTION_STATS_SQL = """
@@ -142,17 +125,64 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	/**
-	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing
+	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing, this does NOT insert the trade offers ascociated with the shop these need to be added using {@link #registerShopTrade}
 	 *
 	 * @param shop the shop to insert
 	 */
-	public void addShop(AbstractShop shop) {
+	public void registerShop(AbstractShop shop) {
 		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement(SHOP_INSERT_SQL)){
-				insertShopValues(shop, ps);
+			try(var ps = getConnection().prepareStatement("""
+					INSERT INTO shop_metas
+					(shop_uuid, owner_uuid,  shop_type, creation_time, display_type, shop_world, shop_x, shop_y, shop_z)
+					VALUES (?,?,?,?,?,?,?,?,?)
+					ON CONFLICT(shop_uuid) DO NOTHING;
+					""")){
+				ps.setString(1, shop.getId().toString());
+				ps.setString(2, shop.getOwnerUUID().toString());
+				ps.setString(3, shop.getType().toString().toUpperCase());
+				ps.setLong(4, shop.getCreationDate());
+				if(shop instanceof AbstractSignShop chestShop){
+					ps.setString(5, chestShop.getDisplay().getType().toString().toUpperCase());
+				} else {
+					ps.setString(5, null);
+				}
+				Location location = shop.getLocation();
+				ps.setString(6, location.getWorld().getName());
+				ps.setDouble(7, location.getX());
+				ps.setDouble(8, location.getY());
+				ps.setDouble(9, location.getZ());
 				ps.executeUpdate();
 			} catch(SQLException e){
-				logger().error("Error while creating shop chest", e);
+				logger().error("Error while inserting shop meta", e);
+			}
+		});
+	}
+	
+	/**
+	 * Registers is a shop trade offer
+	 */
+	public void registerShopTrade(TradeOffer offer) {
+		scheduler.runAsync(_ -> {
+			try(var ps = getConnection().prepareStatement("""
+					INSERT INTO shop_trade_offers
+					(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
+					VALUES (?,?,?,?,?,?,?,?,?,?,?)
+					ON CONFLICT(trade_uuid) DO NOTHING;
+					""")){
+				ps.setString(1, offer.getParent().getId().toString());
+				ps.setString(2, offer.getId().toString());
+				ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
+				ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
+				ps.setDouble(5, offer.getPrice());
+				ps.setInt(6, offer.getAmount());
+				ps.setInt(7, offer.getStock());
+				ps.setString(8, offer.getTradeState().toString().toUpperCase());
+				ps.setInt(9, offer.getPendingPayoutCount());
+				ps.setString(10, offer.getType().toString().toUpperCase());
+				ps.setLong(11, offer.getCreationDate());
+				ps.executeUpdate();
+			} catch(SQLException e){
+				logger().error("Error while inserting shop trade offer", e);
 			}
 		});
 	}
@@ -164,7 +194,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * @param deletionTimes shops and their deletion time
 	 */
 	@Internal
-	public void addLegacyShops(Map<UUID, AbstractChestShop> shops, Map<UUID, Long> deletionTimes) {
+	public void addLegacyShops(Map<UUID, AbstractSignShop> shops, Map<UUID, Long> deletionTimes) {
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
@@ -172,7 +202,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			connection.setAutoCommit(false);
 			
 			try{
-				for(AbstractChestShop shop : shops.values()){
+				for(AbstractSignShop shop : shops.values()){
 					TradeOffer trade = shop.getTrade();
 					if(trade == null){
 						logger().error("Unable to load legacy shop " + shop + " no item trade available.");
@@ -232,7 +262,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	private void dropColumnIfExists(Connection connection, String table, String column) throws SQLException {
-		
 		boolean exists = false;
 		
 		try(var statement = connection.createStatement(); var result = statement.executeQuery("PRAGMA table_info(" + table + ")")){
@@ -278,15 +307,20 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 *
 	 * @param includeDeleted if already deleted shops should be included
 	 */
-	public CompletableFuture<List<AbstractChestShop>> getShops(boolean includeDeleted) {
-		CompletableFuture<List<AbstractChestShop>> future = new CompletableFuture<>();
+	public CompletableFuture<List<AbstractShop>> getShops(boolean includeDeleted) {
+		CompletableFuture<List<AbstractShop>> future = new CompletableFuture<>();
 		scheduler.runAsync(t -> {
-			List<AbstractChestShop> shops = new ArrayList<>();
-			try(var ps = getConnection().prepareStatement(SHOP_SELECT_SQL)){
+			List<AbstractShop> shops = new ArrayList<>();
+			try(var ps = getConnection().prepareStatement("""
+					SELECT shop_uuid, owner_uuid, shop_type, creation_time, destroy_time, display_type, shop_world, shop_x, shop_y, shop_z
+					  FROM shop_metas
+					 WHERE destroy_time = 0 OR 1 = ?
+					 ORDER BY creation_time DESC
+					""")){
 				ps.setInt(1, includeDeleted ? 1 : 0);
 				var resultSet = ps.executeQuery();
 				while(resultSet.next()){
-					shops.add(buildShop(resultSet));
+					shops.add(buildShop(resultSet, includeDeleted));
 				}
 			} catch(SQLException e){
 				logger().error("Error while creating shop chest", e);
@@ -300,21 +334,39 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * Caches the shops current stock state and stock amount, used when shutting down the plugin to have a somwhat up to date initial value for shop stock before the chunk is loaded
 	 */
-	public void cacheStockValues(Collection<AbstractChestShop> shops) {
+	public void cacheStockValues(Collection<AbstractShop> shops) {
 		if(shops == null || shops.isEmpty()){
 			return;
 		}
-		try(Connection connection = getConnection(); PreparedStatement ps = connection.prepareStatement(SHOP_CACHE_STOCK_SQL)){
+		try(Connection connection = getConnection(); PreparedStatement ps = connection.prepareStatement("""
+				UPDATE shop_trade_offers
+				   SET  stock= ?, last_known_stock_status = ?, pending_payout_count = ?
+				 WHERE trade_uuid = ?
+				""")){
 			connection.setAutoCommit(false);
 			try{
-				for(AbstractChestShop shop : shops){
+				for(AbstractShop shop : shops){
 					if(shop == null || !shop.isInitialized()){
 						continue;
 					}
-					ps.setInt(1, shop.getTrade().getStock());
-					ps.setString(2, shop.getTrade().getTradeState().toString());
-					ps.setString(3, shop.getId().toString());
-					ps.addBatch();
+					
+					if(shop instanceof SingleTradeShop singleTradeShop){
+						TradeOffer trade = singleTradeShop.getTrade();
+						ps.setInt(1, trade.getStock());
+						ps.setString(2, trade.getTradeState().toString());
+						ps.setString(3, trade.getId().toString());
+						ps.addBatch();
+						continue;
+					}
+					
+					if(shop instanceof MultiTradeShop multiTradeShop){
+						for(var trade : multiTradeShop.getTrades().values()){
+							ps.setInt(1, trade.getStock());
+							ps.setString(2, trade.getTradeState().toString());
+							ps.setString(3, trade.getId().toString());
+							ps.addBatch();
+						}
+					}
 				}
 				ps.executeBatch();
 				connection.commit();
@@ -359,52 +411,78 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 	}
 	
-	private AbstractChestShop buildShop(ResultSet set) throws SQLException {
+	private List<TradeData> getTradeOffersForShop(UUID shopId, boolean includeDeleted) {
+		try(var statement = getConnection().prepareStatement("""
+				SELECT trade_uuid, item, price, amount, stock, last_known_stock_status, pending_payout_count, trade_type, secondary_item, creation_time, destroy_time
+				  FROM shop_trade_offers
+				 WHERE shop_uuid = ?
+				   AND destroy_time = 0 OR 1 = ?
+				""")){
+			List<TradeData> tradeOffers = new ArrayList<>();
+			statement.setString(1, String.valueOf(shopId));
+			statement.setInt(2, includeDeleted ? 1 : 0);
+			ResultSet rs = statement.executeQuery();
+			while(rs.next()){
+				var uuid = UUID.fromString(rs.getString("trade_uuid"));
+				var item = ItemStackJsonCodec.deserialize(rs.getString("item"));
+				var itemSecondary = ItemStackJsonCodec.deserialize(rs.getString("secondary_item"));
+				var price = rs.getDouble("price");
+				var amount = rs.getInt("amount");
+				var stock = rs.getInt("stock");
+				var last_known_stock_status = rs.getInt("last_known_stock_status");
+				var pendingPayoutCount = rs.getInt("pending_payout_count");
+				var tradeType = TradeType.from(rs.getString("trade_type"));
+				var creationTime = rs.getLong("creation_time");
+				tradeOffers.add(new TradeData(uuid,
+						tradeType,
+						creationTime,
+						amount,
+						stock,
+						price,
+						pendingPayoutCount,
+						last_known_stock_status,
+						item,
+						itemSecondary));
+			}
+			return tradeOffers;
+		} catch(Exception e){
+			logger.severe("Unable to load player shop bans " + e.getMessage());
+			return new ArrayList<>();
+		}
+	}
+	
+	private AbstractShop buildShop(ResultSet set, boolean includeDeleted) throws SQLException {
 		UUID id = UUID.fromString(set.getString("shop_uuid"));
 		UUID ownerId = UUID.fromString(set.getString("owner_uuid"));
-		Location signLocation = new Location(Bukkit.getWorld(set.getString("shop_world")),
+		ShopType shopType = ShopType.from(set.getString("shop_type"));
+		if(shopType == null){
+			throw new IllegalArgumentException("Shop Type is invalid provided: " + set.getString("shop_type"));
+		}
+		
+		List<TradeData> tradeOffersForShop = getTradeOffersForShop(id, includeDeleted);
+		
+		Location shopLocation = new Location(Bukkit.getWorld(set.getString("shop_world")),
 				set.getDouble("shop_x"),
 				set.getDouble("shop_y"),
 				set.getDouble("shop_z"));
-		double price = set.getDouble("price");
-		int amount = set.getInt("amount");
 		long creationTime = set.getLong("creation_time");
 		boolean isAdmin = AdminOfflinePlayer.adminUUID.equals(ownerId);
-		TradeType shopType = TradeType.from(set.getString("shop_type"));
-		if(shopType == null){
-			throw new IllegalArgumentException("Shoptype is invalid provided: " + set.getString("shop_type"));
-		}
-		BlockFace facing = BlockFace.valueOf(set.getString("sign_facing"));
-		DisplayType displayType = DisplayType.valueOf(set.getString("display_type"));
+		var displayType = DisplayType.fromValue(set.getString("display_type"));
 		// This inits a new shop but won't have a chestLocation until load().
-		AbstractChestShop shop = AbstractChestShop.create(id,
-				signLocation,
-				ownerId,
-				price,
-				amount,
-				isAdmin,
-				shopType,
-				facing,
-				creationTime,
-				displayType);
-		ItemStack stack = ItemStackJsonCodec.deserialize(set.getString("item"));
+		AbstractShop shop = switch(shopType) {
+			case SIGN -> {
+				TradeData first = tradeOffersForShop.getFirst();
+				AbstractSignShop signShop = AbstractShop.createSignShop(id, ownerId, creationTime, isAdmin, first.type, shopLocation, displayType);
+				signShop.setInitialTrade(first.id, first.type, first.creationDate, first.amount, first.price, first.item, first.secondaryItem);
+				yield signShop;
+			}
+			case VILLAGER -> null;
+		};
 		
-		int stock = set.getInt("last_known_stock_count");
-		shop.setStockOnLoad(stock);
-		TradeState state = TradeState.from(set.getString("last_known_stock_status"));
-		shop.setShopState(state, false);
-		shop.setItemStack(stack);
-		if(shop.getType() == TradeType.BARTER){
-			ItemStack barterItem = ItemStackJsonCodec.deserialize(set.getString("secondary_item"));
-			shop.setSecondaryItemStack(barterItem);
-		}
-		
-		boolean isFakeSign = set.getBoolean("fake_sign");
-		if(isFakeSign){
-			shop.setFakeSign(true);
-		}
-		
-		try(var ps = getConnection().prepareStatement(SELECT_SHOP_SETTING_SQL)){
+		try(var ps = getConnection().prepareStatement("""
+				SELECT shop_uuid, setting_key, value FROm shop_settings
+				WHERE shop_uuid = ?
+				""")){
 			ps.setString(1, id.toString());
 			ResultSet resultSet = ps.executeQuery();
 			while(resultSet.next()){
@@ -420,43 +498,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		shop.initializePlayerBans(getBannedPlayersForShop(id));
 		shop.initializePlayerTrusts(getTrustedPlayersForShop(id));
 		return shop;
-	}
-	
-	private void insertShopValues(AbstractChestShop shop, PreparedStatement ps) throws SQLException {
-		ItemStack mainStack = shop.getItemStack();
-		if(mainStack != null){
-			mainStack.setAmount(1);
-		}
-		
-		ItemStack barterStack = shop.getSecondaryItemStack();
-		if(barterStack != null){
-			barterStack = barterStack.clone();
-			barterStack.setAmount(1);
-		}
-		Location signLocation = shop.getSignLocation();
-		ps.setString(1, shop.getId().toString());
-		ps.setString(2, shop.getOwnerUUID().toString());
-		ps.setString(3, ItemStackJsonCodec.serialize(mainStack, true));
-		ps.setDouble(4, shop.getPrice());
-		ps.setInt(5, shop.getAmount());
-		ps.setInt(6, shop.getStock());
-		ps.setString(7, shop.getShopState().toString().toUpperCase());
-		ps.setString(8, shop.getType().toString().toUpperCase());
-		BlockFace facing = shop.getFacing();
-		if(facing == null){
-			facing = BlockFace.EAST;
-		}
-		ps.setString(9, facing.toString().toUpperCase());
-		ps.setString(10, shop.getDisplay().getType() != null ? shop.getDisplay().getType().toString().toUpperCase() : DisplayType.NONE.toString());
-		ps.setInt(11, shop.isFakeSign() ? 1 : 0);
-		ps.setString(12, barterStack != null ? ItemStackJsonCodec.serialize(barterStack, true) : null);
-		ps.setLong(13, shop.getCreationDate());
-		ps.setString(14, mainStack != null ? mainStack.getType().toString().toUpperCase() : null);
-		ps.setString(15, barterStack != null ? barterStack.getType().toString().toUpperCase() : null);
-		ps.setString(16, signLocation.getWorld().getName());
-		ps.setInt(17, signLocation.getBlockX());
-		ps.setInt(18, signLocation.getBlockY());
-		ps.setInt(19, signLocation.getBlockZ());
 	}
 	
 	/**
@@ -567,10 +608,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * Marks a shop as being destroyed in the database
 	 */
-	public void removeShop(AbstractChestShop shop) {
+	public void removeShop(AbstractShop shop) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement("""
-					UPDATE shops
+					UPDATE shop_metas
 					SET destroy_time = ?
 					WHERE shop_uuid = ?
 					""")){
@@ -582,34 +623,45 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			} catch(SQLException e){
 				logger().error("Error while deactivating shop", e);
 			}
+			
+			try(var ps = getConnection().prepareStatement("""
+					 UPDATE shop_trade_offers
+					    SET destroy_time = ?
+					  WHERE shop_uuid = ?
+					""")){
+				ps.setLong(1, System.currentTimeMillis());
+				ps.setString(2, shop.getId().toString());
+				ps.execute();
+			} catch(SQLException e){
+				logger().error("Error while deactivating shop", e);
+			}
 		});
 	}
 	
 	/**
 	 * Logs a transaction to the database and records the purchase to the player profile if they are online
 	 *
-	 * @param shopId the id of the shop
+	 * @param tradeId the id of the shop
 	 * @param timestamp when the transaction happened
 	 * @param purchaserId the id of the purchaser
 	 * @param gambleReward the reward given out from gambling
 	 * @param multiplier how often the transaction happened
 	 */
-	public void logTransaction(UUID shopId, long timestamp, UUID purchaserId, @Nullable ItemStack gambleReward, int multiplier) {
+	public void logTransaction(UUID tradeId, long timestamp, UUID purchaserId, @Nullable ItemStack gambleReward, int multiplier) {
 		scheduler.runAsync(_ -> {
 			try(var preparedStatement = getConnection().prepareStatement("""
-					INSERT INTO transactions(shop_uuid, timestamp, purchaser_uuid,gamble_reward, transaction_count) VALUES (?,?,?,?,?)
+					INSERT INTO transactions(trade_uuid, timestamp, purchaser_uuid,gamble_reward, transaction_count) VALUES (?,?,?,?,?)
 					""")){//SQLITE auto increments primary keys, message here is false!
-				preparedStatement.setString(1, shopId.toString());
+				preparedStatement.setString(1, tradeId.toString());
 				preparedStatement.setLong(2, timestamp);
 				preparedStatement.setString(3, purchaserId.toString());
-				preparedStatement.setString(4, gambleReward != null ? ItemStackJsonCodec.serialize(gambleReward, false) : null);
+				preparedStatement.setString(4, ItemStackJsonCodec.serialize(gambleReward, false));
 				preparedStatement.setInt(5, multiplier);
 				preparedStatement.execute();
 			} catch(SQLException e){
 				logger().error("Error while adding transaction to shop", e);
 			}
 		});
-		
 	}
 	
 	/**
@@ -702,21 +754,19 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		});
 	}
 	
-	public void logAction(OfflinePlayer player, AbstractChestShop shop, ShopActionType actionType) {
+	public void logAction(OfflinePlayer player, AbstractShop shop, ShopActionType actionType) {
 		if(actionType == ShopActionType.INIT){
 			logger().debug(player.getName() +
 						   " created a " +
 						   shop.getType().name().toUpperCase() +
 						   " shop at (" +
 						   "x: " +
-						   shop.getContainerLocation().getBlockX() +
+						   shop.getLocation().getBlockX() +
 						   " y: " +
-						   shop.getContainerLocation().getBlockY() +
+						   shop.getLocation().getBlockY() +
 						   " z: " +
-						   shop.getContainerLocation().getBlockZ() +
-						   ") item: " +
-						   toPlainTextMaterial(shop.getItemStack()) +
-						   (shop.getSecondaryItemStack() != null ? " barterItem: " + toPlainTextMaterial(shop.getSecondaryItemStack()) : ""));
+						   shop.getLocation().getBlockZ() +
+						   ")");
 		}
 		if(actionType == ShopActionType.DESTROY){
 			logger().debug(player.getName() +
@@ -724,14 +774,12 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 						   shop.getType().name().toUpperCase() +
 						   " shop at (" +
 						   "x: " +
-						   shop.getContainerLocation().getBlockX() +
+						   shop.getLocation().getBlockX() +
 						   " y: " +
-						   shop.getContainerLocation().getBlockY() +
+						   shop.getLocation().getBlockY() +
 						   " z: " +
-						   shop.getContainerLocation().getBlockZ() +
-						   ") item: " +
-						   toPlainTextMaterial(shop.getItemStack()) +
-						   (shop.getSecondaryItemStack() != null ? " barterItem: " + toPlainTextMaterial(shop.getSecondaryItemStack()) : ""));
+						   shop.getLocation().getBlockZ() +
+						   ")");
 		}
 		logAction(player, shop.getId(), actionType);
 	}
@@ -742,7 +790,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			try(var connection = getConnection()){
 				connection.setAutoCommit(false);
 				if(behaviour == TransferBehaviour.REPLACE){
-					try(var statement = connection.prepareStatement("UPDATE shops SET destroy_time = ? WHERE owner_uuid = ?")){
+					try(var statement = connection.prepareStatement("UPDATE shop_metas SET destroy_time = ? WHERE owner_uuid = ?")){
 						statement.setLong(1, System.currentTimeMillis());
 						statement.setString(2, toPlayer.toString());
 						statement.executeUpdate();
@@ -750,7 +798,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				}
 				
 				int transferred;
-				try(var statement = connection.prepareStatement("UPDATE shops SET owner_uuid = ? WHERE owner_uuid = ?")){
+				try(var statement = connection.prepareStatement("UPDATE shop_metas SET owner_uuid = ? WHERE owner_uuid = ?")){
 					statement.setString(1, toPlayer.toString());
 					statement.setString(2, fromPlayer.toString());
 					transferred = statement.executeUpdate();
@@ -769,7 +817,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	public CompletableFuture<Integer> deleteAllShopsForOwner(UUID ownerUuid) {
 		CompletableFuture<Integer> future = new CompletableFuture<>();
 		scheduler.runAsync(_ -> {
-			try(var statement = getConnection().prepareStatement("UPDATE shops SET shops.destroy_time = ? WHERE owner_uuid = ?")){
+			try(var statement = getConnection().prepareStatement("UPDATE shop_metas SET shop_metas.destroy_time = ? WHERE owner_uuid = ?")){
 				statement.setLong(1, System.currentTimeMillis());
 				statement.setString(2, ownerUuid.toString());
 				future.complete(statement.executeUpdate());
@@ -783,7 +831,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	public void changeShopOwner(UUID shopUuid, UUID playerUuid) {
-		try(var statement = getConnection().prepareStatement("UPDATE shops SET owner_uuid = ? WHERE shop_uuid = ?")){
+		try(var statement = getConnection().prepareStatement("UPDATE shop_metas SET owner_uuid = ? WHERE shop_uuid = ?")){
 			statement.setString(1, playerUuid.toString());
 			statement.setString(2, shopUuid.toString());
 			statement.executeUpdate();
@@ -795,7 +843,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	/**
 	 * update all shops
 	 */
-	public void updateShops(Collection<? extends AbstractChestShop> shops) {
+	public void updateShops(Collection<? extends AbstractSignShop> shops) {
 		if(shops == null || shops.isEmpty() || plugin.isImmediateShutdown()){
 			return;
 		}
@@ -805,9 +853,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			connection.setAutoCommit(false);
 			
 			try{
-				List<AbstractChestShop> updatedShops = new ArrayList<>();
+				List<AbstractSignShop> updatedShops = new ArrayList<>();
 				
-				for(AbstractChestShop shop : shops){
+				for(AbstractSignShop shop : shops){
 					if(plugin.isImmediateShutdown()){
 						connection.rollback();
 						return;
@@ -830,7 +878,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.executeBatch();
 				connection.commit();
 				
-				for(AbstractChestShop shop : updatedShops){
+				for(AbstractSignShop shop : updatedShops){
 					shop.setNeedsSave(false);
 				}
 				
@@ -846,7 +894,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 	}
 	
-	private void updateShopValues(AbstractChestShop shop, PreparedStatement ps) throws SQLException {
+	private void updateShopValues(AbstractShop shop, PreparedStatement ps) throws SQLException {
 		ItemStack mainStack = shop.getItemStack();
 		if(mainStack != null){
 			mainStack.setAmount(1);
@@ -881,15 +929,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	
 	/**
 	 * Loads player specific shop data
-	 *
-	 * @param playerUuid
-	 * @param totalPurchasesPerShop
-	 * @param lastPurchaseTimePerShop
-	 * @return
 	 */
 	public CompletableFuture<Void> loadShopPurchaseStats(UUID playerUuid,
-														 Map<UUID, Integer> totalPurchasesPerShop,
-														 Map<UUID, Long> lastPurchaseTimePerShop) {
+														 Map<UUID, Integer> totalPurchasesPerTrade,
+														 Map<UUID, Long> lastPurchaseTimePerTrade) {
 		return CompletableFuture.runAsync(() -> {
 			try(var ps = getConnection().prepareStatement(PURCHASE_STATS_SQL)){
 				ps.setString(1, playerUuid.toString());
@@ -898,9 +941,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					while(resultSet.next()){
 						UUID shopUuid = UUID.fromString(resultSet.getString("shop_uuid"));
 						
-						totalPurchasesPerShop.put(shopUuid, resultSet.getInt("total_purchases"));
+						totalPurchasesPerTrade.put(shopUuid, resultSet.getInt("total_purchases"));
 						
-						lastPurchaseTimePerShop.put(shopUuid, resultSet.getLong("last_purchase"));
+						lastPurchaseTimePerTrade.put(shopUuid, resultSet.getLong("last_purchase"));
 					}
 				}
 			} catch(SQLException e){
@@ -909,7 +952,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		});
 	}
 	
-	public <T> void addSetting(AbstractChestShop abstractShop, Setting<T> setting, T value) {
+	public <T> void addSetting(AbstractShop abstractShop, Setting<T> setting, T value) {
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(INSERT_SHOP_SETTING_SQL)){
 				ps.setString(1, abstractShop.getId().toString());
@@ -927,9 +970,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * Performance Statistics about a shops transactions.
 	 *
 	 * @param shop the shop to query
-	 * @return
 	 */
-	public CompletableFuture<TransactionStats> getTransactionStats(AbstractChestShop shop) {
+	public CompletableFuture<TransactionStats> getTransactionStats(SingleTradeShop shop) {
 		CompletableFuture<TransactionStats> stats = new CompletableFuture<>();
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement(TRANSACTION_STATS_SQL)){
@@ -938,7 +980,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setLong(1, now - TimeUnit.DAYS.toMillis(1));
 				ps.setLong(2, now - TimeUnit.DAYS.toMillis(7));
 				ps.setLong(3, now - TimeUnit.DAYS.toMillis(30));
-				ps.setString(4, shop.getId().toString());
+				ps.setString(4, shop.getTrade().getId().toString());
 				
 				try(var rs = ps.executeQuery()){
 					if(rs.next()){
@@ -1335,5 +1377,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		 * Adds the newly transferred ones to the existing ones
 		 */
 		ADD,
+	}
+	
+	public record TradeData(UUID id, TradeType type, long creationDate, int amount, int stock, double price, int pendingPayoutCount,
+							int lastKnownStockState, ItemStack item, @Nullable ItemStack secondaryItem){
+		
 	}
 }

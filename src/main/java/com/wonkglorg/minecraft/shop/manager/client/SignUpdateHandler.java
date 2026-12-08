@@ -7,8 +7,9 @@ import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.block.Sign;
@@ -32,12 +33,14 @@ public class SignUpdateHandler implements ShopClientListener{
 	private final Map<UUID, Map<UUID, TradeStateClient>> lastSignStates = new HashMap<>();
 	
 	@Override
-	public void onShopEnter(Player player, AbstractChestShop shop) {
-		updateSign(player, shop);
+	public void onShopEnter(Player player, AbstractShop shop) {
+		if(shop instanceof AbstractSignShop chestShop){
+			updateSign(player, chestShop);
+		}
 	}
 	
 	@Override
-	public void onShopLeave(Player player, AbstractChestShop shop) {
+	public void onShopLeave(Player player, AbstractShop shop) {
 		//nothing needs changing
 	}
 	
@@ -47,7 +50,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public void onShopCleanup(Player player, AbstractChestShop shop) {
+	public void onShopCleanup(Player player, AbstractShop shop) {
 		//do nothing to save on packet sending, but if need be send original shop sign via method below
 		//player.sendBlockChange(shop.getSignLocation(), shop.getSignLocation().getBlock().getBlockData());
 		//clear user data so the shop will be properly reloaded when shopEnter is next caller
@@ -63,7 +66,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	}
 	
 	@Override
-	public boolean needsUpdate(Player player, AbstractChestShop shop) {
+	public boolean needsUpdate(Player player, AbstractShop shop) {
 		Map<UUID, TradeStateClient> map = lastSignStates.get(player.getUniqueId());
 		if(map == null){
 			return true;
@@ -72,10 +75,14 @@ public class SignUpdateHandler implements ShopClientListener{
 		if(state == null){
 			return true;
 		}
-		return shop.getClientShopState(player) != state;
+		
+		if(shop instanceof AbstractSignShop chestShop){
+			return chestShop.getClientShopState(player) != state;
+		}
+		return false;
 	}
 	
-	private void updateSign(Player player, AbstractChestShop shop) {
+	private void updateSign(Player player, AbstractSignShop shop) {
 		if(!player.isOnline()){
 			return;
 		}
@@ -130,18 +137,18 @@ public class SignUpdateHandler implements ShopClientListener{
 		}, 1);
 	}
 	
-	public static @NonNull List<Component> getComponents(AbstractChestShop shop, String langKey) {
+	public static @NonNull List<Component> getComponents(AbstractSignShop shop, String langKey) {
 		List<Component> lines = new ArrayList<>(4);
 		for(var i = 1; i < 5; i++){
 			//@formatter:off
 			LangRequest request = langManager().request(langKey + "." + i);
 			
 			request.replace("%item%",() -> itemName(shop.getItemStack(),FormatUse.SIGN))
-				   .replace("%stock-state%",shop.getShopState())
+				   .replace("%stock-state%",shop.getTrade().getTradeState())
 				   .replace("%amount%",shop.getAmount())
 				   .replace("%price%",shop.getPriceFormatted())
 				   .replace("%owner%",shop::getOwnerNameFormatted)
-				   .replace("%stock%",shop.getStock());
+				   .replace("%stock%",shop.getTrade().getStock());
 			
 			ItemStack barterStack = shop.getSecondaryItemStack();
 			if(barterStack!=null){
@@ -170,7 +177,7 @@ public class SignUpdateHandler implements ShopClientListener{
 	/**
 	 * @return a default set of sign text to assign when a shop loads so the shop sign looks similar to what the clients state would be in case something loads slow.
 	 */
-	public static List<Component> getDefaultSignLines(AbstractChestShop shop) {
+	public static List<Component> getDefaultSignLines(AbstractSignShop shop) {
 		return getComponents(shop, "sign.text." + shop.getType().toString() + ".in-stock-no-display");
 	}
 }

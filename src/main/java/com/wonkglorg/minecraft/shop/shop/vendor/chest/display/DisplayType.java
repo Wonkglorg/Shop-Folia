@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractChestShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import org.bukkit.Material;
 
 import java.util.function.Predicate;
@@ -18,13 +18,13 @@ public enum DisplayType{
 	/**
 	 * If the display can be spawned this calls region code needs to be run on a region thread
 	 */
-	private final Predicate<AbstractChestShop> canSpawn;
+	private final Predicate<AbstractSignShop> canSpawn;
 	
-	DisplayType(Predicate<AbstractChestShop> canSpawn) {
+	DisplayType(Predicate<AbstractSignShop> canSpawn) {
 		this.canSpawn = canSpawn;
 	}
 	
-	public boolean canSpawn(AbstractChestShop shop) {
+	public boolean canSpawn(AbstractSignShop shop) {
 		return canSpawn.test(shop);
 	}
 	
