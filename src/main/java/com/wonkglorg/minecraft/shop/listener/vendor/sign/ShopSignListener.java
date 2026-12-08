@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.listener;
+package com.wonkglorg.minecraft.shop.listener.vendor.sign;
 
 import com.wonkglorg.minecraft.config.LangManager;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
@@ -15,16 +15,16 @@ import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
@@ -68,7 +68,7 @@ import java.util.stream.Collectors;
 /**
  * Listener specific for shop chest related events
  */
-public class ShopChestListener implements Listener{
+public class ShopSignListener implements Listener{
 	
 	private final ShopPlugin plugin;
 	private final LangManager lang;
@@ -76,7 +76,7 @@ public class ShopChestListener implements Listener{
 	private final ShopManager shopManager;
 	private final ShopLogger logger;
 	
-	public ShopChestListener(ShopPlugin instance) {
+	public ShopSignListener(ShopPlugin instance) {
 		plugin = instance;
 		lang = langManager();
 		settingsConfig = plugin.getSettingsConfig();
@@ -171,7 +171,7 @@ public class ShopChestListener implements Listener{
 		
 		if(process.getType() == TradeType.GAMBLE){
 			event.setCancelled(true);
-			if(shopManager.shopInitialisation(process, player, ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem())){
+			if(shopManager.signShopInitialisation(process, player, ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem())){
 				logger.debug("=====SHOP CREATION SUCCESS====");
 			} else {
 				logger.debug("====SHOP CREATION CANCEL====");
@@ -186,8 +186,7 @@ public class ShopChestListener implements Listener{
 	}
 	
 	@EventHandler
-	public void onShopInitialisation(PlayerInteractEvent event) {
-		
+	public void onTradeCreation(PlayerInteractEvent event) {
 		if(event.getHand() != EquipmentSlot.HAND){
 			return; //only check main hand.
 		}
@@ -245,7 +244,7 @@ public class ShopChestListener implements Listener{
 		
 		logger.debug("Clicked using " + item);
 		event.setCancelled(true);
-		if(shopManager.shopInitialisation(signProcess, player, item)){
+		if(shopManager.signShopInitialisation(signProcess, player, item)){
 			logger.debug("====SHOP INITIALISATION DONE====");
 		} else {
 			logger.debug("====SHOP INITIALISATION CANCEL====");

@@ -12,7 +12,7 @@ import org.jspecify.annotations.NonNull;
  * Fired when a shop is created in order
  * <br><br>====ORDER====<br>
  * Sign is Placed and creation word entered-> {@link PlayerCreateShopEvent} <br>
- * Item is defined for shop -> {@link PlayerPreInitializeTradeOfferEvent}<br>
+ * Item is defined for shop -> {@link PlayerPreInitializeItemTradeOfferEvent}<br>
  * Item was defined and shop is ready -> {@link PlayerPostInitializeTradeOfferEvent}<br>
  */
 public class PlayerCreateShopEvent extends Event implements Cancellable{

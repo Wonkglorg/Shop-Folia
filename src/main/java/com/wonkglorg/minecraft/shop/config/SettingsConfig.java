@@ -13,7 +13,7 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.valueOf;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.values;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import lombok.Getter;
@@ -485,6 +485,8 @@ public class SettingsConfig extends Config{
 		 */
 		@Getter
 		private Set<ItemNameFormat> stripTextFormatting = new HashSet<>();
+		
+		//todo redo config to be per Shop type rather than one mixed with all stuff. also rename values here they changed.
 		
 		/**
 		 * returns the matching formatter to use for the given item

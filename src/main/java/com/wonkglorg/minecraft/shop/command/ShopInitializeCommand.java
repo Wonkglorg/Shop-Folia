@@ -170,7 +170,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				langManager().request("command.shop-initialize.not-valid-item").sendToAudience(player);
 				return -1;
 			}
-			shopManager().shopInitialisation(process, player, item.clone());
+			shopManager().signShopInitialisation(process, player, item.clone());
 			return 1;
 		};
 	}
@@ -214,7 +214,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			shopManager().shopInitialisation(process, player, item.clone());
+			shopManager().signShopInitialisation(process, player, item.clone());
 			return 1;
 		};
 	}

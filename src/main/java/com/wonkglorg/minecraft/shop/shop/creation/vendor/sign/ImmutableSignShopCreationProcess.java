@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.creation.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.creation.vendor.sign;
 
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.ImmutableShopCreationProcess;

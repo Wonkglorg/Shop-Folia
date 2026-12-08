@@ -8,7 +8,7 @@ import com.wonkglorg.minecraft.shop.config.ItemConfig;
 import com.wonkglorg.minecraft.shop.config.ItemConfigProvider;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
-import com.wonkglorg.minecraft.shop.listener.ShopChestListener;
+import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.ShopListener;
 import com.wonkglorg.minecraft.shop.listener.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
@@ -104,7 +104,7 @@ public class ShopPlugin extends JavaPlugin{
 		reload();
 		
 		getServer().getPluginManager().registerEvents(new ShopListener(this), this);
-		getServer().getPluginManager().registerEvents(new ShopChestListener(this), this);
+		getServer().getPluginManager().registerEvents(new ShopSignListener(this), this);
 		getServer().getPluginManager().registerEvents(new ShopVillagerListener(this), this);
 		
 		logger().info("Enabled Shop " + this.getPluginMeta().getVersion());

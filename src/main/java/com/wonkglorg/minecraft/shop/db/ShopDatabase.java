@@ -12,6 +12,7 @@ import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
@@ -136,6 +137,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setDouble(8, location.getY());
 				ps.setDouble(9, location.getZ());
 				ps.executeUpdate();
+				
+				for(TradeOffer trade : shop){
+					registerShopTrade(trade);
+				}
 			} catch(SQLException e){
 				logger().error("Error while inserting shop meta", e);
 			}
@@ -149,29 +154,27 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		if(TradeOffer.EMPTY.getId().equals(offer.getId())){
 			return;
 		}
-		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement("""
-					INSERT INTO shop_trade_offers
-					(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
-					VALUES (?,?,?,?,?,?,?,?,?,?,?)
-					ON CONFLICT(trade_uuid) DO NOTHING;
-					""")){
-				ps.setString(1, offer.getParent().getId().toString());
-				ps.setString(2, offer.getId().toString());
-				ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
-				ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
-				ps.setDouble(5, offer.getPrice());
-				ps.setInt(6, offer.getAmount());
-				ps.setInt(7, offer.getStock());
-				ps.setString(8, offer.getTradeState().toString().toUpperCase());
-				ps.setInt(9, offer.getPendingPayoutCount());
-				ps.setString(10, offer.getType().toString().toUpperCase());
-				ps.setLong(11, offer.getCreationDate());
-				ps.executeUpdate();
-			} catch(SQLException e){
-				logger().error("Error while inserting shop trade offer", e);
-			}
-		});
+		try(var ps = getConnection().prepareStatement("""
+				INSERT INTO shop_trade_offers
+				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?)
+				ON CONFLICT(trade_uuid) DO NOTHING;
+				""")){
+			ps.setString(1, offer.getParent().getId().toString());
+			ps.setString(2, offer.getId().toString());
+			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
+			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
+			ps.setDouble(5, offer.getPrice());
+			ps.setInt(6, offer.getAmount());
+			ps.setInt(7, offer.getStock());
+			ps.setString(8, offer.getTradeState().toString().toUpperCase());
+			ps.setInt(9, offer.getPendingPayoutCount());
+			ps.setString(10, offer.getType().toString().toUpperCase());
+			ps.setLong(11, offer.getCreationDate());
+			ps.executeUpdate();
+		} catch(SQLException e){
+			logger().error("Error while inserting shop trade offer", e);
+		}
 	}
 	
 	/**
@@ -587,7 +590,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				var price = rs.getDouble("price");
 				var amount = rs.getInt("amount");
 				var stock = rs.getInt("stock");
-				var last_known_stock_status = rs.getInt("last_known_stock_status");
+				var last_known_stock_status = TradeState.from(rs.getString("last_known_stock_status"));
 				var pendingPayoutCount = rs.getInt("pending_payout_count");
 				var tradeType = TradeType.from(rs.getString("trade_type"));
 				var creationTime = rs.getLong("creation_time");
@@ -1451,7 +1454,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	public record ImmutableTradeOffer(UUID id, TradeType type, long creationDate, int amount, int stock, double price, int pendingPayoutCount,
-									  int lastKnownStockState, ItemStack item, @Nullable ItemStack secondaryItem){
+									  TradeState lastKnownStockState, ItemStack item, @Nullable ItemStack secondaryItem){
 		
 	}
 	

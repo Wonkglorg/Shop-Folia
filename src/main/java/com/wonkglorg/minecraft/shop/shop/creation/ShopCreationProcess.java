@@ -5,11 +5,11 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
-import com.wonkglorg.minecraft.shop.listener.ShopChestListener;
+import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
-import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_ADMIN_CREATION_PERMISSION;
@@ -17,7 +17,6 @@ import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResul
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SHOP_LIMIT_REACHED;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -82,7 +81,7 @@ public abstract class ShopCreationProcess{
 	public abstract ImmutableShopCreationProcess toImmutableProgress();
 	
 	/**
-	 * Verifies if the shop creation process can be completed based on the provided data, this does not verify the data up to the creation of this object previously relevant data needs to be verified before this object was created example in {@link ShopChestListener#onShopCreation(SignChangeEvent)}
+	 * Verifies if the shop creation process can be completed based on the provided data, this does not verify the data up to the creation of this object previously relevant data needs to be verified before this object was created example in {@link ShopSignListener#onShopCreation(SignChangeEvent)}
 	 */
 	public CreationValidationResult validateProcess() {
 		if(!hasData){
@@ -130,9 +129,9 @@ public abstract class ShopCreationProcess{
 	}
 	
 	/**
-	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractSignShop)} to register and save the shop into the database
+	 * Creates a new abstract shop from all the data provided, this does not register the shop use {@link com.wonkglorg.minecraft.shop.manager.ShopManager#registerShop(AbstractShop)}to register and save the shop into the database
 	 */
-	public abstract SingleTradeShop createShop();
+	public abstract AbstractShop createShop();
 	
 	/**
 	 * The final validation step that runs after {@link #validateProcess()} and should return validation specific results

@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
 /**
@@ -15,18 +16,27 @@ import org.jspecify.annotations.NonNull;
  *
  *
  */
-public class PlayerPreInitializeTradeOfferEvent extends Event implements Cancellable{
+public class PlayerPreInitializeItemTradeOfferEvent extends Event implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
 	@Getter
 	private Player player;
+	/**
+	 * Current data of the trade offer before the item has been added
+	 */
 	@Getter
 	private ImmutableTradeOffer data;
+	/**
+	 * The item provided to initialize the trade offer with
+	 */
+	@Getter
+	private ItemStack providedItem;
 	private boolean cancelled;
 	
-	public PlayerPreInitializeTradeOfferEvent(Player player, ImmutableTradeOffer process) {
+	public PlayerPreInitializeItemTradeOfferEvent(Player player, ImmutableTradeOffer process, ItemStack providedItem) {
 		this.player = player;
 		this.data = process;
+		this.providedItem = providedItem;
 	}
 	
 	public static HandlerList getHandlerList() {

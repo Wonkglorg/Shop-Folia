@@ -7,19 +7,24 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.TransferBehaviour;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
-import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeTradeOfferEvent;
+import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import static com.wonkglorg.minecraft.shop.shop.AbstractShop.shopPlaceholders;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.trade.creation.TradeCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.trade.creation.vendor.sign.SignShopTradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import lombok.Getter;
@@ -99,6 +104,11 @@ public class ShopManager{
 	private final Map<UUID, ShopCreationProcess> playersInShopCreation = new ConcurrentHashMap<>();
 	
 	/**
+	 * Players who are currently in trade creation
+	 */
+	private final Map<UUID, TradeCreationProcess> playersInTradeCreation = new ConcurrentHashMap<>();
+	
+	/**
 	 * Shops that get processed once the chunk they are assigned to loads
 	 */
 	private final Map<ChunkKey, List<AbstractShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
@@ -115,6 +125,9 @@ public class ShopManager{
 		shopClientManager.addListener(new DisplayUpdateHandler());
 	}
 	
+	/**
+	 * Changes the owner of a shop
+	 */
 	public void changeShopOwner(@NotNull AbstractSignShop shop, @NotNull UUID newOwner) {
 		if(shop.isAdmin()){
 			return;
@@ -168,6 +181,7 @@ public class ShopManager{
 		return future;
 	}
 	
+	//todo rework to more intuitive
 	private void migrateData() {
 		if(!settingsConfig.isMigrateOldData()){
 			return;
@@ -284,6 +298,7 @@ public class ShopManager{
 		shopsByChunk.clear();
 		playerShops.clear();
 		playersInShopCreation.clear();
+		playersInTradeCreation.clear();
 		unloadedShopsByChunk.clear();
 		
 		migrateData();
@@ -397,6 +412,20 @@ public class ShopManager{
 		}, 30L * 20); // 30 seconds * 20 ticks
 	}
 	
+	public void addPlayerTradeCreation(Player player, TradeCreationProcess process) {
+		playersInTradeCreation.put(player.getUniqueId(), process);
+		logger().debug("Trade Creation process started for: " + player.getName());
+		//give player a limited amount of time to finish creating the shop until it is deleted
+		plugin.getFoliaLib().getScheduler().runLater(() -> {
+			logger().debug("Trade Creation timeout handle for: " + player.getName());
+			//the trade has still not been finished
+			if(!process.isCompleted()){
+				logger().debug("Trade Creation timed out for player: " + player.getName());
+				cancelShopCreationProcess(process.getPlayer());
+			}
+		}, 30L * 20); // 30 seconds * 20 ticks
+	}
+	
 	public boolean isCreatingShop(Player player) {
 		return playersInShopCreation.containsKey(player.getUniqueId());
 	}
@@ -450,6 +479,34 @@ public class ShopManager{
 			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
 			if(process instanceof SignCreationProcess signCreationProcess){
 				Sign sign = signCreationProcess.getSign();
+				plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
+					if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
+						//its not a wall sign do not update the sign location
+						return;
+					}
+					List<Component> lines = SignUpdateHandler.getSignLinesTimeout();
+					SignSide side = sign.getSide(Side.FRONT);
+					side.line(0, lines.get(0));
+					side.line(1, lines.get(1));
+					side.line(2, lines.get(2));
+					side.line(3, lines.get(3));
+					sign.update(true);
+				}, 1);
+			}
+			
+		}
+	}
+	
+	/**
+	 * Cancels the shop creation process for the player
+	 */
+	public void cancelTradeCreationProcess(Player player) {
+		TradeCreationProcess process = playersInTradeCreation.remove(player.getUniqueId());
+		logger().debug("Removing player " + player.getName() + "from shop creation list");
+		if(process != null){
+			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
+			if(process instanceof SignShopTradeCreationProcess signCreationProcess){
+				Sign sign = signCreationProcess.getShop().getSign();
 				plugin.getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), _ -> {
 					if(!(sign.getLocation().getBlock().getBlockData() instanceof WallSign _)){
 						//its not a wall sign do not update the sign location
@@ -621,7 +678,7 @@ public class ShopManager{
 		});
 	}
 	
-	public boolean shopInitialisation(ShopCreationProcess process, Player player, ItemStack item) {
+	public boolean signShopInitialisation(SignCreationProcess process, Player player, ItemStack item) {
 		if(!shopManager().passesItemListCheck(item)){
 			logger().debug("Item is not allowed to be set as a shop");
 			langManager().request("interaction.issues.create.item-filter-deny").sendToAudience(player);
@@ -629,8 +686,20 @@ public class ShopManager{
 		}
 		
 		logger.debug("Sending shop pre init event");
-		PlayerPreInitializeTradeOfferEvent shopEvent = new PlayerPreInitializeTradeOfferEvent(player, process.toImmutableProgress(), item);
+		PlayerPreInitializeItemTradeOfferEvent shopEvent = new PlayerPreInitializeItemTradeOfferEvent(player,
+				new ImmutableTradeOffer(process.getShopId(),
+						process.getType(),
+						System.currentTimeMillis(),
+						process.getAmount(),
+						0,
+						process.getPrice(),
+						0,
+						TradeState.OK,
+						process.getItemStack(),
+						process.getSecondaryStack()),
+				item);
 		Bukkit.getPluginManager().callEvent(shopEvent);
+		
 		if(shopEvent.isCancelled()){
 			logger.debug("Event was cancelled by third party plugin");
 			langManager().request("interaction.issues.create.cancel").sendToAudience(player);
@@ -647,9 +716,7 @@ public class ShopManager{
 				process.setItemStack(item);
 				logger.debug("Setting first item for barter shop: " + item);
 				langManager().request("interaction.success.barter.initialize-barter").sendToAudience(player);
-				if(process instanceof SignCreationProcess signCreationProcess){
-					signCreationProcess.updateSignText();
-				}
+				process.updateSignText();
 				return false;
 			} else {
 				process.setSecondaryStack(item);
@@ -661,9 +728,9 @@ public class ShopManager{
 		if(shop != null){
 			finishShopCreation(player, shop);
 			logger.debug("Sending Post init shop event");
-			Bukkit.getPluginManager().callEvent(new PlayerPostInitializeTradeOfferEvent(player, shop));
+			Bukkit.getPluginManager().callEvent(new PlayerPostInitializeTradeOfferEvent(player, shop.getTrade()));
 			LangRequest request = langManager().request("interaction.success." + shop.getType() + ".create");
-			AbstractSignShop.shopPlaceholders(request, shop, false, player);
+			shopPlaceholders(request, shop, false, player);
 			request.sendToAudience(player);
 			return true;
 		}

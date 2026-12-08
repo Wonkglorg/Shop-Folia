@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.creation.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.creation.vendor.sign;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
@@ -7,7 +7,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
@@ -15,7 +14,7 @@ import com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.chest.SignCreationLayoutParser.CreationMatch;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser.CreationMatch;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.util.Components;
@@ -133,59 +132,6 @@ public class SignCreationProcess extends ShopCreationProcess{
 		this.secondaryStack = secondaryStack.clone();
 	}
 	
-	/**
-	 * Gets the initialize context sign lines
-	 */
-	private static List<Component> getSignLines(SignCreationProcess context) {
-		List<Component> lines = new ArrayList<>(4);
-		for(var i = 1; i < 5; i++){
-			//@formatter:off
-			LangRequest request = langManager().request("sign.text." + context.getType() + ".initialise." + i);
-			
-			if(context.getItemStack() != null){
-				request.replace("%item%",() -> itemName(context.getItemStack(),FormatUse.SIGN));
-			}else{
-				request.replace("%item%","");
-			}
-			
-			if(context.getSecondaryStack() != null){
-				request.replace("%barter-item%",()->itemName(context.getSecondaryStack(),FormatUse.SIGN));
-			}else{
-				request.replace("%barter-item%","");
-			}
-			
-			request.replace("%amount%",context.getAmount())
-				   .replace("%stock-state%",OK)
-				   .replace("%price%",TradeOffer.formatPrice(context.getPrice()))
-				   .replace("%owner%",context.getPlayer().getName())
-				   .replace("%stock%",0);
-			lines.add(request.toSingleComponent());
-			//@formatter:on
-		}
-		
-		return lines;
-	}
-	
-	public void updateSignText() {
-		//schedule one tick later, otherwise sign change event can overwrite the text
-		ShopPlugin.getPlugin().getFoliaLib().getScheduler().runAtLocationLater(sign.getLocation(), () -> {
-			if(!(sign.getBlock().getState() instanceof Sign currentSign)){
-				return;
-			}
-			
-			currentSign.setWaxed(true);
-			
-			SignSide side = currentSign.getSide(Side.FRONT);
-			List<Component> lines = getSignLines(this);
-			
-			for(int i = 0; i < 4; i++){
-				side.line(i, lines.get(i));
-			}
-			
-			currentSign.update(true);
-		}, 1);
-	}
-	
 	@Override
 	public String toString() {
 		return "SignCreationProcess{" +
@@ -246,24 +192,16 @@ public class SignCreationProcess extends ShopCreationProcess{
 	}
 	
 	@Override
-	public SingleTradeShop createShop() {
+	public AbstractSignShop createShop() {
 		final AbstractSignShop shop = AbstractSignShop.create(shopId,
 				sign.getLocation(),
 				player.getUniqueId(),
-				price,
-				amount,
-				adminShop,
 				type,
-				signDirection,
+				adminShop,
 				System.currentTimeMillis(),
 				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
 		
-		if(type != TradeType.GAMBLE){
-			shop.setItemStack(itemStack);
-			if(secondaryStack != null){
-				shop.setSecondaryItemStack(secondaryStack);
-			}
-		}
+		shop.setInitialTrade(shopId, type, System.currentTimeMillis(), amount, price, itemStack, secondaryStack);
 		try{
 			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
 			if(result.isIndicatedRemoval()){

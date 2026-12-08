@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.creation.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.creation.vendor.sign;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
