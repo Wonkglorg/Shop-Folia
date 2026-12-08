@@ -14,6 +14,7 @@ import static com.wonkglorg.minecraft.shop.Constants.SHOP_COMMAND;
 import static com.wonkglorg.minecraft.shop.Constants.SHOP_PERMISSION_COMMAND;
 import static com.wonkglorg.minecraft.shop.Constants.SHOP_PERMISSION_OPERATOR;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.command.subcommand.ShopLookupSubCommand;
@@ -29,6 +30,8 @@ import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowe
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToChangeTrustShopsOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
+import static com.wonkglorg.minecraft.shop.shop.SingleTradeShop.shopPlaceholders;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -503,7 +506,7 @@ public class ShopCommand extends AbstractCommand{
 			
 			LangRequest request = lang.request("command.shop.transactions.shop-entry-%s".formatted(targetShop.getType()));
 			
-			AbstractSignShop.shopPlaceholders(request, targetShop, true, player);
+			shopPlaceholders(request, targetShop, true, player);
 			
 			//@formatter:off
 			request.replace("%sales-1d%", stats.day1())
@@ -543,7 +546,13 @@ public class ShopCommand extends AbstractCommand{
 			return 1;
 		}
 		
-		return sendShopDebug(player, shop);
+		if(shop instanceof AbstractSignShop signShop){
+			return sendShopDebug(player, signShop);
+		}
+		
+		logger().warning("Only Sign shops are currently valid for shop command!");
+		
+		return 1;
 	}
 	
 	private int debugShopOnCursor(CommandContext<CommandSourceStack> ctx) {
@@ -563,10 +572,9 @@ public class ShopCommand extends AbstractCommand{
 	private int sendShopDebug(Player player, AbstractSignShop shop) {
 		LangRequest request = lang.request("command.shop.debug.shop.result");
 		
-		AbstractSignShop.shopPlaceholders(request, shop, true, player);
+		shopPlaceholders(request, shop, true, player);
 		//@formatter:off
-		request
-				.replace("%shop-id%", String.valueOf(shop.getId()))
+		request.replace("%shop-id%", String.valueOf(shop.getId()))
 				.replace("%shop-type%", shop.getType())
 				.replace("%owner%", shop.getOwnerName())
 				.replace("%owner-uuid%", String.valueOf(shop.getOwnerUUID()))
@@ -580,8 +588,8 @@ public class ShopCommand extends AbstractCommand{
 				.replace("%facing%", shop.getFacing())
 				.replace("%price%", shop.getPriceFormatted())
 				.replace("%amount%", shop.getAmount())
-				.replace("%stock%", shop.getStock())
-				.replace("%stock-state%", shop.getShopState())
+				.replace("%stock%", shop.getTrade().getStock())
+				.replace("%stock-state%", shop.getTrade().getTradeState())
 				.replace("%creation-date%", shop.getCreationDate())
 				.replace("%sign-location%", formatLocation(shop.getSignLocation()))
 				.replace("%container-location%", formatLocation(shop.getContainerLocation()))
@@ -739,12 +747,16 @@ public class ShopCommand extends AbstractCommand{
 				.lazyReplace("%build-limit%",() -> String.valueOf(getShopBuildLimit(player)))
 				.sendToAudience(sender);
 			//@formatter:on
-			List<AbstractSignShop> shops = new ArrayList<>(shopManager().getShops(player.getUniqueId()));
+			List<SingleTradeShop> shops = new ArrayList<>(shopManager().getShops(player.getUniqueId())
+																	   .stream()
+																	   .filter(SingleTradeShop.class::isInstance)
+																	   .map(SingleTradeShop.class::cast)
+																	   .toList());
 			
-			shops.sort(Comparator.comparingInt(AbstractSignShop::getStock).thenComparing(AbstractSignShop::getType));
+			shops.sort(Comparator.comparingInt(SingleTradeShop::getStock).thenComparing(SingleTradeShop::getTradeType));
 			
 			for(var shop : shops){
-				LangRequest request = switch(shop.getType()) {
+				LangRequest request = switch(shop.getTradeType()) {
 					case SELL -> lang.request("command.shop.list.entry.sell");
 					case BUY -> lang.request("command.shop.list.entry.buy");
 					case BARTER -> lang.request("command.shop.list.entry.barter");
@@ -753,7 +765,7 @@ public class ShopCommand extends AbstractCommand{
 				if(request == null){
 					continue;
 				}
-				AbstractSignShop.shopPlaceholders(request, shop, true, player);
+				shopPlaceholders(request, shop, true, player);
 				request.sendToAudience(player);
 			}
 		} else {
@@ -791,7 +803,7 @@ public class ShopCommand extends AbstractCommand{
 		}
 		
 		for(var shop : shops){
-			Location location = shop.getSignLocation();
+			Location location = shop.getLocation();
 			
 			lang.request("command.shop.debug.player.shop")
 				.replace("%shop-id%", String.valueOf(shop.getId()))
@@ -830,7 +842,7 @@ public class ShopCommand extends AbstractCommand{
 			.sendToAudience(sender);
 		
 		for(var shop : shops){
-			Location shopLocation = shop.getSignLocation();
+			Location shopLocation = shop.getLocation();
 			
 			lang.request("command.shop.debug.nearby.shop")
 				.replace("%shop-id%", String.valueOf(shop.getId()))

@@ -486,65 +486,6 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	}
 	
 	/**
-	 * Adds the shops placeholder values to the request
-	 *
-	 * @param request the request to add to
-	 * @param shop the shops data
-	 * @param includeHover if items should contain hover components
-	 * @param player the player this will be sent to (used for floodgate integration)
-	 */
-	public static void shopPlaceholders(LangRequest request, AbstractSignShop shop, boolean includeHover, OfflinePlayer player) {
-		TradeOffer shopTrade = shop.getTrade();
-		ItemStack item = shopTrade.getItem();
-		
-		//bedrock can't have hover items
-		if(isBedrockPlayer(player.getUniqueId())){
-			includeHover = false;
-		}
-		
-		//@formatter:off
-		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
-		request.replace("%owner%", shop::getOwnerNameFormatted)
-			   .replace("%stock-state%",shopTrade.getTradeState().toString())
-			   .replace("%price%",shop.getPriceFormatted())
-			   .replace("%stock%",shopTrade.getStock())
-			   .replace("%amount%",shopTrade.getAmount())
-			   .replace("%location%",UtilMethods.getCleanLocation(shop.getSignLocation(),false))
-			   .replace("%price-per-item%",shopTrade.getPrice() / shopTrade.getAmount())
-			   .replace("%world%",shop.getSignLocation().getWorld().getName())
-               .replace("%item-amount%",shopTrade.getAmount());
-		
-		if(profile != null){
-			if(PURCHASE_LIMIT.isEnabled()){
-				request.replace("%current-purchase-limit%", profile.getPurchaseCount(shop.trade))
-						.replace("%total-purchase-limit%",shop.getSetting(PURCHASE_LIMIT));
-			}
-		}
-		//@formatter:on
-		
-		if(item != null){
-			request.replace("%item-type%", item.getType().toString());
-			if(includeHover){
-				request.replace("%item%", () -> itemName(item, FormatUse.TEXT).hoverEvent(getItemHover(item)));
-			} else {
-				request.replace("%item%", () -> itemName(item, FormatUse.TEXT));
-			}
-		}
-		
-		ItemStack barterItem = shopTrade.getSecondaryItem();
-		if(barterItem != null){
-			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shopTrade.getPrice()));
-			
-			if(includeHover){
-				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
-			} else {
-				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT));
-			}
-		}
-		
-	}
-	
-	/**
 	 * Notifies both parties about the transaction
 	 *
 	 * @param purchaser the player transacting with the shop

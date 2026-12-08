@@ -1,19 +1,29 @@
 package com.wonkglorg.minecraft.shop.shop;
 
+import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
+import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
+import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
+import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
+import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
+import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
+import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
+import com.wonkglorg.minecraft.shop.util.UtilMethods;
 import lombok.Getter;
 import lombok.Setter;
 import net.kyori.adventure.text.Component;
@@ -29,6 +39,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -470,6 +481,80 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	 */
 	public void delete() {
 		shopManager().unregisterShop(this);
+	}
+	
+	/**
+	 * Adds the shops placeholder values to the request
+	 *
+	 * @param request the request to add to
+	 * @param shop the shops data
+	 * @param includeHover if items should contain hover components
+	 * @param player the player this will be sent to (used for floodgate integration)
+	 */
+	public static void shopPlaceholders(LangRequest request, AbstractShop shop, boolean includeHover, OfflinePlayer player) {
+		TradeOffer shopTrade = null;
+		
+		request.replace("%owner%", shop::getOwnerNameFormatted)
+			   .replace("%location%", UtilMethods.getCleanLocation(shop.getLocation(), false))
+			   .replace("%world%", shop.getLocation().getWorld().getName());
+		if(PURCHASE_LIMIT.isEnabled()){
+			request.replace("%total-purchase-limit%", shop.getSetting(PURCHASE_LIMIT));
+		}
+		
+		if(shop instanceof SingleTradeShop singleTradeShop){
+			shopTrade = singleTradeShop.getTrade();
+		}
+		if(shop instanceof MultiTradeShop multiTradeShop){
+			Iterator<TradeOffer> iterator = multiTradeShop.iterator();
+			if(iterator.hasNext()){
+				shopTrade = iterator.next();
+			} else {
+				return;
+			}
+		}
+		assert shopTrade != null;
+		ItemStack item = shopTrade.getItem();
+		
+		//bedrock can't have hover items
+		if(isBedrockPlayer(player.getUniqueId())){
+			includeHover = false;
+		}
+		
+		//@formatter:off
+		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
+		request.replace("%stock-state%",shopTrade.getTradeState().toString())
+			   .replace("%price%",shopTrade.getPriceFormatted())
+			   .replace("%stock%",shopTrade.getStock())
+			   .replace("%amount%",shopTrade.getAmount())
+			   .replace("%price-per-item%",shopTrade.getPrice() / shopTrade.getAmount())
+			   .replace("%item-amount%",shopTrade.getAmount());
+		
+		if(profile != null){
+			if(PURCHASE_LIMIT.isEnabled()){
+				request.replace("%current-purchase-limit%", profile.getPurchaseCount(shopTrade));
+			}
+		}
+		//@formatter:on
+		
+		if(item != null){
+			request.replace("%item-type%", item.getType().toString());
+			if(includeHover){
+				request.replace("%item%", () -> itemName(item, FormatUse.TEXT).hoverEvent(getItemHover(item)));
+			} else {
+				request.replace("%item%", () -> itemName(item, FormatUse.TEXT));
+			}
+		}
+		
+		ItemStack barterItem = shopTrade.getSecondaryItem();
+		if(barterItem != null){
+			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shopTrade.getPrice()));
+			
+			if(includeHover){
+				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
+			} else {
+				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT));
+			}
+		}
 	}
 	
 	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();

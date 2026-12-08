@@ -146,6 +146,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * Registers is a shop trade offer
 	 */
 	public void registerShopTrade(TradeOffer offer) {
+		if(TradeOffer.EMPTY.getId().equals(offer.getId())){
+			return;
+		}
 		scheduler.runAsync(_ -> {
 			try(var ps = getConnection().prepareStatement("""
 					INSERT INTO shop_trade_offers
@@ -348,7 +351,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			logger().error("Error while creating legacy shops", e);
 		}
 	}
-
 	
 	@SuppressWarnings("unused")
 	private void dropColumnIfExists(Connection connection, String table, String column) throws SQLException {

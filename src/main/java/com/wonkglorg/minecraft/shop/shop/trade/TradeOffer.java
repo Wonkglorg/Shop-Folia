@@ -50,6 +50,11 @@ public class TradeOffer{
 	
 	private boolean needsSaving = false;
 	
+	/**
+	 * Used as a placeholder when an empty offer is needed.
+	 */
+	public static final TradeOffer EMPTY = new TradeOffer(null, UUID.randomUUID(), TradeType.SELL, 0, 0, 0, null, null);
+	
 	public TradeOffer(AbstractShop parent,
 					  UUID id,
 					  TradeType type,

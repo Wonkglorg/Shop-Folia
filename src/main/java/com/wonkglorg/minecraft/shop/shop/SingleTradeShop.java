@@ -51,11 +51,31 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	}
 	
 	public double getPrice() {
+		if(trade == null){
+			return 0;
+		}
 		return trade.getPrice();
 	}
 	
 	public int getAmount() {
+		if(trade == null){
+			return 0;
+		}
 		return trade.getAmount();
+	}
+	
+	public int getStock() {
+		if(trade == null){
+			return 0;
+		}
+		return trade.getStock();
+	}
+	
+	public TradeType getTradeType() {
+		if(trade == null){
+			return TradeType.SELL;
+		}
+		return trade.getType();
 	}
 	
 	/**

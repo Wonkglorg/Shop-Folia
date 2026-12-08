@@ -104,7 +104,7 @@ public class ShopListener implements Listener{
 				
 				long total = (long) singleTradeShop.getTrade().getPrice() * transactionCount;
 				
-				if(shop.getType() == TradeType.BUY){
+				if(singleTradeShop.getTradeType() == TradeType.BUY){
 					totalSpending += total;
 				} else {
 					totalEarning += total;
@@ -118,7 +118,7 @@ public class ShopListener implements Listener{
 			
 			for(TradeState type : TradeState.values()){
 				
-				List<AbstractSignShop> group = grouped.get(type);
+				List<AbstractShop> group = grouped.get(type);
 				
 				if(group == null || group.isEmpty()){
 					continue;
