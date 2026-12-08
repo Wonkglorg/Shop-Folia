@@ -28,6 +28,7 @@ import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowe
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToChangeTrustShops;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToChangeTrustShopsOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -535,7 +536,7 @@ public class ShopCommand extends AbstractCommand{
 			return -1;
 		}
 		
-		AbstractSignShop shop = shopManager().getAllShops().get(shopId);
+		AbstractShop shop = shopManager().getAllShops().get(shopId);
 		
 		if(shop == null){
 			lang.request("command.shop.debug.shop.not-found").replace("%shop-id%", shopIdString).sendToAudience(sender);
@@ -576,7 +577,6 @@ public class ShopCommand extends AbstractCommand{
 				.replace("%banned-players%",String.join(",",shop.getBannedPlayers().stream().map(Object::toString).toList()))
 				.replace("%trusted-players%",String.join(",",shop.getTrustedPlayers().stream().map(Object::toString).toList()))
 				.replace("%performing-transaction%", shop.isPerformingTransaction())
-				.replace("%fake-sign%", shop.isFakeSign())
 				.replace("%facing%", shop.getFacing())
 				.replace("%price%", shop.getPriceFormatted())
 				.replace("%amount%", shop.getAmount())

@@ -15,19 +15,21 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Iterator;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Defines a shop that has a single trade to offer.
  */
-public non-sealed abstract class SingleTradeShop extends AbstractShop{
+public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	/**
 	 * The trade this shop offers
 	 */
 	@Getter
 	protected TradeOffer trade;
 	
-	public SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
+	protected SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
 		super(id, creationDate, owner, isAdmin, type, location);
 	}
 	
@@ -175,5 +177,10 @@ public non-sealed abstract class SingleTradeShop extends AbstractShop{
 			   ", isPerformingTransaction=" +
 			   isPerformingTransaction +
 			   '}';
+	}
+	
+	@Override
+	public @NotNull Iterator<TradeOffer> iterator() {
+		return Set.of(trade).iterator();
 	}
 }

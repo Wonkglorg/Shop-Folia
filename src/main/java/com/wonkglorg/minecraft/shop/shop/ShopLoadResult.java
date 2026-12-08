@@ -8,6 +8,10 @@ public enum ShopLoadResult{
 	UNKNOWN_ERROR(true),
 	INVALID_CONTAINER(true),
 	NO_ENTITY_PRESENT(true),
+	/**
+	 * If a shop with the same id or at the same location is already present indicating a wrong registration
+	 */
+	SHOP_ALREADY_PRESENT(true),
 	OK(false);
 	
 	/**

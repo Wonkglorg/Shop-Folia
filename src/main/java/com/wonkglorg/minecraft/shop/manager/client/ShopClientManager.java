@@ -92,8 +92,8 @@ public class ShopClientManager{
 	/**
 	 * Forces an update to this shop for all players in range of {@link SettingsConfig#getMaxShopProcessingDistanceChunks()}, In all {@link ShopClientListener} registered to this manager
 	 */
-	public void updateShop(AbstractSignShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+	public void updateShop(AbstractShop shop) {
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
 				listener.onShopCleanup(player, shop);
@@ -130,8 +130,8 @@ public class ShopClientManager{
 	/**
 	 * Forces a cleanup for this shop for all players in view
 	 */
-	public void cleanupShop(AbstractSignShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+	public void cleanupShop(AbstractShop shop) {
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			for(var listener : listeners){
 				listener.onShopCleanup(player, shop);
@@ -147,8 +147,8 @@ public class ShopClientManager{
 	/**
 	 * Forces the shop to be added as if it was just entering the players radius, this will call {@link ShopClientListener#onShopEnter(Player, AbstractShop)}, make sure the shop is cleaned up beforehand otherwise client packets might be leftover
 	 */
-	public void addShop(AbstractSignShop shop) {
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+	public void addShop(AbstractShop shop) {
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			//add shops to currently visible list otherwise it will spawn another time
 			for(var listener : listeners){
@@ -164,9 +164,9 @@ public class ShopClientManager{
 	 * @param service the service to call the update for
 	 * @param shop the shop to update
 	 */
-	public <T extends ShopClientListener> void updateShop(Class<T> service, AbstractSignShop shop) {
+	public <T extends ShopClientListener> void updateShop(Class<T> service, AbstractShop shop) {
 		T listener = getListener(service);
-		var nearbyPlayers = shop.getSignLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
+		var nearbyPlayers = shop.getLocation().getNearbyPlayers(plugin.getSettingsConfig().getMaxShopProcessingDistanceBlocks());
 		for(var player : nearbyPlayers){
 			listener.onShopCleanup(player, shop);
 			listener.onShopEnter(player, shop);

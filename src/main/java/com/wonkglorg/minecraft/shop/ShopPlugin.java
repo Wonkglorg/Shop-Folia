@@ -132,7 +132,7 @@ public class ShopPlugin extends JavaPlugin{
 		
 		//save any remaining shops (usually not required but just in case)
 		if(shopmanager != null){
-			shopmanager.saveAllShops();
+			shopManager().cacheShopTradeStates();
 		}
 		
 		if(shopDatabase() != null){
@@ -150,7 +150,7 @@ public class ShopPlugin extends JavaPlugin{
 		logger.setLogLevel(settingsConfig.getLogLevel());
 		langManager.silentLoad();
 		shopmanager.reload();
-		shopDatabase().updateCurrencyIfChanged(settingsConfig.getCurrencyType(),itemConfig.getCurrencyItem());
+		shopDatabase().updateCurrencyIfChanged(settingsConfig.getCurrencyType(), itemConfig.getCurrencyItem());
 	}
 	
 	private boolean setupEconomy() {

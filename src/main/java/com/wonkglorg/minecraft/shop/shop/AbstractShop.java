@@ -10,6 +10,7 @@ import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
@@ -39,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The base class of every trader. Implements a variety of methods and fields that every valid trade has to contain.
  */
-public abstract sealed class AbstractShop permits MultiTradeShop, SingleTradeShop{
+public abstract sealed class AbstractShop implements Iterable<TradeOffer> permits MultiTradeShop, SingleTradeShop{
 	
 	/**
 	 * Static reference used for all admin shop owners

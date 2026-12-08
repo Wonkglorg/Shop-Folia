@@ -4,7 +4,9 @@ import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -20,7 +22,7 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	@Getter
 	protected final Map<UUID, TradeOffer> trades = new ConcurrentHashMap<>();
 	
-	public MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
+	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
 		super(id, creationDate, owner, isAdmin, shopType, location);
 	}
 	
@@ -84,5 +86,10 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 			   ", isPerformingTransaction=" +
 			   isPerformingTransaction +
 			   '}';
+	}
+	
+	@Override
+	public @NotNull Iterator<TradeOffer> iterator() {
+		return trades.values().iterator();
 	}
 }

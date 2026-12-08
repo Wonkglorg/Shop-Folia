@@ -48,11 +48,7 @@ CREATE TABLE IF NOT EXISTS shop_settings
     -- the value of the setting
     value       TEXT,
 
-    PRIMARY KEY (shop_uuid, setting_key),
-
-    FOREIGN KEY (shop_uuid)
-        REFERENCES shop_metas (shop_uuid)
-        ON DELETE CASCADE
+    PRIMARY KEY (shop_uuid, setting_key)
 );
 -- users that are banned from using a specific shop
 CREATE TABLE IF NOT EXISTS shop_bans
@@ -63,15 +59,7 @@ CREATE TABLE IF NOT EXISTS shop_bans
     -- The user banned
     player_uuid TEXT NOT NULL,
 
-    PRIMARY KEY (shop_uuid, player_uuid),
-
-    FOREIGN KEY (shop_uuid)
-        REFERENCES shop_metas (shop_uuid)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (player_uuid)
-        REFERENCES players (uuid)
-        ON DELETE CASCADE
+    PRIMARY KEY (shop_uuid, player_uuid)
 );
 
 -- users that are trusted in another shop
@@ -83,15 +71,7 @@ CREATE TABLE IF NOT EXISTS shop_trusts
     -- The user banned
     player_uuid TEXT NOT NULL,
 
-    PRIMARY KEY (shop_uuid, player_uuid),
-
-    FOREIGN KEY (shop_uuid)
-        REFERENCES shop_metas (shop_uuid)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (player_uuid)
-        REFERENCES players (uuid)
-        ON DELETE CASCADE
+    PRIMARY KEY (shop_uuid, player_uuid)
 );
 
 --this table stores every transaction a player has done with a shop
@@ -107,11 +87,7 @@ CREATE TABLE IF NOT EXISTS transactions
     -- if the transaction was gambling shows the reward the user got from gambling
     gamble_reward     TEXT    NULL,
     -- How many trades were done within this one transaction with the shop
-    transaction_count INTEGER NOT NULL DEFAULT 1,
-
-    FOREIGN KEY (trade_uuid)
-        REFERENCES trades (trade_uuid)
-        ON DELETE CASCADE
+    transaction_count INTEGER NOT NULL DEFAULT 1
 );
 
 --lookups for the purchaser
@@ -181,7 +157,7 @@ SELECT 'TRANSACTION'    AS source_type,
        s.shop_z         AS z
 
 FROM transactions t
-         JOIN trades tr
+         JOIN shop_trade_offers tr
               ON tr.trade_uuid = t.trade_uuid
          JOIN shop_metas s
               ON s.shop_uuid = tr.shop_uuid

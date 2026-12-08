@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.event.vendor.chest;
+package com.wonkglorg.minecraft.shop.event.vendor.sign;
 
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
