@@ -27,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -41,10 +42,6 @@ public class GambleShop extends AbstractSignShop{
 	 * Last rolled item
 	 */
 	private ItemStack lastRolledItem = null;
-	/**
-	 * Index of the next item to give out when a player successfully completes a transaction with this shop
-	 */
-	private int index = 0;
 	public int amount = 0;
 	
 	public GambleShop(UUID shopId, Location signLoc, UUID player, long creationDate, DisplayType type) {
@@ -94,7 +91,7 @@ public class GambleShop extends AbstractSignShop{
 	 * Rolls the next random item from the gambling pool
 	 */
 	public @Nullable ItemStack rollNextItem() {
-		index = randomIndex();
+		int index = randomIndex();
 		if(gambleItems.isEmpty()){
 			lastRolledItem = null;
 			return null;
@@ -186,5 +183,21 @@ public class GambleShop extends AbstractSignShop{
 			case ITEM -> new ItemCurrencyTransaction(party, cachedParty, amount, getPrice(), itemStack, getCurrencyItem(), getCondensedCurrencies());
 			case EXPERIENCE -> new ExpirienceTransaction(party, cachedParty, amount, getPrice(), itemStack);
 		};
+	}
+	
+	@Override
+	public boolean equals(Object o) {
+		if(!(o instanceof GambleShop that)){
+			return false;
+		}
+		if(!super.equals(o)){
+			return false;
+		}
+		return amount == that.amount && Objects.equals(gambleItems, that.gambleItems) && Objects.equals(lastRolledItem, that.lastRolledItem);
+	}
+	
+	@Override
+	public int hashCode() {
+		return Objects.hash(super.hashCode(), gambleItems, lastRolledItem, amount);
 	}
 }

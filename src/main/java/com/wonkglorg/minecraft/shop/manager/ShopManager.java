@@ -517,7 +517,7 @@ public class ShopManager{
 					future.complete(ShopLoadResult.SHOP_ALREADY_PRESENT);
 					return;
 				}
-				database.registerShop(shop);
+				database.registerShopMeta(shop);
 				database.logAction(shop.getOwner(), shop, ShopActionType.INIT);
 				//schedules shop client updates one tick after creation, otherwise the initial "load" method of shops sometimes takes priority in showing the default shop state instead
 				plugin.getFoliaLib().getScheduler().runAtLocationLater(shop.getLocation(), _ -> shopClientManager.updateShop(shop), 1);

@@ -158,7 +158,7 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	@Override
 	public TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
 		if(trade != null){
-			shopManager().getDatabase().markTradeAsExpired(trade);
+			shopManager().getDatabase().markTradeAsRemoved(trade);
 		}
 		var newTrade = new TradeOffer(type, amount, price, item, secondaryItem);
 		shopManager().getDatabase().registerShopTrade(newTrade);

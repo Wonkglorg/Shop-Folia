@@ -59,7 +59,7 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	public void removeTrade(UUID tradeId) {
 		TradeOffer trade = trades.get(tradeId);
 		if(trade != null){
-			shopManager().getDatabase().markTradeAsExpired(trade);
+			shopManager().getDatabase().markTradeAsRemoved(trade);
 		}
 	}
 	

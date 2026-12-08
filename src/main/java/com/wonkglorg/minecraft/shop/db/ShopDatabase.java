@@ -8,6 +8,8 @@ import com.wonkglorg.minecraft.command.paged.PageResult;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.command.subcommand.ShopLookupSubCommand.ShopHistoryAction;
+import static com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult.FAIL;
+import static com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
@@ -20,6 +22,7 @@ import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.ALL_SETTINGS;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
+import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.date.DateType;
 import com.wonkglorg.minecraft.util.date.DurationBuilder;
 import static net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger;
@@ -52,20 +55,6 @@ import java.util.logging.Level;
 
 public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	
-	private static final String PURCHASE_STATS_SQL = """
-			SELECT
-			    trade_uuid,
-			    SUM(transaction_count) AS total_purchases,
-			    MAX(timestamp) AS last_purchase
-			FROM transactions
-			WHERE purchaser_uuid = ?
-			GROUP BY trade_uuid
-			""";
-	
-	private static final String INSERT_SHOP_SETTING_SQL = """
-			INSERT INTO shop_settings(shop_uuid,setting_key,value) VALUES(?,?,?) ON CONFLICT DO UPDATE SET value = EXCLUDED.value
-			""";
-	
 	public static final String TRANSACTION_STATS_SQL = """
 			SELECT
 			    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day1,
@@ -94,12 +83,14 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			""";
 	
 	private final ShopPlugin plugin;
+	private final ShopLogger logger;
 	private final PlatformScheduler scheduler;
 	
 	public ShopDatabase(ShopPlugin plugin) throws SQLException, IOException {
 		super(new FileDataSource(DatabaseType.SQLITE, plugin.getDataPath().resolve("data", "shop.db")));
 		this.plugin = plugin;
 		this.scheduler = plugin.getFoliaLib().getScheduler();
+		this.logger = ShopPlugin.logger();
 		migrateLegacyDatabase();
 		initDB();
 		addPlayer(AdminOfflinePlayer.getAdminUUID(), "admin");
@@ -108,99 +99,127 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	public void initDB() throws SQLException, IOException {
 		loadSqlStatements(plugin.getResource("db-setup.sql"), "");
 	}
-	//todo distinction beetwen register shop and register trade offers? Should be seperated and labelled as such
+	
+	/**
+	 * The result of a database action
+	 */
+	public enum DatabaseResult{
+		/**
+		 * If FAIL returned the runtime application should either roll back or attempt another try, as the data is not persist over restarts.
+		 */
+		FAIL,
+		/**
+		 * The database was able to write the data.
+		 */
+		SUCCESS
+	}
 	
 	/**
 	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing, this does NOT insert the trade offers ascociated with the shop these need to be added using {@link #registerShopTrade}
 	 *
 	 * @param shop the shop to insert
+	 * @return A future containing the state of the request
 	 */
-	public void registerShop(AbstractShop shop) {
-		try(var ps = getConnection().prepareStatement("""
-				INSERT INTO shop_metas
-				(shop_uuid, owner_uuid,  shop_type, creation_time, display_type, shop_world, shop_x, shop_y, shop_z)
-				VALUES (?,?,?,?,?,?,?,?,?)
-				ON CONFLICT(shop_uuid) DO NOTHING;
-				""")){
-			ps.setString(1, shop.getId().toString());
-			ps.setString(2, shop.getOwnerUUID().toString());
-			ps.setString(3, shop.getShopType().toString().toUpperCase());
-			ps.setLong(4, shop.getCreationDate());
-			if(shop instanceof AbstractSignShop chestShop){
-				ps.setString(5, chestShop.getDisplay().getType().toString().toUpperCase());
-			} else {
-				ps.setString(5, null);
+	public CompletableFuture<DatabaseResult> registerShopMeta(AbstractShop shop) {
+		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
+		scheduler.runAsync(_ -> {
+			try(var ps = getConnection().prepareStatement("""
+					INSERT INTO shop_metas
+					(shop_uuid, owner_uuid,  shop_type, creation_time, display_type, shop_world, shop_x, shop_y, shop_z)
+					VALUES (?,?,?,?,?,?,?,?,?)
+					""")){
+				ps.setString(1, shop.getId().toString());
+				ps.setString(2, shop.getOwnerUUID().toString());
+				ps.setString(3, shop.getShopType().toString().toUpperCase());
+				ps.setLong(4, shop.getCreationDate());
+				if(shop instanceof AbstractSignShop chestShop){
+					ps.setString(5, chestShop.getDisplay().getType().toString().toUpperCase());
+				} else {
+					ps.setString(5, null);
+				}
+				Location location = shop.getLocation();
+				ps.setString(6, location.getWorld().getName());
+				ps.setDouble(7, location.getX());
+				ps.setDouble(8, location.getY());
+				ps.setDouble(9, location.getZ());
+				int executed = ps.executeUpdate();
+				if(executed == 1){
+					logger.severe("No rows were affected when inserting shop meta! " + shop);
+				}
+				future.complete(executed == 1 ? SUCCESS : FAIL);
+			} catch(SQLException e){
+				logger().error("Error while inserting shop meta", e);
+				future.complete(FAIL);
 			}
-			Location location = shop.getLocation();
-			ps.setString(6, location.getWorld().getName());
-			ps.setDouble(7, location.getX());
-			ps.setDouble(8, location.getY());
-			ps.setDouble(9, location.getZ());
-			ps.executeUpdate();
-			
-			for(TradeOffer trade : shop){
-				registerShopTrade(trade);
-			}
-		} catch(SQLException e){
-			logger().error("Error while inserting shop meta", e);
-		}
+		});
+		return future;
 	}
 	
 	/**
 	 * Registers is a shop trade offer
+	 *
+	 * @return A future containing the state of the request
 	 */
-	public void registerShopTrade(TradeOffer offer) {
-		if(offer == null){
-			return;
-		}
-		try(var ps = getConnection().prepareStatement("""
-				INSERT INTO shop_trade_offers
-				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
-				VALUES (?,?,?,?,?,?,?,?,?,?,?)
-				ON CONFLICT(trade_uuid) DO NOTHING;
-				""")){
-			ps.setString(1, offer.getShop().getId().toString());
-			ps.setString(2, offer.getTradeId().toString());
-			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
-			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
-			ps.setDouble(5, offer.getPrice());
-			ps.setInt(6, offer.getAmount());
-			ps.setInt(7, offer.getStock());
-			ps.setString(8, offer.getTradeState().toString().toUpperCase());
-			ps.setInt(9, offer.getPendingPayoutCount());
-			ps.setString(10, offer.getType().toString().toUpperCase());
-			ps.setLong(11, offer.getCreationDate());
-			ps.executeUpdate();
-		} catch(SQLException e){
-			logger().error("Error while inserting shop trade offer", e);
-		}
+	public CompletableFuture<DatabaseResult> registerShopTrade(@NotNull TradeOffer offer) {
+		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
+		scheduler.runAsync(_ -> {
+			try(var ps = getConnection().prepareStatement("""
+					INSERT INTO shop_trade_offers
+					(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
+					VALUES (?,?,?,?,?,?,?,?,?,?,?)
+					""")){
+				ps.setString(1, offer.getShop().getId().toString());
+				ps.setString(2, offer.getTradeId().toString());
+				ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
+				ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
+				ps.setDouble(5, offer.getPrice());
+				ps.setInt(6, offer.getAmount());
+				ps.setInt(7, offer.getStock());
+				ps.setString(8, offer.getTradeState().toString().toUpperCase());
+				ps.setInt(9, offer.getPendingPayoutCount());
+				ps.setString(10, offer.getType().toString().toUpperCase());
+				ps.setLong(11, offer.getCreationDate());
+				int executed = ps.executeUpdate();
+				if(executed == 1){
+					logger.severe("No rows were affected when inserting shop trade! " + offer);
+				}
+				future.complete(executed == 1 ? SUCCESS : FAIL);
+			} catch(SQLException e){
+				logger().error("Error while inserting shop trade offer", e);
+				future.complete(FAIL);
+			}
+		});
+		return future;
 	}
 	
-	public void markTradeAsExpired(TradeOffer offer) {
-		if(offer == null){
-			return;
-		}
-		try(var ps = getConnection().prepareStatement("""
-				INSERT INTO shop_trade_offers
-				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
-				VALUES (?,?,?,?,?,?,?,?,?,?,?)
-				ON CONFLICT(trade_uuid) DO NOTHING;
-				""")){
-			ps.setString(1, offer.getShop().getId().toString());
-			ps.setString(2, offer.getTradeId().toString());
-			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
-			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
-			ps.setDouble(5, offer.getPrice());
-			ps.setInt(6, offer.getAmount());
-			ps.setInt(7, offer.getStock());
-			ps.setString(8, offer.getTradeState().toString().toUpperCase());
-			ps.setInt(9, offer.getPendingPayoutCount());
-			ps.setString(10, offer.getType().toString().toUpperCase());
-			ps.setLong(11, offer.getCreationDate());
-			ps.executeUpdate();
-		} catch(SQLException e){
-			logger().error("Error while inserting shop trade offer", e);
-		}
+	/**
+	 * Marks a trade as removed making it no longer a valid trade to use on a shop
+	 *
+	 * @param tradeId the trade id
+	 * @return A future containing the state of the request
+	 */
+	public CompletableFuture<DatabaseResult> markTradeAsRemoved(@NotNull UUID tradeId) {
+		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
+		scheduler.runAsync(_ -> {
+			try(var ps = getConnection().prepareStatement("""
+						UPDATE shop_trade_offers
+						   SET destroy_time = ?
+						 WHERE trade_uuid = ?
+					""")){
+				ps.setLong(1, System.currentTimeMillis());
+				ps.setString(2, tradeId.toString());
+				int executed = ps.executeUpdate();
+				if(executed == 1){
+					logger.severe("Unable to mark trade as expired! " + tradeId);
+				}
+				future.complete(executed == 1 ? SUCCESS : FAIL);
+			} catch(SQLException e){
+				logger().error("Error while in ting shop trade offer", e);
+				future.complete(FAIL);
+			}
+		});
+		
+		return future;
 	}
 	
 	/**
@@ -1034,7 +1053,15 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 														 Map<UUID, Integer> totalPurchasesPerTrade,
 														 Map<UUID, Long> lastPurchaseTimePerTrade) {
 		return CompletableFuture.runAsync(() -> {
-			try(var ps = getConnection().prepareStatement(PURCHASE_STATS_SQL)){
+			try(var ps = getConnection().prepareStatement("""
+					SELECT
+					    trade_uuid,
+					    SUM(transaction_count) AS total_purchases,
+					    MAX(timestamp) AS last_purchase
+					FROM transactions
+					WHERE purchaser_uuid = ?
+					GROUP BY trade_uuid
+					""")){
 				ps.setString(1, playerUuid.toString());
 				
 				try(var resultSet = ps.executeQuery()){
@@ -1054,7 +1081,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	
 	public <T> void addSetting(AbstractShop abstractShop, Setting<T> setting, T value) {
 		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement(INSERT_SHOP_SETTING_SQL)){
+			try(var ps = getConnection().prepareStatement("""
+					INSERT INTO shop_settings(shop_uuid,setting_key,value) VALUES(?,?,?) ON CONFLICT DO UPDATE SET value = EXCLUDED.value
+					""")){
 				ps.setString(1, abstractShop.getId().toString());
 				ps.setString(2, setting.getKey());
 				ps.setString(3, value == null ? null : value.toString());
