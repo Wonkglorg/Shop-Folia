@@ -12,7 +12,7 @@ import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import com.wonkglorg.minecraft.util.date.DurationBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import lombok.Getter;

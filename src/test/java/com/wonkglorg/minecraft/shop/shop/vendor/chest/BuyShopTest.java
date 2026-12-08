@@ -24,7 +24,7 @@ public class BuyShopTest extends TestBase implements ShopTestable{
 	public void canCreateShop() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
-		assertSame(TradeType.BUY, shop.getType());
+		assertSame(TradeType.BUY, shop.getShopType());
 		assertEquals(1, shop.amount);
 		assertEquals(1.0, shop.price);
 		assertFalse(shop.isAdmin());

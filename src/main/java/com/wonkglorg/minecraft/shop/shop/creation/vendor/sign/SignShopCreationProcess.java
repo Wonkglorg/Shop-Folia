@@ -1,21 +1,14 @@
 package com.wonkglorg.minecraft.shop.shop.creation.vendor.sign;
 
-import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
-import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
-import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser.CreationMatch;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.util.Components;
 import lombok.Getter;
@@ -23,15 +16,12 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
-import org.bukkit.block.sign.Side;
-import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
-public class SignCreationProcess extends ShopCreationProcess{
+public class SignShopCreationProcess extends ShopCreationProcess{
 	
 	/**
 	 * The sign this shop is related to
@@ -67,11 +57,10 @@ public class SignCreationProcess extends ShopCreationProcess{
 	 */
 	protected boolean isFakeSign = false;
 	
-	public SignCreationProcess(Player player, Sign sign, Block container, BlockFace signDirection) {
+	public SignShopCreationProcess(Player player, Sign sign, Block container) {
 		super(player, sign.getLocation());
 		this.sign = sign;
 		this.container = container;
-		this.signDirection = signDirection;
 	}
 	
 	/**
@@ -193,29 +182,13 @@ public class SignCreationProcess extends ShopCreationProcess{
 	
 	@Override
 	public AbstractSignShop createShop() {
-		final AbstractSignShop shop = AbstractSignShop.create(shopId,
+		return AbstractSignShop.create(shopId,
 				sign.getLocation(),
 				player.getUniqueId(),
 				type,
 				adminShop,
 				System.currentTimeMillis(),
 				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
-		
-		shop.setInitialTrade(shopId, type, System.currentTimeMillis(), amount, price, itemStack, secondaryStack);
-		try{
-			ShopLoadResult result = shop.loadFromRegionThread(); //wait for the result of the shop loading.
-			if(result.isIndicatedRemoval()){
-				logger().warning("Shop creation failed, unable to load the shop. Aborting shop creation."); // only seen this happen in tests
-				return null;
-			}
-			shop.updateSign();
-			finishedInitialisation = true;
-			return shop;
-		} catch(Exception e){
-			logger().severe("Unable to create Shop from creation process", e);
-			Thread.currentThread().interrupt();
-			return null;
-		}
 	}
 	
 	@Override

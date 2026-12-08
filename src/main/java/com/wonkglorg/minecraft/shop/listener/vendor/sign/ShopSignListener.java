@@ -15,12 +15,14 @@ import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
-import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignShopCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
+import com.wonkglorg.minecraft.shop.shop.trade.creation.vendor.sign.SignShopTradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
@@ -29,6 +31,7 @@ import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.Components;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -68,6 +71,7 @@ import java.util.stream.Collectors;
 /**
  * Listener specific for shop chest related events
  */
+@Slf4j
 public class ShopSignListener implements Listener{
 	
 	private final ShopPlugin plugin;
@@ -108,8 +112,8 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		if(shopManager.isCreatingShop(player)){
-			logger.debug("CANCEL: Player already creating shop");
+		if(shopManager.isCreatingTrade(player)){
+			logger.debug("CANCEL: Player already creating trade");
 			logger.debug("====POTENTIAL SHOP CREATION CANCEL====");
 			//player is already creating another shop do nothing here
 			return;
@@ -131,7 +135,7 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		final SignCreationProcess process = new SignCreationProcess(player, sign, chest, signDirection);
+		final SignShopCreationProcess process = new SignShopCreationProcess(player, sign, chest);
 		if(!process.readSignLines(event.lines())){
 			logger.debug("Error reading sign lines");
 			logger.debug("====SHOP CREATION CANCEL====");
@@ -167,20 +171,37 @@ public class ShopSignListener implements Listener{
 			e.setCancelled(true);
 			return;
 		}
-		shopManager.getDatabase().logAction(player, process.getShopId(), ShopActionType.CREATE);
+		AbstractSignShop shop = process.createShop();
+		shopManager.getDatabase().logAction(player, shop.getId(), ShopActionType.CREATE);
+		var signShopTradeCreationProcess = new SignShopTradeCreationProcess(player, shop, process.getType());
+		signShopTradeCreationProcess.setAmount(process.getAmount());
+		signShopTradeCreationProcess.setPrice(process.getPrice());
 		
+		//if its a gamble shop we wait for no item so complete the initialization right away
 		if(process.getType() == TradeType.GAMBLE){
 			event.setCancelled(true);
-			if(shopManager.signShopInitialisation(process, player, ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem())){
-				logger.debug("=====SHOP CREATION SUCCESS====");
-			} else {
+			var validationResult = signShopTradeCreationProcess.addItem(ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem(), player);
+			if(validationResult != TradeCreationValidationResult.SUCCESS){
+				
+				//throw some error message
+				logger.debug("Unable to create trade reason " + validationResult);
 				logger.debug("====SHOP CREATION CANCEL====");
+				return;
 			}
+			TradeOffer offer = signShopTradeCreationProcess.createOffer();
+			//set the offer reference into the shop
+			shopManager.registerShop(shop).thenAccept(r -> {
+				if(!r.isIndicatedRemoval()){
+					logger.debug("=====SHOP CREATION SUCCESS====");
+				}
+				logger.debug("Unable to register shop: " + r);
+				logger.debug("====SHOP CREATION FAIL====");
+			});
 			return;
 		}
 		
-		shopManager.addPlayerShopCreation(player, process);
-		process.updateSignText();
+		shopManager.addPlayerTradeCreation(player, signShopTradeCreationProcess);
+		signShopTradeCreationProcess.updateSignText();
 		lang.request("interaction.success." + process.getType() + ".initialize").sendToAudience(player);
 		logger.debug("=====SHOP CREATION SUCCESS====");
 	}
@@ -216,9 +237,9 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		ShopCreationProcess process = shopManager.getShopCreationProcess(player);
+		var process = shopManager.getTradeCreationProcess(player);
 		
-		if(!(process instanceof SignCreationProcess signProcess)){
+		if(!(process instanceof SignShopTradeCreationProcess signProcess)){
 			logger.debug("Current player process is not a sign process");
 			logger.debug("====SHOP INITIALISATION CANCEL====");
 			return;
@@ -226,13 +247,12 @@ public class ShopSignListener implements Listener{
 		
 		logger.debug("Current player process data: " + process);
 		
-		if(!signProcess.getSign().getLocation().equals(event.getClickedBlock().getLocation())){
+		if(!signProcess.getShop().getLocation().equals(event.getClickedBlock().getLocation())){
 			logger.debug("Click was not on the shop creations sign");
 			logger.debug("====SHOP INITIALISATION CANCEL====");
 			return;
 		}
 		
-		//creative selection listener will handle if item is null
 		ItemStack item = event.getItem();
 		if(item == null || item.getType() == Material.AIR){
 			logger.debug("Air is not an allowed item");
@@ -244,10 +264,24 @@ public class ShopSignListener implements Listener{
 		
 		logger.debug("Clicked using " + item);
 		event.setCancelled(true);
-		if(shopManager.signShopInitialisation(signProcess, player, item)){
-			logger.debug("====SHOP INITIALISATION DONE====");
-		} else {
-			logger.debug("====SHOP INITIALISATION CANCEL====");
+		var result = process.addItem(item, player);
+		if(result.failed()){
+			
+			return;
+		}
+		
+		if(process.isCompleted()){
+			TradeOffer offer = signProcess.createOffer();
+			AbstractSignShop shop = signProcess.getShop();
+			shop.setInitialTrade(offer);
+			shopManager.registerShop(shop).thenAccept(r -> {
+				if(r.isIndicatedRemoval()){
+					logger.debug("====SHOP INITIALISATION CANCEL====");
+					return;
+				}
+				
+				logger.debug("====SHOP INITIALISATION DONE====");
+			});
 		}
 	}
 	
@@ -341,18 +375,17 @@ public class ShopSignListener implements Listener{
 		if(b.getBlockData() instanceof WallSign){
 			AbstractSignShop shop = shopManager.getShopBySign(b.getLocation());
 			if(shop == null){
-				var process = shopManager.getShopCreationProcessForSign(b.getLocation());
+				var process = shopManager.getTradeCreationProcessForSign(b.getLocation());
 				if(process == null){
 					logger.debug("Broken sign is not a shop in creation process");
 					return;
 				}
-				if(!process.getPlayerUUID().equals(event.getPlayer().getUniqueId())){
+				if(!process.getPlayer().getUniqueId().equals(event.getPlayer().getUniqueId())){
 					logger.debug("Broken sign was in shop creation process by another player, cancelling");
 					event.setCancelled(true);
 					return;
 				}
-				//this only happens if the shop sign in initialisation is either clicked with a blacklisted item or an empty hand, the event onShopInitialisation takes priority to this and resolves the sign with the clicked item in process
-				shopManager.cancelShopCreationProcess(player);
+				shopManager.cancelTradeCreationProcess(player);
 				return;
 			}
 			breakShopSign(event, shop);
@@ -362,7 +395,7 @@ public class ShopSignListener implements Listener{
 		if(shopManager.isAllowedContainer(b)){
 			// Shop will not exist in ShopHandler if it is in the middle of a shop creation process
 			// protect shops that are in the middle of a shop creation process from being destroyed
-			if(shopManager.isContainerInShopCreationProcess(b.getLocation())){
+			if(shopManager.isContainerInTradeCreationProcess(b.getLocation())){
 				lang.request("interaction.issues.destroy.uninitialized-chest").sendToAudience(player);
 				event.setCancelled(true); // don't break chest
 				return;
@@ -618,7 +651,7 @@ public class ShopSignListener implements Listener{
 			//extra log message if the shop is opened via the .other permission
 			if(!shop.isOwner(player.getUniqueId())){
 				if(!shop.isAdmin()){
-					lang.request("interaction.success." + shop.getType() + ".open-other")
+					lang.request("interaction.success." + shop.getShopType() + ".open-other")
 						.replace("%owner%", shop.getOwner().getName())
 						.sendToAudience(player);
 				}
@@ -668,7 +701,7 @@ public class ShopSignListener implements Listener{
 		
 		if(isOwner && !isAllowedToDestroyShop(player, shop.getTrade().getType())){
 			logger.debug("Owner %s without permission trying to break shop container".formatted(player.getName()));
-			lang.request("permission.error.destroy").replace("%shop-type%", shop.getType().toString().toLowerCase()).sendToAudience(player);
+			lang.request("permission.error.destroy").replace("%shop-type%", shop.getShopType().toString().toLowerCase()).sendToAudience(player);
 			//send an update for the sign on cancle otherwise it reverts back to the "initial sign" without the custom sending part
 			shopClientManager().updateShop(SignUpdateHandler.class, shop);
 			event.setCancelled(true);
@@ -726,9 +759,9 @@ public class ShopSignListener implements Listener{
 			}
 		}
 		if(isOwner){
-			lang.request("interaction.success." + shop.getType().toString() + ".destroy").sendToAudience(player);
+			lang.request("interaction.success." + shop.getShopType().toString() + ".destroy").sendToAudience(player);
 		} else {
-			lang.request("interaction.success." + shop.getType().toString() + ".destroy-other")
+			lang.request("interaction.success." + shop.getShopType().toString() + ".destroy-other")
 				.replace("%owner%", shop.getOwner().getName())
 				.sendToAudience(player);
 		}

@@ -125,7 +125,7 @@ public class ShopListener implements Listener{
 				}
 				
 				for(var shop : group){
-					var request = lang.request("transaction.offline-summary.entry." + shop.getType().toString().toLowerCase());
+					var request = lang.request("transaction.offline-summary.entry." + shop.getShopType().toString().toLowerCase());
 					
 					AbstractSignShop.shopPlaceholders(request, shop, true, player);
 					request.replace("%total-transactions%", transactions.get(shop.getId())).sendToAudience(player);

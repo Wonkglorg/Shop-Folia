@@ -7,6 +7,8 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
+import com.wonkglorg.minecraft.shop.shop.MultiTradeShop;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
@@ -16,7 +18,6 @@ import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationRes
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_ITEM;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_PRICE;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.SUCCESS;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -75,6 +76,7 @@ public class TradeCreationProcess{
 	 */
 	@Getter
 	private ItemStack secondaryStack = null;
+	private TradeOffer createdOffer = null;
 	
 	protected TradeCreationProcess(Player player, AbstractShop shop, TradeType type) {
 		this.player = player;
@@ -155,12 +157,16 @@ public class TradeCreationProcess{
 	}
 	
 	/**
-	 * Creates a trade offer from the provided process for the specified {@link AbstractShop} and calls {@link PlayerPostInitializeTradeOfferEvent}
+	 * Creates a trade offer from the provided process for the specified {@link AbstractShop}, calls {@link PlayerPostInitializeTradeOfferEvent} and saves it to the database.<br>
+	 * If the method was already called returns a cached copy of the created offer without calling any other events or saves.
 	 */
 	public TradeOffer createOffer() {
-		TradeOffer offer = new TradeOffer(shop, tradeId, type, creationTime, amount, price, stack, secondaryStack);
-		Bukkit.getPluginManager().callEvent(new PlayerPostInitializeTradeOfferEvent(player, offer));
-		return offer;
+		if(createdOffer != null){
+			return createdOffer;
+		}
+		createdOffer = shop.createTrade(type, amount, price, stack, secondaryStack);
+		Bukkit.getPluginManager().callEvent(new PlayerPostInitializeTradeOfferEvent(player, createdOffer));
+		return createdOffer;
 	}
 	
 	/**

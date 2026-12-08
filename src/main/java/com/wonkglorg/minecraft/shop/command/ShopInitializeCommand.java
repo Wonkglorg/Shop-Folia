@@ -8,7 +8,10 @@ import static com.wonkglorg.minecraft.shop.Constants.SHOP_PERMISSION_COMMAND;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.creation.ShopCreationProcess;
+import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import static io.papermc.paper.command.brigadier.Commands.literal;
 import io.papermc.paper.registry.RegistryAccess;
@@ -158,7 +161,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			ShopCreationProcess process = shopManager().getShopCreationProcess(player);
+			var process = shopManager().getTradeCreationProcess(player);
 			
 			if(process == null){
 				langManager().request("command.shop-initialize.no-initialisation").sendToAudience(player);
@@ -170,7 +173,21 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				langManager().request("command.shop-initialize.not-valid-item").sendToAudience(player);
 				return -1;
 			}
-			shopManager().signShopInitialisation(process, player, item.clone());
+			TradeCreationValidationResult result = process.addItem(item, player);
+			if(result.failed()){
+				//todo say stuff
+				return -1;
+			}
+			
+			if(!process.isCompleted()){
+				return -1;
+			}
+			
+			TradeOffer offer = process.createOffer();
+			AbstractShop shop = process.getShop();
+			
+			
+			shopManager().finishShopTradeCreationProcess(process, player, item.clone());
 			return 1;
 		};
 	}
@@ -214,7 +231,7 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				return -1;
 			}
 			
-			shopManager().signShopInitialisation(process, player, item.clone());
+			shopManager().finishShopTradeCreationProcess(process, player, item.clone());
 			return 1;
 		};
 	}

@@ -26,7 +26,7 @@ public class BarterShopTest extends TestBase implements ShopTestable{
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		ItemStack secondaryStack = new ItemStack(Material.GRASS_BLOCK);
 		var shop = createShop(type, price, amount, false, mainStack, secondaryStack);
-		assertSame(ShopType.SIGN, shop.getType());
+		assertSame(ShopType.SIGN, shop.getShopType());
 		assertEquals(1, shop.getTrade().getAmount());
 		assertEquals(1.0, shop.getTrade().getAmount());
 		assertFalse(shop.isAdmin());

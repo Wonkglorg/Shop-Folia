@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event;
 
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;

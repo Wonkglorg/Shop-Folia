@@ -5,10 +5,10 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.TradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import net.kyori.adventure.text.Component;
@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SignShopTradeCreationProcess extends TradeCreationProcess{
-	protected SignShopTradeCreationProcess(Player player, AbstractSignShop shop, TradeType type) {
+	public SignShopTradeCreationProcess(Player player, AbstractSignShop shop, TradeType type) {
 		super(player, shop, type);
 	}
 	

@@ -6,7 +6,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
-import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.transaction.ExpirienceTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.ItemCurrencyTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
@@ -46,8 +45,8 @@ public class GambleShop extends AbstractSignShop{
 	private int index = 0;
 	public int amount = 0;
 	
-	public GambleShop(UUID shopId, Location signLoc, UUID player, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, true, creationDate, type);
+	public GambleShop(UUID shopId, Location signLoc, UUID player, long creationDate, DisplayType type, int lastAssignedTradeId) {
+		super(shopId, signLoc, player, true, creationDate, type, lastAssignedTradeId);
 		trade.setStock(Integer.MAX_VALUE);
 	}
 	

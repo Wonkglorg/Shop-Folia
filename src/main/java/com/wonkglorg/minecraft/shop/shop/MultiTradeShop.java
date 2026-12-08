@@ -1,10 +1,12 @@
 package com.wonkglorg.minecraft.shop.shop;
 
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import lombok.Getter;
 import org.bukkit.Location;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -20,10 +22,10 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	 * The trades this merchant offers
 	 */
 	@Getter
-	protected final Map<UUID, TradeOffer> trades = new ConcurrentHashMap<>();
+	protected final Map<Integer, TradeOffer> trades = new ConcurrentHashMap<>();
 	
-	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
-		super(id, creationDate, owner, isAdmin, shopType, location);
+	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location, int lastAssignedId) {
+		super(id, creationDate, owner, isAdmin, shopType, location, lastAssignedId);
 	}
 	
 	/**
@@ -38,7 +40,7 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 			if(offer == null){
 				continue;
 			}
-			trades.put(offer.getId(), offer);
+			trades.put(offer.getTradeId(), offer);
 		}
 	}
 	
@@ -51,11 +53,27 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 		return (!trades.isEmpty());
 	}
 	
+	@Override
+	public void removeTrade(int tradeId) {
+		TradeOffer trade = trades.get(tradeId);
+		if(trade != null){
+			shopManager().getDatabase().markTradeAsExpired(trade);
+		}
+	}
+	
+	@Override
+	public TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
+		var newTrade = new TradeOffer(type, amount, price, item, secondaryItem);
+		shopManager().getDatabase().registerShopTrade(newTrade);
+		trades.put(newTrade.getTradeId(), newTrade);
+		return newTrade;
+	}
+	
 	public void addTradeOffer(TradeOffer offer) {
-		if(trades.containsKey(offer.getId())){
+		if(trades.containsKey(offer.getTradeId())){
 			throw new IllegalArgumentException("A trade offer was assigned to a shop with an id that is already present on the shop %s".formatted(this));
 		}
-		trades.put(offer.getId(), offer);
+		trades.put(offer.getTradeId(), offer);
 	}
 	
 	public void remove(UUID tradeId) {

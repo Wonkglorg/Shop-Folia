@@ -7,7 +7,6 @@ import static com.wonkglorg.minecraft.shop.manager.PlayerManager.loadFromFile;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.OfflinePlayer;
@@ -59,7 +58,7 @@ public abstract class PlayerProfile{
 		this.uuid = offlinePlayer.getUniqueId();
 		this.offlinePlayer = offlinePlayer;
 		for(var shop : getShops(offlinePlayer.getUniqueId())){
-			ownedShops.get(shop.getType()).add(shop);
+			ownedShops.get(shop.getShopType()).add(shop);
 		}
 		loadFromFile(this);
 		shopDatabase().loadShopPurchaseStats(uuid, totalPurchasesPerShop, lastPurchaseTimePerShop);
@@ -325,11 +324,11 @@ public abstract class PlayerProfile{
 		lastPurchaseTimePerShop.put(tradeId, timestamp);
 	}
 	
-	public int getPurchaseCount(TradeOffer trade) {
-		return totalPurchasesPerShop.getOrDefault(trade.getId(), 0);
+	public int getPurchaseCount(AbstractShop.TradeOffer trade) {
+		return totalPurchasesPerShop.getOrDefault(trade.getTradeId(), 0);
 	}
 	
-	public long getLastPurchaseTime(TradeOffer trade) {
-		return lastPurchaseTimePerShop.getOrDefault(trade.getId(), 0L);
+	public long getLastPurchaseTime(AbstractShop.TradeOffer trade) {
+		return lastPurchaseTimePerShop.getOrDefault(trade.getTradeId(), 0L);
 	}
 }

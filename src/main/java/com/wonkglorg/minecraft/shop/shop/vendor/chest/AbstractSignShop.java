@@ -3,7 +3,6 @@ package com.wonkglorg.minecraft.shop.shop.vendor.chest;
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
@@ -13,9 +12,6 @@ import com.wonkglorg.minecraft.shop.config.ItemConfig;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
-import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
-import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
-import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager.BlockKey;
@@ -32,8 +28,6 @@ import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
-import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
@@ -43,7 +37,6 @@ import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.AbstractDisplay;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_COOLDOWN;
-import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
@@ -80,7 +73,6 @@ import org.jetbrains.annotations.Nullable;
 import static java.lang.Boolean.TRUE;
 import java.time.Duration;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import static java.util.Objects.requireNonNull;
 import java.util.UUID;
@@ -149,8 +141,9 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 							   @NotNull UUID player,
 							   boolean admin,
 							   long creationDate,
-							   @NotNull DisplayType displayType) {
-		super(id, creationDate, player, admin, ShopType.SIGN, signLoc);
+							   @NotNull DisplayType displayType,
+							   int lastAssignedTradeId) {
+		super(id, creationDate, player, admin, ShopType.SIGN, signLoc, lastAssignedTradeId);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
 		this.creationDate = creationDate;
@@ -160,32 +153,6 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		} else {
 			this.display = AbstractDisplay.createDisplay(displayType, this);
 		}
-	}
-	
-	/**
-	 *
-	 * @param id the unique id of the shop
-	 * @param signLoc its sign location
-	 * @param player the owner of the shop
-	 * @param tradeType the type of trade this shop contains
-	 * @param creationDate when the shop was created initially
-	 * @param displayType the display type to show
-	 * @return a new abstract shop constructed with these values
-	 */
-	public static AbstractSignShop create(@NotNull UUID id,
-										  @NotNull Location signLoc,
-										  @NotNull UUID player,
-										  TradeType tradeType,
-										  boolean admin,
-										  long creationDate,
-										  @NotNull DisplayType displayType) {
-		
-		return switch(tradeType) {
-			case SELL -> new SellShop(id, signLoc, player, admin, creationDate, displayType);
-			case BUY -> new BuyShop(id, signLoc, player, admin, creationDate, displayType);
-			case BARTER -> new BarterShop(id, signLoc, player, admin, creationDate, displayType);
-			case GAMBLE -> new GambleShop(id, signLoc, player, creationDate, displayType);
-		};
 	}
 	
 	/**
@@ -321,6 +288,11 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * Recalculates and updates the shops stock
 	 */
 	public void updateStock() {
+		//if the shop is not initialized yet skip until it is initialized
+		if(!isInitialized()){
+			logger().debug("Skipping stock update, shop is not initialized yet!" + this);
+			return;
+		}
 		int oldStock = trade.getStock();
 		
 		// Update the stock
@@ -334,13 +306,26 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	/**
 	 * @return the sign represented by this shop
 	 */
-	public WallSign getSign() {
+	public WallSign getWallSign() {
 		if(!this.isChunkLoaded()){
 			return null;
 		}
 		BlockData signBlockData = signLocation.getBlock().getBlockData();
 		if(signBlockData instanceof WallSign wallSign){
 			return wallSign;
+		}
+		return null;
+	}
+	
+	/**
+	 * @return the sign represented by this shop
+	 */
+	public Sign getSign() {
+		if(!this.isChunkLoaded()){
+			return null;
+		}
+		if(signLocation.getBlock() instanceof Sign sign){
+			return sign;
 		}
 		return null;
 	}
@@ -432,12 +417,12 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * Logs the transaction between the shop and the party
 	 */
 	protected void logTransaction(TransactionParty party, int multiplier) {
-		shopDatabase().logTransaction(getTrade().getId(), System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
+		shopDatabase().logTransaction(getTrade().getTradeId(), System.currentTimeMillis(), party.getPlayer().getUniqueId(), null, multiplier);
 		
 		var profileIfLoaded = PlayerManager.getOnlineProfileIfCached(party.getPlayer().getUniqueId());
 		if(profileIfLoaded != null){
 			//update cached values for the online player
-			profileIfLoaded.recordPurchase(getTrade().getId(), System.currentTimeMillis(), multiplier);
+			profileIfLoaded.recordPurchase(getTrade().getTradeId(), System.currentTimeMillis(), multiplier);
 		}
 	}
 	
@@ -461,7 +446,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * Prints Shop info about the shop to the player in chat
 	 */
 	public void printSalesInfo(Player player) {
-		LangRequest request = langManager().request("description." + this.getType() + ".info");
+		LangRequest request = langManager().request("description." + this.getShopType() + ".info");
 		shopPlaceholders(request, this, true, player);
 		request.sendToAudience(player);
 		if(getPlugin().getSettingsConfig().isPrintHistoryWithShopInfo()){
@@ -474,7 +459,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			}
 			
 			shopDatabase().getTransactionStats(this).thenAccept(s -> {
-				LangRequest statRequest = langManager().request("description." + this.getType() + ".stats");
+				LangRequest statRequest = langManager().request("description." + this.getShopType() + ".stats");
 				shopPlaceholders(statRequest, this, true, player);
 				statRequest.replace("%1-day%", s.day1());
 				statRequest.replace("%7-day%", s.day7());
@@ -492,7 +477,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyTransaction(Player purchaser, int multiplier) {
-		LangRequest userRequest = langManager().request("transaction.success." + type + ".user");
+		LangRequest userRequest = langManager().request("transaction.success." + shopType + ".user");
 		shopPlaceholders(userRequest, this, false, purchaser);
 		double price = getTrade().getPrice();
 		userRequest.replace("%price%", formatPrice(price * multiplier));
@@ -507,7 +492,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.TRANSACTION_NOTIFICATION) == TRUE || ownerProfile.isNotifyTransaction()){
-			LangRequest ownerRequest = langManager().request("transaction.success." + type + ".owner").replace("%user%", purchaser.getName());
+			LangRequest ownerRequest = langManager().request("transaction.success." + shopType + ".owner").replace("%user%", purchaser.getName());
 			shopPlaceholders(ownerRequest, this, false, shopOwner);
 			ownerRequest.replace("%price%", formatPrice(price * multiplier));
 			ownerRequest.replace("%item-amount%", amount * multiplier);
@@ -522,7 +507,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyNoSpace(Player purchaser, int multiplier) {
-		langManager().request("transaction.issue." + type + ".shop-no-space").sendToAudience(purchaser);
+		langManager().request("transaction.issue." + shopType + ".shop-no-space").sendToAudience(purchaser);
 		OfflinePlayer shopOwner = getOwner();
 		if(!shopOwner.isOnline()){
 			return;
@@ -531,7 +516,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
-			var ownerRequest = langManager().request("transaction.issue." + type + ".owner-no-space").replace("%user%", purchaser.getName());
+			var ownerRequest = langManager().request("transaction.issue." + shopType + ".owner-no-space").replace("%user%", purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 			ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
 			ownerRequest.replace("%item-amount%", getTrade().getAmount() * multiplier);
@@ -546,7 +531,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyCooldownReached(Player purchaser, int multiplier) {
-		LangRequest request = langManager().request("transaction.issue." + type + ".player-cooldown");
+		LangRequest request = langManager().request("transaction.issue." + shopType + ".player-cooldown");
 		long remainingCooldown = this.remainingCooldownBeforeTransactionPossible(PlayerManager.getOnlineProfile(purchaser));
 		
 		//show at least 1 second cooldown
@@ -569,7 +554,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyNoStock(Player purchaser, int multiplier) {
-		langManager().request("transaction.issue." + type + ".shop-no-stock").sendToAudience(purchaser);
+		langManager().request("transaction.issue." + shopType + ".shop-no-stock").sendToAudience(purchaser);
 		OfflinePlayer shopOwner = getOwner();
 		if(!shopOwner.isOnline()){
 			return;
@@ -589,7 +574,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			
 			if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
 				
-				var ownerRequest = langManager().request("transaction.issue." + type + ".owner-no-stock").replace("%user%", purchaser.getName());
+				var ownerRequest = langManager().request("transaction.issue." + shopType + ".owner-no-stock").replace("%user%", purchaser.getName());
 				
 				ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 				ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
@@ -1057,7 +1042,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			   ", id=" +
 			   id +
 			   ", type=" +
-			   type +
+			   shopType +
 			   ", creationDate=" +
 			   creationDate +
 			   ", needsSave=" +

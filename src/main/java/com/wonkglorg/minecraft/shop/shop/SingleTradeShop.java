@@ -1,10 +1,10 @@
 package com.wonkglorg.minecraft.shop.shop;
 
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
-import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
+import static com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer.formatPrice;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_COOLDOWN;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
 import lombok.Getter;
@@ -29,8 +29,8 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	@Getter
 	protected TradeOffer trade;
 	
-	protected SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
-		super(id, creationDate, owner, isAdmin, type, location);
+	protected SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location, int lastAssignedTradeId) {
+		super(id, creationDate, owner, isAdmin, type, location, lastAssignedTradeId);
 	}
 	
 	/**
@@ -47,7 +47,7 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 		if(this.trade != null){
 			throw new IllegalArgumentException("trade initialisation attempt on a single trade shop with a trade already defined %s".formatted(this));
 		}
-		this.trade = new TradeOffer(this, id, type, creationDate, amount, price, item, secondaryItem);
+		this.trade = new TradeOffer(id, type, creationDate, amount, price, item, secondaryItem);
 	}
 	
 	public double getPrice() {
@@ -146,6 +146,22 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 		}
 		
 		return remaining;
+	}
+	
+	@Override
+	public void removeTrade(int tradeId) {
+		throw new IllegalArgumentException("Trade cannot be removed from a single trade shop use createTrade instead to replace the existing trade!");
+	}
+	
+	@Override
+	public TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
+		if(trade != null){
+			shopManager().getDatabase().markTradeAsExpired(trade);
+		}
+		var newTrade = new TradeOffer(type, amount, price, item, secondaryItem);
+		shopManager().getDatabase().registerShopTrade(newTrade);
+		trade = newTrade;
+		return trade;
 	}
 	
 	/**

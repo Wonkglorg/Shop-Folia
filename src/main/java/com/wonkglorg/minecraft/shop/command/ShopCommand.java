@@ -504,7 +504,7 @@ public class ShopCommand extends AbstractCommand{
 		
 		shopDatabase().getTransactionStats(targetShop).thenAccept(stats -> {
 			
-			LangRequest request = lang.request("command.shop.transactions.shop-entry-%s".formatted(targetShop.getType()));
+			LangRequest request = lang.request("command.shop.transactions.shop-entry-%s".formatted(targetShop.getShopType()));
 			
 			shopPlaceholders(request, targetShop, true, player);
 			
@@ -575,7 +575,7 @@ public class ShopCommand extends AbstractCommand{
 		shopPlaceholders(request, shop, true, player);
 		//@formatter:off
 		request.replace("%shop-id%", String.valueOf(shop.getId()))
-				.replace("%shop-type%", shop.getType())
+				.replace("%shop-type%", shop.getShopType())
 				.replace("%owner%", shop.getOwnerName())
 				.replace("%owner-uuid%", String.valueOf(shop.getOwnerUUID()))
 				.replace("%admin%", shop.isAdmin())
@@ -807,7 +807,7 @@ public class ShopCommand extends AbstractCommand{
 			
 			lang.request("command.shop.debug.player.shop")
 				.replace("%shop-id%", String.valueOf(shop.getId()))
-				.replace("%shop-type%", shop.getType())
+				.replace("%shop-type%", shop.getShopType())
 				.replace("%world%", location.getWorld().getName())
 				.replace("%x%", location.getBlockX())
 				.replace("%y%", location.getBlockY())

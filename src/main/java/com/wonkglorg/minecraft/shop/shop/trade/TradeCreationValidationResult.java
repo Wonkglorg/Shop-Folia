@@ -1,9 +1,22 @@
 package com.wonkglorg.minecraft.shop.shop.trade;
 
+import lombok.Getter;
+
 public enum TradeCreationValidationResult{
-	INVALID_AMOUNT,
-	INVALID_PRICE,
-	EVENT_CANCELLED,
-	INVALID_ITEM,
-	SUCCESS;
+	INVALID_AMOUNT(false),
+	INVALID_PRICE(false),
+	EVENT_CANCELLED(false),
+	INVALID_ITEM(false),
+	SUCCESS(true);
+	
+	@Getter
+	private final boolean successful;
+	
+	TradeCreationValidationResult(boolean successful) {
+		this.successful = successful;
+	}
+	
+	public boolean failed() {
+		return !successful;
+	}
 }

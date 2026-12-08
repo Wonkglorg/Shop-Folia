@@ -17,9 +17,13 @@ import com.wonkglorg.minecraft.shop.manager.PlayerNameCache;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
-import com.wonkglorg.minecraft.shop.shop.trade.TradeOffer;
-import static com.wonkglorg.minecraft.shop.shop.trade.TradeOffer.formatPrice;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
+import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.BarterShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.BuyShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.GambleShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.SellShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
 import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_LIMIT;
@@ -36,7 +40,9 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.text.DecimalFormat;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -47,6 +53,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The base class of every trader. Implements a variety of methods and fields that every valid trade has to contain.
@@ -67,13 +74,12 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	 * The type of shop
 	 */
 	@Getter
-	protected final ShopType type;
+	protected final ShopType shopType;
 	
 	/**
 	 * The millisecond time of the shops creation
 	 */
 	@Getter
-	@Setter
 	protected long creationDate;
 	
 	/**
@@ -133,7 +139,12 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	@Getter
 	protected final Location location;
 	
-	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
+	/**
+	 * The next ID to use when a new trade offer is being registered to this shop
+	 */
+	protected AtomicInteger lastAssignedTradeId;
+	
+	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location, int lastAssignedTradeId) {
 		this.id = id;
 		this.creationDate = creationDate;
 		this.isAdmin = isAdmin;
@@ -142,8 +153,24 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		} else {
 			this.owner = owner;
 		}
-		this.type = type;
+		this.shopType = shopType;
 		this.location = location;
+		this.lastAssignedTradeId = new AtomicInteger(lastAssignedTradeId);
+	}
+	
+	/**
+	 * The last id that was assigned to a trade
+	 */
+	public int getLastAssignedOfferId() {
+		return lastAssignedTradeId.get();
+	}
+	
+	/**
+	 * Increments the trade offer ID and returns the next free one for a shop trade offer
+	 */
+	private int getNextTradeOfferId() {
+		needsSave = true;
+		return lastAssignedTradeId.incrementAndGet();
 	}
 	
 	public static AbstractSignShop createSignShop(UUID id,
@@ -152,8 +179,15 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 												  boolean isAdmin,
 												  TradeType type,
 												  Location location,
-												  DisplayType displayType) {
-		return AbstractSignShop.create(id, location, owner, type, isAdmin, creationDate, displayType);
+												  DisplayType displayType,
+												  int lastAssignedTradeId) {
+		
+		return switch(type) {
+			case SELL -> new SellShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
+			case BUY -> new BuyShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
+			case BARTER -> new BarterShop(id, location, owner, isAdmin, creationDate, displayType, lastAssignedTradeId);
+			case GAMBLE -> new GambleShop(id, location, owner, creationDate, displayType, lastAssignedTradeId);
+		};
 	}
 	
 	/**
@@ -547,7 +581,8 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		
 		ItemStack barterItem = shopTrade.getSecondaryItem();
 		if(barterItem != null){
-			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%", formatPrice(shopTrade.getPrice()));
+			request.replace("%barter-item-type%", barterItem.getType().toString()).replace("%barter-item-amount%",
+					TradeOffer.formatPrice(shopTrade.getPrice()));
 			
 			if(includeHover){
 				request.replace("%barter-item%", () -> itemName(barterItem, FormatUse.TEXT).hoverEvent(getItemHover(barterItem)));
@@ -585,6 +620,160 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 			   ", isPerformingTransaction=" +
 			   isPerformingTransaction +
 			   '}';
+	}
+	
+	/**
+	 * Creates a new trade offer that is registered and assigned to the given shop, if the shop is a single trade shop replaces the old offer with the newly created one and invalidates the old one.
+	 *
+	 * @param type the type of offer
+	 * @param amount the amount the offer containers
+	 * @param price the price of the offer
+	 * @param item the item being offered
+	 * @param secondaryItem the secondary item in case of {@link TradeType#BARTER}
+	 * @return the created trade offer
+	 */
+	public abstract TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem);
+	
+	/**
+	 * Removes a trade from the shop based on the provided id. In case of {@link SingleTradeShop} this will fail, as at least one trade needs to be registered for a valid shop. Use {@link #createTrade(TradeType, int, double, ItemStack, ItemStack)} instead to replace it with a new trade.
+	 *
+	 * @param tadeId the id of the trade
+	 */
+	public abstract void removeTrade(int tradeId);
+	
+	/**
+	 * Defines an offer for a trade a shop can offer
+	 */
+	public class TradeOffer{
+		/**
+		 * The trade id in relation to the assigned shop. This is an incremental unique ID unique to the parent shop
+		 */
+		@Getter
+		private final int tradeId;
+		/**
+		 * The type of trade
+		 */
+		@Getter
+		private final TradeType type;
+		/**
+		 * When this trade offer was created
+		 */
+		@Getter
+		private final long creationDate;
+		/**
+		 * The amount this offer is trading
+		 */
+		@Getter
+		private final int amount;
+		/**
+		 * The price this offer asks for
+		 */
+		@Getter
+		private final double price;
+		/**
+		 * The traded item
+		 */
+		@Getter
+		private final ItemStack item;
+		/**
+		 * Used exclusively for {@link TradeType#BARTER}
+		 */
+		@Getter
+		private final @Nullable ItemStack secondaryItem;
+		
+		/**
+		 * Current stock amount of the trade, represents the stock since the last interaction, this might have changed and should be updated when trying to start a {@link com.wonkglorg.minecraft.shop.shop.transaction.Transaction}
+		 */
+		@Getter
+		protected int stock;
+		/**
+		 * The current state of the shop stock based on the stock amount and space in the shops inventory
+		 */
+		@Getter
+		private TradeState tradeState = OK;
+		
+		@Getter
+		private int pendingPayoutCount;
+		
+		private boolean needsSaving = false;
+		
+		protected TradeOffer(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
+			this.tradeId = getNextTradeOfferId();
+			this.type = type;
+			this.creationDate = System.currentTimeMillis();
+			this.amount = amount;
+			this.price = price;
+			this.item = item;
+			this.secondaryItem = secondaryItem;
+		}
+		
+		public AbstractShop getShop() {
+			return AbstractShop.this;
+		}
+		
+		/**
+		 *
+		 * @return te maximum multiplier this trade allows based on the item being transacted.
+		 */
+		public int getMaximumFullStackMultiplier() {
+			assert item != null;
+			int maxStackSize = item.getMaxStackSize();
+			
+			if(amount > maxStackSize){
+				return 1;
+			}
+			
+			return Math.max(1, maxStackSize / amount);
+		}
+		
+		public void setStock(int stock) {
+			if(stock != this.stock){
+				needsSaving = true;
+			}
+			this.stock = stock;
+		}
+		
+		public void setTradeState(TradeState tradeState) {
+			if(tradeState != this.tradeState){
+				needsSaving = true;
+			}
+			this.tradeState = tradeState;
+		}
+		
+		public void setPendingPayoutCount(int pendingPayoutCount) {
+			if(pendingPayoutCount != this.pendingPayoutCount){
+				needsSaving = true;
+			}
+			this.pendingPayoutCount = pendingPayoutCount;
+		}
+		
+		@Internal
+		public void setNeedsSaving(boolean needsSaving) {
+			this.needsSaving = needsSaving;
+		}
+		
+		public boolean needsSaving() {
+			return needsSaving;
+		}
+		
+		/**
+		 * Shows the price of the shop as a proper formatted string to show to players
+		 */
+		public @NotNull String getPriceFormatted() {
+			return formatPrice(price);
+		}
+		
+		/**
+		 * Formats a double to the decimal price format the shop shows
+		 */
+		public static @NotNull String formatPrice(double price) {
+			return DECIMAL_FORMAT.format(price);
+		}
+		
+		/**
+		 * Decimal Format for prices
+		 */
+		public static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.##");
 	}
 	
 }

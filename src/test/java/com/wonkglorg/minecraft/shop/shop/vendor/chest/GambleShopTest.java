@@ -29,7 +29,7 @@ public class GambleShopTest extends TestBase implements ShopTestable{
 		var shop = createGambleShop(price, amount);
 		shop.getInventory().addItem(mainStack);
 		shop.updateStock();
-		assertSame(TradeType.GAMBLE, shop.getType());
+		assertSame(TradeType.GAMBLE, shop.getShopType());
 		assertEquals(1, shop.amount);
 		assertEquals(1.0, shop.price);
 		assertTrue(shop.isAdmin());
