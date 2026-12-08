@@ -4,6 +4,9 @@ import com.wonkglorg.minecraft.config.types.Config;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
+import static com.wonkglorg.minecraft.shop.shop.AbstractShop.createSignShop;
+import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.TradeType.typeFromString;
 import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
@@ -141,10 +144,17 @@ public class PlayerShopsConfig extends Config{
 				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
 						ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault().name()));
 				
-				AbstractSignShop shop = AbstractSignShop.create(id, signLoc, owner, tradeType, isAdmin, System.currentTimeMillis(), displayType);
-				//use same id for trade and for shop.
-				shop.setInitialTrade(id, tradeType, System.currentTimeMillis(), amount, price, itemStack, barterStack);
-				
+				AbstractSignShop shop = createSignShop(id, owner, System.currentTimeMillis(), isAdmin, tradeType, signLoc, displayType);
+				shop.setInitialTrade(new ImmutableTradeOffer(id,
+						tradeType,
+						System.currentTimeMillis(),
+						amount,
+						stock,
+						price,
+						0,
+						TradeState.OK,
+						itemStack,
+						barterStack));
 				shops.add(shop);
 				playerLoadedShops++;
 			}

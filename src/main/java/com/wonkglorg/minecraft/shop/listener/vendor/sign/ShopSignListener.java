@@ -225,7 +225,7 @@ public class ShopSignListener implements Listener{
 		
 		final Player player = event.getPlayer();
 		
-		if(!shopManager.isCreatingShop(player)){
+		if(!shopManager.isCreatingTrade(player)){
 			logger.debug("Player is not in active shop creation");
 			return;
 		}
@@ -271,10 +271,8 @@ public class ShopSignListener implements Listener{
 		}
 		
 		if(process.isCompleted()){
-			TradeOffer offer = signProcess.createOffer();
-			AbstractSignShop shop = signProcess.getShop();
-			shop.setInitialTrade(offer);
-			shopManager.registerShop(shop).thenAccept(r -> {
+			signProcess.createOffer();
+			shopManager.registerShop(signProcess.getShop()).thenAccept(r -> {
 				if(r.isIndicatedRemoval()){
 					logger.debug("====SHOP INITIALISATION CANCEL====");
 					return;

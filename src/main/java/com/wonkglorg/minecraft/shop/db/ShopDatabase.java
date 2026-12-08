@@ -108,6 +108,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	public void initDB() throws SQLException, IOException {
 		loadSqlStatements(plugin.getResource("db-setup.sql"), "");
 	}
+	//todo distinction beetwen register shop and register trade offers? Should be seperated and labelled as such
 	
 	/**
 	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing, this does NOT insert the trade offers ascociated with the shop these need to be added using {@link #registerShopTrade}
