@@ -12,9 +12,9 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.MATERIAL_NAME;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.valueOf;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.values;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.ShopChestClickType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import lombok.Getter;
 import org.bukkit.Material;
@@ -249,6 +249,12 @@ public class SettingsConfig extends Config{
 	@Getter
 	private int maxShopProcessingDistanceBlocks;
 	
+	/**
+	 * If the database should be vacuumed on plugin load.
+	 */
+	@Getter
+	private boolean vacuumDatabase;
+	
 	// =================================================================== //
 	//                               MIGRATION                             //
 	// =================================================================== //
@@ -377,6 +383,7 @@ public class SettingsConfig extends Config{
 		
 		maxShopProcessingDistanceChunks = getInt("max-shop-processing-distance-chunks", 1);
 		maxShopProcessingDistanceBlocks = maxShopProcessingDistanceChunks * 16;
+		vacuumDatabase = getBoolean("vacuum-database", false);
 		
 		migrateOldData = getBoolean("migrate-old-data");
 	}
@@ -403,6 +410,10 @@ public class SettingsConfig extends Config{
 	public void setMigrateOldData(boolean migrateOldData) {
 		this.migrateOldData = migrateOldData;
 		set("migrate-old-data", migrateOldData);
+	}
+	
+	public boolean vacuumDatabase() {
+		return vacuumDatabase;
 	}
 	
 	public static class ShopSettings{

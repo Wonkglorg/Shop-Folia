@@ -13,7 +13,7 @@ import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

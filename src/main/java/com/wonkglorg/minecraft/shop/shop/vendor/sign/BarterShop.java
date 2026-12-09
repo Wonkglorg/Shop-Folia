@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.EMPTY;
@@ -9,7 +9,7 @@ import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;

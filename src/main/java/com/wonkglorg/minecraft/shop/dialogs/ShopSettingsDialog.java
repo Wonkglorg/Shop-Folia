@@ -2,8 +2,8 @@ package com.wonkglorg.minecraft.shop.dialogs;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;

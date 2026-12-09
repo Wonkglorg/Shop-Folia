@@ -90,10 +90,6 @@ CREATE TABLE IF NOT EXISTS transactions
     transaction_count INTEGER NOT NULL DEFAULT 1
 );
 
---lookups for the purchaser
-CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_shop
-    ON transactions (purchaser_uuid, trade_uuid);
-
 --lookups for latest time
 CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_shop_timestamp
     ON transactions (purchaser_uuid, trade_uuid, timestamp);

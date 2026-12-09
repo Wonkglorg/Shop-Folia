@@ -10,7 +10,7 @@ import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.TradeCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import net.kyori.adventure.text.Component;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;

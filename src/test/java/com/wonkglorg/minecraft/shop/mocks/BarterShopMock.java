@@ -3,7 +3,7 @@ package com.wonkglorg.minecraft.shop.mocks;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.BarterShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.BarterShop;
 import org.bukkit.Location;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;

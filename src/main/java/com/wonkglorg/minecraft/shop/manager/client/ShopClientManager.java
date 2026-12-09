@@ -6,7 +6,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;

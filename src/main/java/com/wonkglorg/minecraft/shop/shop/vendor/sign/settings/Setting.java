@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest.settings;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign.settings;
 
 import lombok.Getter;
 

@@ -1,10 +1,10 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign.display;
 
 import com.mojang.datafixers.util.Pair;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import lombok.Getter;
 import net.minecraft.core.Rotations;
@@ -277,6 +277,6 @@ public abstract class AbstractDisplay{
 	
 	@Override
 	public String toString() {
-		return "AbstractDisplay{type=" + type + ", shop=" + shop + '}';
+		return "AbstractDisplay{type=" + type + ", shopId=" + shop.getId() + '}';
 	}
 }

@@ -15,7 +15,7 @@ import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.TradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.vendor.sign.SignShopTradeCreationProcess;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;

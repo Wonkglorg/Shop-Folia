@@ -1,6 +1,6 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign.display;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;

@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;

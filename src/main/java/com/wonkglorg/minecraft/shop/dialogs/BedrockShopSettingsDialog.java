@@ -1,8 +1,8 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
 import org.bukkit.entity.Player;
 import org.geysermc.cumulus.form.CustomForm;
 import org.geysermc.geyser.api.GeyserApi;

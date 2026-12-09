@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 public enum ShopChestClickType{
     NONE,

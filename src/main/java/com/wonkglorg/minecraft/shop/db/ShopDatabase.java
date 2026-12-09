@@ -17,10 +17,10 @@ import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Setting;
-import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.ALL_SETTINGS;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Setting;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.ALL_SETTINGS;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.date.DateType;
@@ -38,6 +38,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -56,33 +57,8 @@ import java.util.concurrent.TimeUnit;
  * If a method returns a future the method is ran async internally,<br>if it returns a value directly the method runs on the same thread as the caller.
  */
 public class ShopDatabase extends SqliteDatabase<FileDataSource>{
-	
-	public static final String TRANSACTION_STATS_SQL = """
-			SELECT
-			    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day1,
-			    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day7,
-			    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day30,
-			    COUNT(timestamp) AS all_time
-			    FROM transactions t
-			    LEFT JOIN players
-			    ON t.purchaser_uuid = players.uuid
-			    WHERE trade_uuid = ?
-			""";
-	
-	public static final String TRANSACTION_STATS_SINCE_SQL = """
-			SELECT
-			    t.trade_uuid,
-			    COUNT(*) AS transaction_count,
-			    COALESCE(SUM(t.transaction_count), 0) AS total_transactions
-			FROM transactions t
-			INNER JOIN shop_trade_offers offers
-			   ON offers.trade_uuid = t.trade_uuid
-			INNER JOIN shop_metas s
-			    ON s.shop_uuid = offers.shop_uuid
-			WHERE s.owner_uuid = ?
-			  AND t.timestamp > ?
-			GROUP BY s.shop_uuid
-			""";
+	private static final long VACUUM_MINIMUM_GAIN = 50L * 1024 * 1024;
+	private static final double VACUUM_MINIMUM_PERCENTAGE = 10.0;
 	
 	private final ShopPlugin plugin;
 	private final ShopLogger logger;
@@ -96,6 +72,11 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		initDB();
 		migrateLegacyDatabase();
 		addPlayer(AdminOfflinePlayer.getAdminUUID(), "admin");
+		if(plugin.getSettingsConfig().vacuumDatabase()){
+			vacuumDatabase();
+		} else {
+			checkVacuumRecommendation();
+		}
 	}
 	
 	public void initDB() throws SQLException, IOException {
@@ -591,7 +572,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				logger.info("Shop building completed: built=%d, skipped=%d, time=%dms".formatted(built, skipped, buildTime));
 				
-				logger.info("""
+				logger.debug("""
 						Shop loading completed:
 						Metadata: %dms (%d rows)
 						Related data: %dms
@@ -1280,7 +1261,17 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	public CompletableFuture<TransactionStats> getTransactionStats(SingleTradeShop shop) {
 		CompletableFuture<TransactionStats> stats = new CompletableFuture<>();
 		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement(TRANSACTION_STATS_SQL)){
+			try(var ps = getConnection().prepareStatement("""
+					SELECT
+					    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day1,
+					    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day7,
+					    COUNT(CASE WHEN t.timestamp >= ? THEN 1 END) AS day30,
+					    COUNT(timestamp) AS all_time
+					    FROM transactions t
+					    LEFT JOIN players
+					    ON t.purchaser_uuid = players.uuid
+					    WHERE trade_uuid = ?
+					""")){
 				long now = System.currentTimeMillis();
 				
 				ps.setLong(1, now - TimeUnit.DAYS.toMillis(1));
@@ -1332,7 +1323,20 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				return;
 			}
 			
-			try(var ps = getConnection().prepareStatement(TRANSACTION_STATS_SINCE_SQL)){
+			try(var ps = getConnection().prepareStatement("""
+					SELECT
+					    t.trade_uuid,
+					    COUNT(*) AS transaction_count,
+					    COALESCE(SUM(t.transaction_count), 0) AS total_transactions
+					FROM transactions t
+					INNER JOIN shop_trade_offers offers
+					   ON offers.trade_uuid = t.trade_uuid
+					INNER JOIN shop_metas s
+					    ON s.shop_uuid = offers.shop_uuid
+					WHERE s.owner_uuid = ?
+					  AND t.timestamp > ?
+					GROUP BY s.shop_uuid
+					""")){
 				
 				ps.setString(1, ownerId.toString());
 				ps.setLong(2, lastSeen);
@@ -1708,6 +1712,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				return;
 			}
 			
+			logger.info("Migrating Old Database...");
+			
 			boolean previousAutoCommit = connection.getAutoCommit();
 			
 			try(var statement = connection.createStatement()){
@@ -1958,6 +1964,104 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					statement.execute("PRAGMA foreign_keys = ON");
 				}
 			}
+		}
+		
+		vacuumDatabase();
+	}
+	
+	private long getDatabaseSize(Statement statement) throws SQLException {
+		long pageCount;
+		long pageSize;
+		
+		try(var rs = statement.executeQuery("PRAGMA page_count")){
+			rs.next();
+			pageCount = rs.getLong(1);
+		}
+		
+		try(var rs = statement.executeQuery("PRAGMA page_size")){
+			rs.next();
+			pageSize = rs.getLong(1);
+		}
+		
+		return pageCount * pageSize;
+	}
+	
+	private String formatSize(long bytes) {
+		return "%.2f MB (%.2f MiB)".formatted(bytes / 1_000_000.0, bytes / 1_048_576.0);
+	}
+	
+	private void checkVacuumRecommendation() {
+		try(var statement = getConnection().createStatement()){
+			
+			long pageCount;
+			long freePages;
+			long pageSize;
+			
+			try(var rs = statement.executeQuery("PRAGMA page_count")){
+				rs.next();
+				pageCount = rs.getLong(1);
+			}
+			
+			try(var rs = statement.executeQuery("PRAGMA freelist_count")){
+				rs.next();
+				freePages = rs.getLong(1);
+			}
+			
+			try(var rs = statement.executeQuery("PRAGMA page_size")){
+				rs.next();
+				pageSize = rs.getLong(1);
+			}
+			
+			long databaseSize = pageCount * pageSize;
+			long reclaimableSize = freePages * pageSize;
+			
+			double reclaimablePercentage = databaseSize == 0 ? 0 : reclaimableSize * 100.0 / databaseSize;
+			
+			if(reclaimableSize >= VACUUM_MINIMUM_GAIN && reclaimablePercentage >= VACUUM_MINIMUM_PERCENTAGE){
+				
+				logger.warning("--------------------------------------------------");
+				logger.warning("Database maintenance recommendation:");
+				logger.warning("Your SQLite database contains significant unused space.");
+				logger.warning("Current database size: " + formatSize(databaseSize));
+				logger.warning("Potentially reclaimable: " + formatSize(reclaimableSize));
+				logger.warning("Potential reduction: %.2f%%".formatted(reclaimablePercentage));
+				logger.warning("Consider enabling 'vacuum-database' in your configuration.");
+				logger.warning("Disable this option again after next restart!");
+				logger.warning("--------------------------------------------------");
+				
+			} else {
+				logger.warning("Database space check: %s potentially reclaimable (%.2f%%).".formatted(formatSize(reclaimableSize),
+						reclaimablePercentage));
+			}
+			
+		} catch(SQLException e){
+			logger.severe("Unable to check database fragmentation", e);
+		}
+	}
+	
+	private void vacuumDatabase() {
+		logger.info("Cleaning Database Pages...");
+		
+		try(var statement = getConnection().createStatement()){
+			long before = getDatabaseSize(statement);
+			
+			logger.info("Database size before VACUUM: %s".formatted(formatSize(before)));
+			
+			long start = System.currentTimeMillis();
+			
+			statement.execute("VACUUM");
+			
+			long duration = System.currentTimeMillis() - start;
+			long after = getDatabaseSize(statement);
+			
+			logger.info("Database size after VACUUM: %s".formatted(formatSize(after)));
+			
+			logger.info("Space reclaimed: %s (%.2f%%)".formatted(formatSize(before - after), before == 0 ? 0 : (before - after) * 100.0 / before));
+			
+			logger.info("Database VACUUM completed in %dms".formatted(duration));
+			
+		} catch(Exception e){
+			logger.severe("Unable to vacuum database", e);
 		}
 	}
 	

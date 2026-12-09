@@ -1,6 +1,6 @@
 package com.wonkglorg.minecraft.shop.event.vendor.sign;
 
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;

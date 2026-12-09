@@ -343,6 +343,10 @@ shop-process-movement-threshold: 3.0
 # affects when shop displays are shown and when shop signs send updated text to each player
 max-shop-processing-distance-chunks: 1
 
+# Clears the database from any old unused pages, depending on the stored data this can either be a large amount or nothing at all.
+# This action does NOT remove any entries from the database, all it does is optimize how the data is stored inside.
+vacuum-database: false
+
 # =================================================================== #
 #                               MIGRATION                             #
 # =================================================================== #

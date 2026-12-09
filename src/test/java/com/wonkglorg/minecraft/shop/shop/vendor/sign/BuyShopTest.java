@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 import com.wonkglorg.minecraft.shop.TestBase;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import org.junit.jupiter.api.Test;
 
-public class SellShopTest extends TestBase implements ShopTestable{
-	private final TradeType type = TradeType.SELL;
+public class BuyShopTest extends TestBase implements ShopTestable{
+	private final TradeType type = TradeType.BUY;
 	private final int amount = 1;
 	private final double price = 1.0;
 	
@@ -24,7 +24,7 @@ public class SellShopTest extends TestBase implements ShopTestable{
 	public void canCreateShop() {
 		ItemStack mainStack = new ItemStack(Material.STONE);
 		var shop = createShop(type, price, amount, false, mainStack, null);
-		assertSame(TradeType.SELL, shop.getTradeType());
+		assertSame(TradeType.BUY, shop.getTradeType());
 		assertEquals(1, shop.getAmount());
 		assertEquals(1.0, shop.getPrice());
 		assertFalse(shop.isAdmin());
@@ -37,7 +37,7 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		var shop = createShop(type, price, amount, false, mainStack, null);
 		shop.updateStock();
 		assertSame(TradeState.EMPTY, shop.getTradeState());
-		shop.getInventory().addItem(mainStack);
+		shop.getInventory().addItem(createCurrencyStack(1));
 		shop.updateStock();
 		assertSame(TradeState.OK, shop.getTradeState());
 		shop.getInventory().clear();
@@ -46,10 +46,10 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		shop.updateStock();
 		assertSame(TradeState.EMPTY, shop.getTradeState());
 		shop.getInventory().removeItem(new ItemStack(Material.SADDLE, 1));
-		shop.getInventory().addItem(new ItemStack(Material.STONE, 64));
+		shop.getInventory().addItem(createCurrencyStack(64));
 		shop.updateStock();
 		assertSame(TradeState.OVERFILLED, shop.getTradeState());
-		shop.getInventory().removeItem(new ItemStack(Material.STONE, 63));
+		shop.getInventory().removeItem(createCurrencyStack(63));
 		shop.updateStock();
 		assertSame(TradeState.OK, shop.getTradeState());
 	}
@@ -85,30 +85,30 @@ public class SellShopTest extends TestBase implements ShopTestable{
 		var party = createTransactionParty();
 		var transaction = shop.startTransaction(party, 1);
 		assertSame(VaultTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
+		assertEquals(transaction.getBuyer().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
-		assertEquals(party, transaction.getBuyer());
+		assertEquals(party, transaction.getSeller());
 		assertFalse(transaction.isBuyerIsAdminShop());
 		assertFalse(transaction.isSellerIsAdminShop());
 		
 		setCurrencyType(CurrencyType.EXPERIENCE);
 		transaction = shop.startTransaction(party, 1);
 		assertSame(ExpirienceTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
+		assertEquals(transaction.getBuyer().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
-		assertEquals(party, transaction.getBuyer());
+		assertEquals(party, transaction.getSeller());
 		assertFalse(transaction.isBuyerIsAdminShop());
 		assertFalse(transaction.isSellerIsAdminShop());
 		
 		setCurrencyType(CurrencyType.ITEM);
 		transaction = shop.startTransaction(party, 1);
 		assertSame(ItemCurrencyTransaction.class, transaction.getClass());
-		assertEquals(transaction.getSeller().getInventory(), shop.getInventory());
+		assertEquals(transaction.getBuyer().getInventory(), shop.getInventory());
 		assertEquals(amount, transaction.getAmount());
 		assertEquals(price, transaction.getPrice());
-		assertEquals(party, transaction.getBuyer());
+		assertEquals(party, transaction.getSeller());
 		assertFalse(transaction.isBuyerIsAdminShop());
 		assertFalse(transaction.isSellerIsAdminShop());
 	}

@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 import com.wonkglorg.minecraft.shop.TestBase;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;

@@ -21,7 +21,7 @@ import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationRes
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_PRICE;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.NOT_COMPLETED_YET;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.SUCCESS;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;

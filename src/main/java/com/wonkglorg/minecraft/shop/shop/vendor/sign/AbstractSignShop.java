@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
@@ -33,10 +33,10 @@ import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.AbstractDisplay;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings;
-import static com.wonkglorg.minecraft.shop.shop.vendor.chest.settings.Settings.PURCHASE_COOLDOWN;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.AbstractDisplay;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.PURCHASE_COOLDOWN;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;

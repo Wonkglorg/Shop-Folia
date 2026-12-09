@@ -21,9 +21,9 @@ import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayout
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignShopCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.vendor.sign.SignShopTradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.ShopChestClickType;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.display.DisplayType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.ShopChestClickType;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;

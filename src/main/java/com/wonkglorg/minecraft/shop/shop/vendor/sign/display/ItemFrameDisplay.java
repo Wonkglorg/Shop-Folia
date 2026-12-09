@@ -1,7 +1,7 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest.display;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign.display;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;

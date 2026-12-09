@@ -32,7 +32,7 @@ import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperat
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import static com.wonkglorg.minecraft.shop.shop.SingleTradeShop.shopPlaceholders;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import static io.papermc.paper.command.brigadier.Commands.argument;

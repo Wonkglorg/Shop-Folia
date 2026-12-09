@@ -1,8 +1,8 @@
-package com.wonkglorg.minecraft.shop.shop.vendor.chest.settings;
+package com.wonkglorg.minecraft.shop.shop.vendor.sign.settings;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
-import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
