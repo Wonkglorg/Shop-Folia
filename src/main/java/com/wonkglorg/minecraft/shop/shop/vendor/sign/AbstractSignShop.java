@@ -273,8 +273,8 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			front.line(i, lines.get(i));
 		}
 		
-		front.setGlowingText(getPlugin().getSettingsConfig().isSignGlowingSignText());
-		sign.setWaxed(getPlugin().getSettingsConfig().isSignWaxed());
+		front.setGlowingText(getPlugin().getSignShopConfig().isSignGlowingSignText());
+		sign.setWaxed(getPlugin().getSignShopConfig().isSignWaxed());
 		sign.update(true);
 	}
 	
@@ -448,7 +448,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		LangRequest request = langManager().request("description." + this.getShopType() + ".info");
 		shopPlaceholders(request, this, true, player);
 		request.sendToAudience(player);
-		if(getPlugin().getSettingsConfig().isPrintHistoryWithShopInfo()){
+		if(getPlugin().getSignShopConfig().isPrintHistoryWithShopInfo()){
 			if(!isOwner(player.getUniqueId()) && !PlayerProfile.isAllowedToViewShopTransactionsOther(player)){
 				return;
 			}
@@ -738,7 +738,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @return true if something was done false if nothing happened
 	 */
 	public boolean executeClickAction(Player player, ShopChestClickType clickType) {
-		ShopAction action = getPlugin().getSettingsConfig().getShopAction(clickType);
+		ShopAction action = getPlugin().getSignShopConfig().getShopAction(clickType);
 		if(action == null){
 			logger().debug("No action is mapped to " + clickType);
 			return false; //there is no action mapped to this click type
@@ -844,7 +844,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		}
 		ShopLogger logger = logger();
 		logger.debug("===STARTING DISPLAY CYCLE===");
-		DisplayType[] cycle = getPlugin().getSettingsConfig().getDisplayCycle();
+		DisplayType[] cycle = getPlugin().getSignShopConfig().getDisplayCycle();
 		
 		if(cycle.length == 0){
 			logger.debug("Cycle list is empty cannot cycle");
@@ -939,7 +939,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param player the player to send it to
 	 */
 	public void sendEffects(boolean success, Player player) {
-		SettingsConfig settingsConfig = getPlugin().getSettingsConfig();
+		var settingsConfig = getPlugin().getSignShopConfig();
 		if(success){
 			if(settingsConfig.isPlaySounds()){
 				player.playSound(signLocation, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.0F);

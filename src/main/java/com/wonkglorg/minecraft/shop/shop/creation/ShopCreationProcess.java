@@ -10,6 +10,7 @@ import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.getShopBuildLimit;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_ADMIN_CREATION_PERMISSION;
@@ -30,6 +31,7 @@ import java.util.UUID;
  * A shop currently in creation process and not finished being setup yet
  */
 public abstract class ShopCreationProcess{
+	protected final ShopType type;
 	protected final LangManager lang;
 	protected final ShopManager shopManager;
 	@Getter
@@ -68,7 +70,8 @@ public abstract class ShopCreationProcess{
 	 */
 	protected boolean hasData = false;
 	
-	protected ShopCreationProcess(@NotNull Player player, Location location) {
+	protected ShopCreationProcess(@NotNull Player player, Location location, ShopType type) {
+		this.type = type;
 		this.player = player;
 		this.location = location;
 		this.playerUUID = player.getUniqueId();
@@ -109,13 +112,14 @@ public abstract class ShopCreationProcess{
 			logger().debug("Player exceeds shop build limit has %s out of allowed %s".formatted(numberOfShops, buildPermissionNumber));
 			return SHOP_LIMIT_REACHED;
 		}
-		
 		//if players must pay to create shops, check that they have enough money first
-		double cost = ShopPlugin.getPlugin().getSettingsConfig().getCreationCost();
-		if(cost > 0 && new PlayerTransactionParty(player).getAvailableFunds(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(),
-				ItemStack::isSimilar) < cost){
-			logger().debug("Player lacks funds to cover create shop costs");
-			return INSUFFICIENT_FUNDS;
+		if(type == ShopType.SIGN){
+			double cost = ShopPlugin.getPlugin().getSignShopConfig().getCreationCost();
+			if(cost > 0 && new PlayerTransactionParty(player).getAvailableFunds(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(),
+					ItemStack::isSimilar) < cost){
+				logger().debug("Player lacks funds to cover create shop costs");
+				return INSUFFICIENT_FUNDS;
+			}
 		}
 		
 		return validate();

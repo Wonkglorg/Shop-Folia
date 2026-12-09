@@ -74,12 +74,7 @@ public class SettingsConfig extends Config{
 	 */
 	@Getter
 	private boolean allowUseCondensedCurrencyForShop;
-	
-	/**
-	 * If sneaking is required to destroy a shop
-	 */
-	@Getter
-	private boolean destroyShopRequiresSneak;
+
 	
 	/**
 	 * If the player should receive notifications about offline sales when they join
@@ -117,73 +112,15 @@ public class SettingsConfig extends Config{
 	private boolean allowTrustedPlayerChangeSettings;
 	
 	/**
-	 * The currency cost when creating a shop
-	 */
-	@Getter
-	private double creationCost;
-	/**
-	 * The currency cost when destroying a shop
-	 */
-	@Getter
-	private double destructionCost;
-	/**
 	 * If the cost for creating the shop should be returned on destruction
 	 */
 	@Getter
 	private boolean returnCreationCost;
-	
-	/**
-	 * The default display new shops spawn with
-	 */
-	@Getter
-	private DisplayType displayTypeDefault;
-	
-	/**
-	 * The cycling order of displays
-	 */
-	@Getter
-	private DisplayType[] displayCycle;
-	
-	/**
-	 * If the itemframe should glow on shop displays
-	 */
-	@Getter
-	private boolean displayGlowingItemFrame;
-	/**
-	 * If the shop sign should be made glowing
-	 */
-	@Getter
-	private boolean signGlowingSignText;
-	/**
-	 * If the shop sign should be auto waxed
-	 */
-	@Getter
-	private boolean signWaxed;
+
 	
 	// =================================================================== //
 	//                         SHOP INTERACTIONS                           //
 	// =================================================================== //
-	/**
-	 * Mappings for actions on a shop
-	 */
-	@Getter
-	private Map<ShopChestClickType, ShopAction> clickTypeActionMap = new EnumMap<>(ShopChestClickType.class);
-	
-	/**
-	 * If {@link ShopAction#VIEW_DETAILS} should also print out the shop history for owners
-	 */
-	@Getter
-	private boolean printHistoryWithShopInfo;
-	/**
-	 * Play sounds on shop interactions
-	 */
-	@Getter
-	private boolean playSounds;
-	/**
-	 * Play particle effects on shop interactions
-	 */
-	@Getter
-	private boolean playEffects;
 	
 	@Getter
 	private ShopSettings shopSettings = new ShopSettings();
@@ -273,7 +210,7 @@ public class SettingsConfig extends Config{
 	public void reload() {
 		silentLoad();
 		logLevel = getString("log-level");
-		//todo:mjd compare the current currency to the one last logged in the db and update the action if it differs.
+		//todo compare the current currency to the one last logged in the db and update the action if it differs.
 		currencyType = CurrencyType.fromValue(getString("currency.type", "ITEM"));
 		
 		priceSuffixes = new TreeMap<>();
@@ -285,56 +222,15 @@ public class SettingsConfig extends Config{
 		useLocalizedMaterials = getBoolean("use-localized-material-names");
 		allowUseOwnShop = getBoolean("allow-use-own-shop");
 		allowUseCondensedCurrencyForShop = getBoolean("allow-use-condensed-currency-for-shop");
-		destroyShopRequiresSneak = getBoolean("destroy-shop-requires-sneak");
+
 		sendOfflineTransactionsOnJoin = getBoolean("show-offline-transactions-on-join", false);
 		ownerOutOfStockCooldownTime = getLong("owner-out-of-stock-cooldown-time", 1000);
 		ownerTransactionGroupingTime = getLong("owner-transaction-grouping-time", 0);
-		
-		creationCost = getDouble("cost.create");
-		destructionCost = getDouble("cost.destroy");
 		returnCreationCost = getBoolean("cost.return-creation-cost");
 		
 		allowTrustedPlayerOpenShop = getBoolean("trust.open-shop");
 		allowTrustedPlayerViewHistory = getBoolean("trust.shop-history");
 		allowTrustedPlayerChangeSettings = getBoolean("trust.change-shop-settings");
-		
-		displayTypeDefault = DisplayType.fromValue(getString("display.type"));
-		
-		List<String> cycle = getStringList("display.cycle");
-		if(cycle.isEmpty()){
-			for(DisplayType dt : DisplayType.values()){
-				cycle.add(dt.name());
-			}
-		}
-		
-		displayCycle = new DisplayType[cycle.size()];
-		for(int i = 0; i < cycle.size(); i++){
-			displayCycle[i] = DisplayType.fromValue(cycle.get(i));
-		}
-		displayGlowingItemFrame = getBoolean("display.glowing-item-frame");
-		signGlowingSignText = getBoolean("sign.glowing-sign-text");
-		signWaxed = getBoolean("sign.waxed-sign");
-		
-		for(var action : getStringList("mappings.transact-with-shop")){
-			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.TRANSACT);
-		}
-		for(var action : getStringList("mappings.transact-with-shop-full-stack")){
-			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.TRANSACT_FULL_STACK);
-		}
-		
-		for(var action : getStringList("mappings.view-shop-details")){
-			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.VIEW_DETAILS);
-		}
-		for(var action : getStringList("mappings.cycle-shop-display")){
-			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.CYCLE_DISPLAY);
-		}
-		for(var action : getStringList("mappings.open-shop-settings")){
-			clickTypeActionMap.put(ShopChestClickType.valueOf(action), ShopAction.OPEN_SETTINGS);
-		}
-		
-		printHistoryWithShopInfo = getBoolean("print-history-with-shop-details");
-		playSounds = getBoolean("play-sounds");
-		playEffects = getBoolean("play-effects");
 		
 		shopSettings.reload(getConfigurationSection("shop.settings"));
 		
@@ -401,10 +297,6 @@ public class SettingsConfig extends Config{
 		}
 		
 		return whitelistMaterials.isEmpty() || whitelistMaterials.contains(itemStack.getType());
-	}
-	
-	public ShopAction getShopAction(ShopChestClickType type) {
-		return clickTypeActionMap.get(type);
 	}
 	
 	public void setMigrateOldData(boolean migrateOldData) {

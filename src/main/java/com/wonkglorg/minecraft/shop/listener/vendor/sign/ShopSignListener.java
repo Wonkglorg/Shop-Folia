@@ -7,6 +7,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
+import com.wonkglorg.minecraft.shop.config.SignShopConfig;
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
@@ -74,6 +75,7 @@ public class ShopSignListener implements Listener{
 	private final ShopPlugin plugin;
 	private final LangManager lang;
 	private final SettingsConfig settingsConfig;
+	private final SignShopConfig signShopConfig;
 	private final ShopManager shopManager;
 	private final ShopLogger logger;
 	
@@ -81,6 +83,7 @@ public class ShopSignListener implements Listener{
 		plugin = instance;
 		lang = langManager();
 		settingsConfig = plugin.getSettingsConfig();
+		signShopConfig = plugin.getSignShopConfig();
 		shopManager = shopManager();
 		logger = logger();
 	}
@@ -689,7 +692,7 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		if(settingsConfig.isDestroyShopRequiresSneak() && !player.isSneaking()){
+		if(signShopConfig.isDestroyShopRequiresSneak() && !player.isSneaking()){
 			lang.request("interaction.issues.destroy.sign-requires-sneak").sendToAudience(player);
 			shopClientManager().updateShop(SignUpdateHandler.class, shop);
 			event.setCancelled(true);
@@ -705,7 +708,7 @@ public class ShopSignListener implements Listener{
 		}
 		
 		//if no one canceled the destroy event remove any cost if one exists.
-		double cost = settingsConfig.getDestructionCost();
+		double cost = signShopConfig.getDestructionCost();
 		PlayerTransactionParty party = new PlayerTransactionParty(player);
 		if(cost > 0){
 			// Check for funds
@@ -721,12 +724,12 @@ public class ShopSignListener implements Listener{
 		
 		shopManager.getDatabase().logShopDestroy(player, shop);
 		
-		if((!shop.isAdmin()) && settingsConfig.isReturnCreationCost() && settingsConfig.getCreationCost() > 0){
+		if((!shop.isAdmin()) && settingsConfig.isReturnCreationCost() && signShopConfig.getCreationCost() > 0){
 			if(settingsConfig.getCurrencyType() != CurrencyType.ITEM){
-				party.add(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(), settingsConfig.getCreationCost());
+				party.add(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(), signShopConfig.getCreationCost());
 			} else {
 				ItemStack currencyDrop = plugin.getItemConfig().getCurrencyItem().clone();
-				currencyDrop.setAmount((int) settingsConfig.getCreationCost());
+				currencyDrop.setAmount((int) signShopConfig.getCreationCost());
 				shop.getContainerLocation().getWorld().dropItemNaturally(shop.getContainerLocation(), currencyDrop);
 			}
 		}

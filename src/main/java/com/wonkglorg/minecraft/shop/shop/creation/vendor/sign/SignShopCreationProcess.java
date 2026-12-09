@@ -4,6 +4,7 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
@@ -53,7 +54,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 	protected boolean isFakeSign = false;
 	
 	public SignShopCreationProcess(Player player, Sign sign, Block container) {
-		super(player, sign.getLocation());
+		super(player, sign.getLocation(), ShopType.SIGN);
 		this.sign = sign;
 		this.container = container;
 	}
@@ -169,7 +170,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 				adminShop,
 				type,
 				sign.getLocation(),
-				ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault());
+				ShopPlugin.getPlugin().getSignShopConfig().getDisplayTypeDefault());
 	}
 	
 	@Override

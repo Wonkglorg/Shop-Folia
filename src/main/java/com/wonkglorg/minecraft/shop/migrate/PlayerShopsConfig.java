@@ -142,7 +142,7 @@ public class PlayerShopsConfig extends Config{
 				}
 				
 				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
-						ShopPlugin.getPlugin().getSettingsConfig().getDisplayTypeDefault().name()));
+						ShopPlugin.getPlugin().getSignShopConfig().getDisplayTypeDefault().name()));
 				
 				AbstractSignShop shop = createSignShop(id, owner, System.currentTimeMillis(), isAdmin, tradeType, signLoc, displayType);
 				shop.setInitialTrade(new ImmutableTradeOffer(id,

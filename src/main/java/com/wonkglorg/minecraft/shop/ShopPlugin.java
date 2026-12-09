@@ -7,9 +7,10 @@ import com.wonkglorg.minecraft.shop.command.ShopInitializeCommand;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
 import com.wonkglorg.minecraft.shop.config.ItemConfigProvider;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
+import com.wonkglorg.minecraft.shop.config.SignShopConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
-import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.ShopListener;
+import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.vendor.villager.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
@@ -47,6 +48,10 @@ public class ShopPlugin extends JavaPlugin{
 	
 	@Getter
 	private SettingsConfig settingsConfig;
+	
+	@Getter
+	private SignShopConfig signShopConfig;
+	
 	@Getter
 	private ItemConfigProvider itemConfig;
 	private static LangManager langManager;
@@ -64,6 +69,7 @@ public class ShopPlugin extends JavaPlugin{
 		ShopPlugin.plugin = this;
 		settingsConfig = new SettingsConfig();
 		logger.setLogLevel(settingsConfig.getLogLevel());
+		signShopConfig = new SignShopConfig();
 		ShopPlugin.langManager = LangManager.getInstance(this);
 		foliaLib = new FoliaLib(this);
 	}

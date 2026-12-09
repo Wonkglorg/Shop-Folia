@@ -129,8 +129,8 @@ public class SignUpdateHandler implements ShopClientListener{
 				front.line(i, lines.get(i));
 			}
 			
-			front.setGlowingText(ShopPlugin.getPlugin().getSettingsConfig().isSignGlowingSignText());
-			sign.setWaxed(ShopPlugin.getPlugin().getSettingsConfig().isSignWaxed());
+			front.setGlowingText(ShopPlugin.getPlugin().getSignShopConfig().isSignGlowingSignText());
+			sign.setWaxed(ShopPlugin.getPlugin().getSignShopConfig().isSignWaxed());
 			
 			player.sendBlockUpdate(location, sign);
 			lastSignStates.computeIfAbsent(playerId, _ -> new HashMap<>()).put(shopId, currentSignState);
