@@ -204,9 +204,8 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			}
 			
 			// Refresh the primary container references.
-			containerLocation = containerBlock.getLocation();
 			containerKey = BlockKey.of(containerBlock);
-			
+			addPrimaryContainerLocation(containerBlock.getLocation());
 			// Cache the second half when the attached container is a double chest.
 			if(containerBlock.getBlockData() instanceof Chest chestData && chestData.getType() != Type.SINGLE){
 				BlockFace otherChestDirection = getOtherChestDirection(chestData.getType(), chestData.getFacing());
@@ -955,6 +954,20 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 				player.getWorld().playEffect(containerLocation, Effect.DESTROY_BLOCK, REDSTONE_BLOCK_DATA);
 			}
 		}
+	}
+	
+	/**
+	 * Adds a primary container location to this shop
+	 *
+	 * @param location the location of the primary container
+	 */
+	@Internal
+	public void addPrimaryContainerLocation(@NotNull Location location) {
+		if(containerLocation != null){
+			removeSecondaryContainerLocation();
+		}
+		containerLocation = location;
+		shopManager().addPrimaryContainerLocation(location, this);
 	}
 	
 	/**

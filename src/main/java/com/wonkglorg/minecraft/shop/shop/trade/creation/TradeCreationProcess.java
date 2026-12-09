@@ -220,6 +220,7 @@ public class TradeCreationProcess{
 			createOffer();
 			//todo how do I handle the future what if it fails?
 			shopManager().registerShop(shop);
+			finish();
 			return SUCCESS;
 		}
 		

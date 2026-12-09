@@ -71,11 +71,11 @@ public class ShopManager{
 	private final Map<BlockKey, AbstractSignShop> shopsBySign = new ConcurrentHashMap<>();
 	
 	/**
-	 * All shops by their container location
+	 * All loaded shops by their container location (Only shops that have had their chunk loaded will be contained in this list as it is not possible to confirm a block is still a shop container without the loaded chunk data)
 	 */
 	private final Map<BlockKey, AbstractSignShop> shopsByContainer = new ConcurrentHashMap<>();
 	/**
-	 * All shops by their secondary container location (in case of double chests) a primary shop location can also take up the same spot so make sure to check for primary first in {@link #shopsByContainer}
+	 * All shops by their secondary container location (in case of double chests) a primary shop location can also take up the same spot so make sure to check for primary first in {@link #shopsByContainer}  (Only shops that have had their chunk loaded will be contained in this list as it is not possible to confirm a block is still a shop container without the loaded chunk data)
 	 */
 	private final Map<BlockKey, AbstractSignShop> shopsBySecondaryContainer = new ConcurrentHashMap<>();
 	
@@ -300,6 +300,7 @@ public class ShopManager{
 					database.removeShop(shop);
 					continue;
 				}
+				addShopToCache(shop);
 				if(shop.isChunkLoaded()){
 					CompletableFuture<Void> loadFuture = shop.load().handle((result, exception) -> {
 						if(exception != null){
@@ -377,11 +378,7 @@ public class ShopManager{
 		
 		if(shop instanceof AbstractSignShop signShop){
 			shopsBySign.put(signShop.getSignKey(), signShop);
-			shopsByContainer.put(signShop.getContainerKey(), signShop);
 			shopsByChunk.computeIfAbsent(ChunkKey.of(signShop.getSignLocation()), _ -> new ArrayList<>()).add(shop);
-			if(signShop.getSecondaryContainerLocation() != null){
-				shopsBySecondaryContainer.put(BlockKey.of(signShop.getSecondaryContainerLocation()), signShop);
-			}
 		}
 	}
 	
@@ -465,6 +462,11 @@ public class ShopManager{
 			}
 			
 		}
+	}
+	
+	@Internal
+	public void addPrimaryContainerLocation(@NotNull Location location, AbstractSignShop shop) {
+		shopsByContainer.putIfAbsent(BlockKey.of(location), shop);
 	}
 	
 	@Internal
