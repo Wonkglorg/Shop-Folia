@@ -6,6 +6,7 @@ public enum ShopLoadResult{
 	ALREADY_LOADED(false),
 	NO_SIGN(true),
 	UNKNOWN_ERROR(true),
+	DATABASE_ERROR(true),
 	INVALID_CONTAINER(true),
 	NO_ENTITY_PRESENT(true),
 	/**

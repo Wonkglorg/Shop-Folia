@@ -56,11 +56,8 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	}
 	
 	@Override
-	public void removeTrade(UUID tradeId) {
-		TradeOffer trade = trades.get(tradeId);
-		if(trade != null){
-			shopManager().getDatabase().markTradeAsRemoved(trade);
-		}
+	public TradeOffer removeTrade(UUID tradeId) {
+		return trades.remove(tradeId);
 	}
 	
 	@Override
@@ -69,13 +66,6 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 		shopManager().getDatabase().registerShopTrade(newTrade);
 		trades.put(newTrade.getTradeId(), newTrade);
 		return newTrade;
-	}
-	
-	public void addTradeOffer(TradeOffer offer) {
-		if(trades.containsKey(offer.getTradeId())){
-			throw new IllegalArgumentException("A trade offer was assigned to a shop with an id that is already present on the shop %s".formatted(this));
-		}
-		trades.put(offer.getTradeId(), offer);
 	}
 	
 	public void remove(UUID tradeId) {

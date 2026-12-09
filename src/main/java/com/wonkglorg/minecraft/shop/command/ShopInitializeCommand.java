@@ -169,8 +169,12 @@ public final class ShopInitializeCommand extends AbstractCommand{
 				langManager().request("command.shop-initialize.not-valid-item").sendToAudience(player);
 				return -1;
 			}
+			item = item.clone();
 			var result = process.addItemAndRegisterIfFinished(item, player);
-			//todo print some info out based on result
+			if(result.failed()){
+				//todo print some info out based on result
+				return -1;
+			}
 			return 1;
 		};
 	}
@@ -215,7 +219,9 @@ public final class ShopInitializeCommand extends AbstractCommand{
 			}
 			
 			var result = process.addItemAndRegisterIfFinished(item.clone(), player);
-			//todo handle result messages
+			if(result.failed()){
+				//todo handle result messages
+			}
 			return 1;
 		};
 	}

@@ -2,7 +2,9 @@ package com.wonkglorg.minecraft.shop.shop.trade.creation;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
@@ -12,6 +14,7 @@ import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.DATABASE_ERROR;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.EVENT_CANCELLED;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_AMOUNT;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_ITEM;
@@ -157,8 +160,8 @@ public class TradeCreationProcess{
 	}
 	
 	/**
-	 * Creates a trade offer from the provided process for the specified {@link AbstractShop}, calls {@link PlayerPostInitializeTradeOfferEvent} and saves it to the database.<br>
-	 * If the method was already called returns a cached copy of the created offer without calling any other events or saves.
+	 * Creates a trade offer from the provided process for the specified {@link AbstractShop} this offer is already assigned to the shop and doesn't need to be added manually, calls {@link PlayerPostInitializeTradeOfferEvent}.<br>
+	 * If the method was already called returns a cached copy of the created offer without calling any other events or modifications to the shop.
 	 */
 	public TradeOffer createOffer() {
 		if(createdOffer != null){
@@ -204,8 +207,17 @@ public class TradeCreationProcess{
 		if(!isCompleted()){
 			return NOT_COMPLETED_YET;
 		}
-		
-		createOffer();
+		if(shop instanceof SingleTradeShop singleTradeShop){
+			if(singleTradeShop.hasTrade()){
+				TradeOffer removed = singleTradeShop.removeTrade(singleTradeShop.getTrade().getTradeId());
+				var dbResult = shopDatabase().markTradeAsRemoved(removed.getTradeId());
+				if(dbResult == DatabaseResult.FAIL){
+					return DATABASE_ERROR;
+				}
+			}
+		}
+		TradeOffer offer = createOffer();
+		shopDatabase().registerShopTrade(offer);
 		finish();
 		return SUCCESS;
 	}

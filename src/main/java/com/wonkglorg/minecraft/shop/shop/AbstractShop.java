@@ -601,7 +601,7 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	}
 	
 	/**
-	 * Creates a new trade offer that is registered and assigned to the given shop, if the shop is a single trade shop replaces the old offer with the newly created one and invalidates the old one.
+	 * Creates a new trade offer that is assigned to the given shop, if the shop is a single trade shop call {@link #removeTrade(UUID)} first before trying to create a new one. This action is not persisted, call {@link com.wonkglorg.minecraft.shop.db.ShopDatabase#registerShopTrade(TradeOffer)} to store the change in the database!
 	 *
 	 * @param type the type of offer
 	 * @param amount the amount the offer containers
@@ -611,13 +611,13 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	 * @return the created trade offer
 	 */
 	public abstract TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem);
-	
 	/**
-	 * Removes a trade from the shop based on the provided id. In case of {@link SingleTradeShop} this will fail, as at least one trade needs to be registered for a valid shop. Use {@link #createTrade(TradeType, int, double, ItemStack, ItemStack)} instead to replace it with a new trade.
+	 * Removes a trade from the shop based on the provided id. This action is not persisted, call {@link com.wonkglorg.minecraft.shop.db.ShopDatabase#markTradeAsRemoved(UUID)} to store the change in the database!
 	 *
 	 * @param tradeId the id of the trade
+	 * @return the removed trade or null if non was removed
 	 */
-	public abstract void removeTrade(UUID tradeId);
+	public abstract TradeOffer removeTrade(UUID tradeId);
 	
 	/**
 	 * Defines an offer for a trade a shop can offer

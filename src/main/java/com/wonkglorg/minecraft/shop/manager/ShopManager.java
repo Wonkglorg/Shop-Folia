@@ -5,13 +5,13 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
+import com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.TransferBehaviour;
 import com.wonkglorg.minecraft.shop.manager.client.DisplayUpdateHandler;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import com.wonkglorg.minecraft.shop.migrate.PlayerShopsConfig;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.ShopLoadResult;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.TradeCreationProcess;
 import com.wonkglorg.minecraft.shop.shop.trade.creation.vendor.sign.SignShopTradeCreationProcess;
@@ -340,21 +340,33 @@ public class ShopManager{
 	}
 	
 	/**
-	 * Adds a shop to the runtime cache, if the shop was added or not
+	 * @return true if the shop is already present in the runtime cache
 	 */
-	private boolean addShopToCache(AbstractShop shop) {
+	private boolean isShopInCache(AbstractShop shop) {
 		if(allShops.containsKey(shop.getId())){
 			logger.severe("Shop with the given id already registered! " + shop);
-			return false;
+			return true;
 		}
 		
 		if(shop instanceof AbstractSignShop signShop){
 			if(shopsBySign.containsKey(signShop.getSignKey())){
 				logger.severe("A sign shop is already registered at the given location! " + shop);
-				return false;
+				return true;
 			}
 			
 		}
+		return false;
+	}
+	
+	/**
+	 * Adds a shop to the runtime cache, first check if it is already present using {@link #isShopInCache(AbstractShop)}
+	 */
+	private void addShopToCache(AbstractShop shop) {
+		if(isShopInCache(shop)){
+			logger.severe("Shop with the given id already registered! CHECK FIRST BEFORE ADDING! " + shop);
+			return;
+		}
+		
 		allShops.put(shop.getId(), shop);
 		//adds the shop to the players profile if they are online
 		var onlineProfile = PlayerManager.getOnlineProfileIfCached(shop.getOwnerUUID());
@@ -374,7 +386,6 @@ public class ShopManager{
 				shopsBySecondaryContainer.put(BlockKey.of(signShop.getSecondaryContainerLocation()), signShop);
 			}
 		}
-		return true;
 	}
 	
 	public void addPlayerTradeCreation(Player player, TradeCreationProcess process) {
@@ -506,19 +517,29 @@ public class ShopManager{
 		try{
 			shop.load().thenAccept(s -> {
 				if(s.isIndicatedRemoval()){
-					unregisterShop(shop);
+					//just return the shop is not registered anywhere yet. if it is that is a coding issue!
 					logger.severe("A shop could not be loaded and will be removed " + s);
 					future.complete(s);
 					return;
 				}
 				
-				if(!addShopToCache(shop)){
-					unregisterShop(shop);
+				if(isShopInCache(shop)){
+					logger.severe("Shop with the given id already registered in cache! " + shop);
 					future.complete(ShopLoadResult.SHOP_ALREADY_PRESENT);
 					return;
 				}
-				database.registerShopMeta(shop);
-				database.logAction(shop.getOwner(), shop, ShopActionType.INIT);
+				DatabaseResult databaseResult = database.registerShop(shop);
+				if(databaseResult == DatabaseResult.FAIL){
+					logger.severe("Shop could not be saved to the database and will not be saved! " + s);
+					future.complete(ShopLoadResult.DATABASE_ERROR);
+					return;
+				}
+				addShopToCache(shop);
+				
+				database.logShopCreate(shop.getOwner(), shop);
+				for(var trade : shop){
+					database.logTradeCreate(shop.getOwner(), trade);
+				}
 				//schedules shop client updates one tick after creation, otherwise the initial "load" method of shops sometimes takes priority in showing the default shop state instead
 				plugin.getFoliaLib().getScheduler().runAtLocationLater(shop.getLocation(), _ -> shopClientManager.updateShop(shop), 1);
 				future.complete(s);

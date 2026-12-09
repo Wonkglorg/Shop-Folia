@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS shop_actions
 (
     timestamp     INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP,
     player_uuid   TEXT    NOT NULL,
-    shop_uuid     TEXT    NOT NULL,
+    uuid          TEXT    NOT NULL, -- the uuid of the given entity that an action was taken on
     player_action TEXT    NOT NULL,
 
     FOREIGN KEY (shop_uuid)

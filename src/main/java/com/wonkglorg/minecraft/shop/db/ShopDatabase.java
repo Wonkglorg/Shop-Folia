@@ -53,6 +53,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
+/**
+ * Access to the backing sqlite database storage for all shop related data. <br>
+ * If a method returns a future the method is ran async internally,<br>if it returns a value directly the method runs on the same thread as the caller.
+ */
 public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	
 	public static final String TRANSACTION_STATS_SQL = """
@@ -115,81 +119,125 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	/**
-	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing, this does NOT insert the trade offers ascociated with the shop these need to be added using {@link #registerShopTrade}
+	 * Adds a new shop to the database, if a shop with this uuid already exists do nothing, this includes inserting all trade offers attached to the shop, all trades on the given shop also need to be unique and newly registered, any detection of an already existing uuid results in failure to insert any data!
+	 * <br>
+	 * <br>
+	 * RUNS ON THE SAME THREAD
 	 *
 	 * @param shop the shop to insert
 	 * @return A future containing the state of the request
 	 */
-	public CompletableFuture<DatabaseResult> registerShopMeta(AbstractShop shop) {
-		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
-		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement("""
-					INSERT INTO shop_metas
-					(shop_uuid, owner_uuid,  shop_type, creation_time, display_type, shop_world, shop_x, shop_y, shop_z)
-					VALUES (?,?,?,?,?,?,?,?,?)
-					""")){
-				ps.setString(1, shop.getId().toString());
-				ps.setString(2, shop.getOwnerUUID().toString());
-				ps.setString(3, shop.getShopType().toString().toUpperCase());
-				ps.setLong(4, shop.getCreationDate());
-				if(shop instanceof AbstractSignShop chestShop){
-					ps.setString(5, chestShop.getDisplay().getType().toString().toUpperCase());
-				} else {
-					ps.setString(5, null);
+	public DatabaseResult registerShop(AbstractShop shop) {
+		Connection connection = getConnection();
+		
+		try{
+			connection.setAutoCommit(false);
+			
+			try{
+				try(var ps = connection.prepareStatement("""
+						INSERT INTO shop_metas
+						(shop_uuid, owner_uuid, shop_type, creation_time, display_type,
+						 shop_world, shop_x, shop_y, shop_z)
+						VALUES (?,?,?,?,?,?,?,?,?)
+						""")){
+					
+					ps.setString(1, shop.getId().toString());
+					ps.setString(2, shop.getOwnerUUID().toString());
+					ps.setString(3, shop.getShopType().toString().toUpperCase());
+					ps.setLong(4, shop.getCreationDate());
+					
+					if(shop instanceof AbstractSignShop signShop){
+						ps.setString(5, signShop.getDisplay().getType().toString().toUpperCase());
+					} else {
+						ps.setString(5, null);
+					}
+					
+					Location location = shop.getLocation();
+					ps.setString(6, location.getWorld().getName());
+					ps.setDouble(7, location.getX());
+					ps.setDouble(8, location.getY());
+					ps.setDouble(9, location.getZ());
+					
+					if(ps.executeUpdate() != 1){
+						throw new SQLException("Failed to insert shop metadata: " + shop);
+					}
 				}
-				Location location = shop.getLocation();
-				ps.setString(6, location.getWorld().getName());
-				ps.setDouble(7, location.getX());
-				ps.setDouble(8, location.getY());
-				ps.setDouble(9, location.getZ());
-				int executed = ps.executeUpdate();
-				if(executed == 1){
-					logger.severe("No rows were affected when inserting shop meta! " + shop);
+				
+				for(TradeOffer trade : shop){
+					try(var ps = connection.prepareStatement("""
+							INSERT INTO shop_trade_offers
+							(shop_uuid, trade_uuid, item, secondary_item, price, amount,
+							 stock, last_known_stock_status, pending_payout_count,
+							 trade_type, creation_time)
+							VALUES (?,?,?,?,?,?,?,?,?,?,?)
+							""")){
+						
+						ps.setString(1, trade.getShop().getId().toString());
+						ps.setString(2, trade.getTradeId().toString());
+						ps.setString(3, ItemStackJsonCodec.serialize(trade.getItem(), true));
+						ps.setString(4, ItemStackJsonCodec.serialize(trade.getSecondaryItem(), true));
+						ps.setDouble(5, trade.getPrice());
+						ps.setInt(6, trade.getAmount());
+						ps.setInt(7, trade.getStock());
+						ps.setString(8, trade.getTradeState().toString().toUpperCase());
+						ps.setInt(9, trade.getPendingPayoutCount());
+						ps.setString(10, trade.getType().toString().toUpperCase());
+						ps.setLong(11, trade.getCreationDate());
+						
+						if(ps.executeUpdate() != 1){
+							throw new SQLException("Failed to insert shop trade: " + trade);
+						}
+					}
 				}
-				future.complete(executed == 1 ? SUCCESS : FAIL);
+				connection.commit();
+				return SUCCESS;
 			} catch(SQLException e){
-				logger().error("Error while inserting shop meta", e);
-				future.complete(FAIL);
+				connection.rollback();
+				throw e;
+			} finally{
+				connection.setAutoCommit(true);
 			}
-		});
-		return future;
+			
+		} catch(SQLException e){
+			logger.severe("Error while registering shop and trades: " + shop, e);
+			return FAIL;
+		}
 	}
 	
 	/**
 	 * Registers is a shop trade offer
+	 * <br>
+	 * <br>
+	 * RUNS ON THE SAME THREAD
 	 *
 	 * @return A future containing the state of the request
 	 */
-	public CompletableFuture<DatabaseResult> registerShopTrade(@NotNull TradeOffer offer) {
-		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
-		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement("""
-					INSERT INTO shop_trade_offers
-					(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
-					VALUES (?,?,?,?,?,?,?,?,?,?,?)
-					""")){
-				ps.setString(1, offer.getShop().getId().toString());
-				ps.setString(2, offer.getTradeId().toString());
-				ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
-				ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
-				ps.setDouble(5, offer.getPrice());
-				ps.setInt(6, offer.getAmount());
-				ps.setInt(7, offer.getStock());
-				ps.setString(8, offer.getTradeState().toString().toUpperCase());
-				ps.setInt(9, offer.getPendingPayoutCount());
-				ps.setString(10, offer.getType().toString().toUpperCase());
-				ps.setLong(11, offer.getCreationDate());
-				int executed = ps.executeUpdate();
-				if(executed == 1){
-					logger.severe("No rows were affected when inserting shop trade! " + offer);
-				}
-				future.complete(executed == 1 ? SUCCESS : FAIL);
-			} catch(SQLException e){
-				logger().error("Error while inserting shop trade offer", e);
-				future.complete(FAIL);
+	public ShopDatabase.DatabaseResult registerShopTrade(@NotNull TradeOffer offer) {
+		try(var ps = getConnection().prepareStatement("""
+				INSERT INTO shop_trade_offers
+				(shop_uuid,trade_uuid,item,secondary_item,price,amount,stock,last_known_stock_status,pending_payout_count,trade_type,creation_time)
+				VALUES (?,?,?,?,?,?,?,?,?,?,?)
+				""")){
+			ps.setString(1, offer.getShop().getId().toString());
+			ps.setString(2, offer.getTradeId().toString());
+			ps.setString(3, ItemStackJsonCodec.serialize(offer.getItem(), true));
+			ps.setString(4, ItemStackJsonCodec.serialize(offer.getSecondaryItem(), true));
+			ps.setDouble(5, offer.getPrice());
+			ps.setInt(6, offer.getAmount());
+			ps.setInt(7, offer.getStock());
+			ps.setString(8, offer.getTradeState().toString().toUpperCase());
+			ps.setInt(9, offer.getPendingPayoutCount());
+			ps.setString(10, offer.getType().toString().toUpperCase());
+			ps.setLong(11, offer.getCreationDate());
+			int executed = ps.executeUpdate();
+			if(executed == 1){
+				logger.severe("No rows were affected when inserting shop trade! " + offer);
 			}
-		});
-		return future;
+			return executed == 1 ? SUCCESS : FAIL;
+		} catch(SQLException e){
+			logger.severe("Error while inserting shop trade offer", e);
+			return FAIL;
+		}
 	}
 	
 	/**
@@ -198,28 +246,23 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * @param tradeId the trade id
 	 * @return A future containing the state of the request
 	 */
-	public CompletableFuture<DatabaseResult> markTradeAsRemoved(@NotNull UUID tradeId) {
-		CompletableFuture<DatabaseResult> future = new CompletableFuture<>();
-		scheduler.runAsync(_ -> {
-			try(var ps = getConnection().prepareStatement("""
-						UPDATE shop_trade_offers
-						   SET destroy_time = ?
-						 WHERE trade_uuid = ?
-					""")){
-				ps.setLong(1, System.currentTimeMillis());
-				ps.setString(2, tradeId.toString());
-				int executed = ps.executeUpdate();
-				if(executed == 1){
-					logger.severe("Unable to mark trade as expired! " + tradeId);
-				}
-				future.complete(executed == 1 ? SUCCESS : FAIL);
-			} catch(SQLException e){
-				logger().error("Error while in ting shop trade offer", e);
-				future.complete(FAIL);
+	public DatabaseResult markTradeAsRemoved(@NotNull UUID tradeId) {
+		try(var ps = getConnection().prepareStatement("""
+					UPDATE shop_trade_offers
+					   SET destroy_time = ?
+					 WHERE trade_uuid = ?
+				""")){
+			ps.setLong(1, System.currentTimeMillis());
+			ps.setString(2, tradeId.toString());
+			int executed = ps.executeUpdate();
+			if(executed == 1){
+				logger.severe("Unable to mark trade as expired! " + tradeId);
 			}
-		});
-		
-		return future;
+			return executed == 1 ? SUCCESS : FAIL;
+		} catch(SQLException e){
+			logger.severe("Error while in ting shop trade offer", e);
+			return FAIL;
+		}
 	}
 	
 	/**
@@ -812,7 +855,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	/**
-	 * Marks a shop as being destroyed in the database
+	 * Marks a shop as being destroyed in the database and invalidates all its containing trade offers
 	 */
 	public void removeShop(AbstractShop shop) {
 		scheduler.runAsync(_ -> {
@@ -940,17 +983,17 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 * Logs a shop action
 	 *
 	 * @param player the player doing the action
-	 * @param shopUuid the shop id
+	 * @param referenceUuid the shop id
 	 * @param actionType the action
 	 */
-	public void logAction(OfflinePlayer player, UUID shopUuid, ShopActionType actionType) {
+	private void logAction(OfflinePlayer player, UUID referenceUuid, ShopActionType actionType) {
 		scheduler.runAsync(_ -> {
 			// Connect to datasource & create statement in "try" to handle automatically closing the connection!
-			try(Connection conn = dataSource.getConnection(); PreparedStatement stmt = conn.prepareStatement(
-					"INSERT INTO shop_actions(timestamp, player_uuid, shop_uuid, player_action) VALUES(?,  ?, ?, ?);")){
+			try(Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(
+					"INSERT INTO shop_actions(timestamp, player_uuid, uuid, player_action) VALUES(?,  ?, ?, ?);")){
 				stmt.setLong(1, System.currentTimeMillis());
 				stmt.setString(2, player.getUniqueId().toString());
-				stmt.setString(3, shopUuid.toString());
+				stmt.setString(3, referenceUuid.toString());
 				stmt.setString(4, actionType.toString());
 				stmt.execute();
 			} catch(SQLException e){
@@ -960,34 +1003,88 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		});
 	}
 	
-	public void logAction(OfflinePlayer player, AbstractShop shop, ShopActionType actionType) {
-		if(actionType == ShopActionType.INIT){
-			logger().debug(player.getName() +
-						   " created a " +
-						   shop.getShopType().name().toUpperCase() +
-						   " shop at (" +
-						   "x: " +
-						   shop.getLocation().getBlockX() +
-						   " y: " +
-						   shop.getLocation().getBlockY() +
-						   " z: " +
-						   shop.getLocation().getBlockZ() +
-						   ")");
-		}
-		if(actionType == ShopActionType.DESTROY){
-			logger().debug(player.getName() +
-						   " destroyed a " +
-						   shop.getShopType().name().toUpperCase() +
-						   " shop at (" +
-						   "x: " +
-						   shop.getLocation().getBlockX() +
-						   " y: " +
-						   shop.getLocation().getBlockY() +
-						   " z: " +
-						   shop.getLocation().getBlockZ() +
-						   ")");
-		}
-		logAction(player, shop.getId(), actionType);
+	/**
+	 * Logs a trade being created action
+	 *
+	 * @param player the player doing the action
+	 * @param tradeOffer the offering being created
+	 */
+	public void logTradeCreate(OfflinePlayer player, TradeOffer tradeOffer) {
+		logger.debug(player.getName() +
+					 " created a " +
+					 tradeOffer.getType().name().toUpperCase() +
+					 " trade at the shop location(" +
+					 "x: " +
+					 tradeOffer.getShop().getLocation().getX() +
+					 " y: " +
+					 tradeOffer.getShop().getLocation().getY() +
+					 " z: " +
+					 tradeOffer.getShop().getLocation().getZ() +
+					 ")");
+		logAction(player, tradeOffer.getTradeId(), ShopActionType.TRADE_CREATE);
+	}
+	
+	/**
+	 * Logs a trade being removed action
+	 *
+	 * @param player the player doing the action
+	 * @param tradeOffer the offering being removed
+	 */
+	public void logTradeDestroy(OfflinePlayer player, TradeOffer tradeOffer) {
+		logger.debug(player.getName() +
+					 " removed a " +
+					 tradeOffer.getType().name().toUpperCase() +
+					 " trade at the shop location(" +
+					 "x: " +
+					 tradeOffer.getShop().getLocation().getX() +
+					 " y: " +
+					 tradeOffer.getShop().getLocation().getY() +
+					 " z: " +
+					 tradeOffer.getShop().getLocation().getZ() +
+					 ")");
+		logAction(player, tradeOffer.getTradeId(), ShopActionType.TRADE_DESTROY);
+	}
+	
+	/**
+	 * Logs a shop being created action
+	 *
+	 * @param player the player doing the action
+	 * @param shop the shop being created
+	 */
+	public void logShopCreate(OfflinePlayer player, AbstractShop shop) {
+		logger.debug(player.getName() +
+					 " created a " +
+					 shop.getShopType().name().toUpperCase() +
+					 " shop at (" +
+					 "x: " +
+					 shop.getLocation().getX() +
+					 " y: " +
+					 shop.getLocation().getY() +
+					 " z: " +
+					 shop.getLocation().getZ() +
+					 ")");
+		logAction(player, shop.getTradeId(), ShopActionType.SHOP_CREATE);
+	}
+	
+	/**
+	 * Logs a shop being destroyed action
+	 *
+	 * @param player the player doing the action
+	 * @param shop the shop being destroyed
+	 */
+	public void logShopDestroy(OfflinePlayer player, AbstractShop shop) {
+		logger.debug(player.getName() +
+					 " destroyed a " +
+					 shop.getShopType().name().toUpperCase() +
+					 " shop at (" +
+					 "x: " +
+					 shop.getLocation().getBlockX() +
+					 " y: " +
+					 shop.getLocation().getBlockY() +
+					 " z: " +
+					 shop.getLocation().getBlockZ() +
+					 ")");
+		logAction(player, shop.getTradeId(), ShopActionType.SHOP_DESTROY);
 	}
 	
 	public CompletableFuture<Integer> transferAllShops(UUID fromPlayer, UUID toPlayer, TransferBehaviour behaviour) {

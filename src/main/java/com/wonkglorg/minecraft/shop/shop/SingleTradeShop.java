@@ -1,6 +1,5 @@
 package com.wonkglorg.minecraft.shop.shop;
 
-import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
@@ -43,6 +42,10 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 			throw new IllegalArgumentException("trade initialisation attempt on a single trade shop with a trade already defined %s".formatted(this));
 		}
 		this.trade = new TradeOffer(offer);
+	}
+	
+	public boolean hasTrade(){
+		return this.trade != null;
 	}
 	
 	public double getPrice() {
@@ -151,18 +154,21 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	}
 	
 	@Override
-	public void removeTrade(UUID tradeId) {
-		throw new IllegalArgumentException("Trade cannot be removed from a single trade shop use createTrade instead to replace the existing trade!");
+	public TradeOffer removeTrade(UUID tradeId) {
+		if(trade == null){
+			return null;
+		}
+		TradeOffer removedTrade = trade;
+		trade = null;
+		return removedTrade;
 	}
 	
 	@Override
 	public TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem) {
 		if(trade != null){
-			shopManager().getDatabase().markTradeAsRemoved(trade);
+			throw new IllegalArgumentException("A Trade is already defined for this single trade shop %s!".formatted(this));
 		}
-		var newTrade = new TradeOffer(type, amount, price, item, secondaryItem);
-		shopManager().getDatabase().registerShopTrade(newTrade);
-		trade = newTrade;
+		trade = new TradeOffer(type, amount, price, item, secondaryItem);
 		return trade;
 	}
 	
