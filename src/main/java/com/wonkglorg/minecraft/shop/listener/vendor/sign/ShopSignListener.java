@@ -106,7 +106,7 @@ public class ShopSignListener implements Listener{
 		BlockFace signDirection = wallSign.getFacing();
 		Block chest = block.getRelative(signDirection.getOppositeFace());
 		
-		if(!shopManager.isAllowedContainer(chest)){
+		if(!shopManager.isAllowedContainerForSignShop(chest)){
 			logger.debug("Container is not allowed shop");
 			logger.debug("====POTENTIAL SHOP CREATION CANCEL====");
 			return;
@@ -310,7 +310,7 @@ public class ShopSignListener implements Listener{
 			Block block = blockIterator.next();
 			if(SIGNS.contains(block.getType())){
 				shop = shopManager.getShopBySign(block.getLocation());
-			} else if(shopManager.isAllowedContainer(block)){
+			} else if(shopManager.isAllowedContainerForSignShop(block)){
 				shop = shopManager.getShopByContainer(block);
 			}
 			
@@ -367,7 +367,7 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		if(shopManager.isAllowedContainer(b)){
+		if(shopManager.isAllowedContainerForSignShop(b)){
 			// Shop will not exist in ShopHandler if it is in the middle of a shop creation process
 			// protect shops that are in the middle of a shop creation process from being destroyed
 			if(shopManager.isContainerInTradeCreationProcess(b.getLocation())){
@@ -390,7 +390,7 @@ public class ShopSignListener implements Listener{
 		Player player = event.getPlayer();
 		
 		//not whitelisted by the config
-		if(!shopManager.isAllowedContainer(b)){
+		if(!shopManager.isAllowedContainerForSignShop(b)){
 			return;
 		}
 		
@@ -559,7 +559,7 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		if(!shopManager.isAllowedContainer(block)){
+		if(!shopManager.isAllowedContainerForSignShop(block)){
 			return;
 		}
 		
@@ -592,7 +592,7 @@ public class ShopSignListener implements Listener{
 	}
 	
 	private void rightClickShopContainer(PlayerInteractEvent event, AbstractSignShop shop, Player player) {
-		if((!shopManager.isAllowedContainer(shop.getContainerLocation().getBlock())) ||
+		if((!shopManager.isAllowedContainerForSignShop(shop.getContainerLocation().getBlock())) ||
 		   !(shop.getSignLocation().getBlock().getBlockData() instanceof WallSign)){
 			logger.warning("Deleting Shop because chest does not exist, or sign is not exist! " + shop);
 			shopManager.unregisterShop(shop);

@@ -45,24 +45,14 @@ public abstract class PlayerProfile{
 	@Getter
 	protected int experience;
 	
-	@Getter
-	private final Map<TradeType, List<AbstractShop>> ownedShops = new ConcurrentHashMap<>();
-	
-	private final Map<UUID, Integer> totalPurchasesPerShop = new ConcurrentHashMap<>();
-	private final Map<UUID, Long> lastPurchaseTimePerShop = new ConcurrentHashMap<>();
+	private final Map<UUID, Integer> totalPurchasesPerTrade = new ConcurrentHashMap<>();
+	private final Map<UUID, Long> lastPurchaseTimePerTrade = new ConcurrentHashMap<>();
 	
 	protected PlayerProfile(OfflinePlayer offlinePlayer) {
-		for(var type : TradeType.values()){
-			ownedShops.put(type, new ArrayList<>());
-		}
-		
 		this.uuid = offlinePlayer.getUniqueId();
 		this.offlinePlayer = offlinePlayer;
-		for(var shop : getShops(offlinePlayer.getUniqueId())){
-			ownedShops.get(shop.getShopType()).add(shop);
-		}
 		loadFromFile(this);
-		shopDatabase().loadShopPurchaseStats(uuid, totalPurchasesPerShop, lastPurchaseTimePerShop);
+		shopDatabase().loadShopPurchaseStats(uuid, totalPurchasesPerTrade, lastPurchaseTimePerTrade);
 	}
 	
 	/**
@@ -354,15 +344,15 @@ public abstract class PlayerProfile{
 	}
 	
 	public void recordPurchase(UUID tradeId, long timestamp, int multiplier) {
-		totalPurchasesPerShop.merge(tradeId, multiplier, Integer::sum);
-		lastPurchaseTimePerShop.put(tradeId, timestamp);
+		totalPurchasesPerTrade.merge(tradeId, multiplier, Integer::sum);
+		lastPurchaseTimePerTrade.put(tradeId, timestamp);
 	}
 	
 	public int getPurchaseCount(AbstractShop.TradeOffer trade) {
-		return totalPurchasesPerShop.getOrDefault(trade.getTradeId(), 0);
+		return totalPurchasesPerTrade.getOrDefault(trade.getTradeId(), 0);
 	}
 	
 	public long getLastPurchaseTime(AbstractShop.TradeOffer trade) {
-		return lastPurchaseTimePerShop.getOrDefault(trade.getTradeId(), 0L);
+		return lastPurchaseTimePerTrade.getOrDefault(trade.getTradeId(), 0L);
 	}
 }

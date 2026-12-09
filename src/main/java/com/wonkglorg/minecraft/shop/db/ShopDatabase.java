@@ -1343,7 +1343,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				try(var rs = ps.executeQuery()){
 					while(rs.next()){
-						UUID shopId = UUID.fromString(rs.getString("shop_uuid"));
+						UUID shopId = UUID.fromString(rs.getString("trade_uuid"));
 						
 						stats.put(shopId, rs.getLong("total_transactions"));
 					}

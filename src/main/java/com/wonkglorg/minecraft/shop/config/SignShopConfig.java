@@ -2,15 +2,20 @@ package com.wonkglorg.minecraft.shop.config;
 
 import com.wonkglorg.minecraft.config.types.Config;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.shop.ShopAction;
+import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.ShopChestClickType;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import lombok.Getter;
+import org.bukkit.Material;
 
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class SignShopConfig extends Config{
 	
@@ -19,6 +24,12 @@ public class SignShopConfig extends Config{
 	 */
 	@Getter
 	private boolean destroyShopRequiresSneak;
+	
+	/**
+	 * What containers are valid shop containers
+	 */
+	@Getter
+	private Set<Material> enabledContainers = new HashSet<>();
 	
 	/**
 	 * The default display new shops spawn with
@@ -83,12 +94,21 @@ public class SignShopConfig extends Config{
 	private boolean playEffects;
 	
 	public SignShopConfig() {
-		super(ShopPlugin.getPlugin(), Path.of("shop-sign-config.yml"));
+		super(ShopPlugin.getPlugin(), Path.of("sign-shop-config.yml"));
 		reload();
 	}
 	
 	public void reload() {
 		silentLoad();
+		
+		enabledContainers.clear();
+		for(String materialString : getStringList("enabled-containers")){
+			try{
+				enabledContainers.add(Material.valueOf(materialString));
+			} catch(IllegalArgumentException _){
+				logger().warning("Invalid container material config definition " + materialString);
+			}
+		}
 		
 		creationCost = getDouble("cost.create");
 		destructionCost = getDouble("cost.destroy");
@@ -132,6 +152,8 @@ public class SignShopConfig extends Config{
 		}
 		
 		printHistoryWithShopInfo = getBoolean("print-history-with-shop-details");
+		
+		SignCreationLayoutParser.reload(getConfigurationSection("creation-layout"));
 	}
 	
 	public ShopAction getShopAction(ShopChestClickType type) {

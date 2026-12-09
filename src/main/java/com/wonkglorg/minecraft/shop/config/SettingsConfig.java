@@ -132,11 +132,6 @@ public class SettingsConfig extends Config{
 	 */
 	@Getter
 	private @NotNull List<String> worldBlackList = new ArrayList<>();
-	/**
-	 * What containers are valid shop containers
-	 */
-	@Getter
-	private Set<Material> enabledContainers;
 	
 	/**
 	 * No shop can be created with this material
@@ -236,15 +231,6 @@ public class SettingsConfig extends Config{
 		
 		worldBlackList.addAll(getStringList("world-blacklist"));
 		
-		enabledContainers = new HashSet<>();
-		for(String materialString : getStringList("enabled-containers")){
-			try{
-				enabledContainers.add(Material.valueOf(materialString));
-			} catch(IllegalArgumentException _){
-				logger().warning("Invalid container material config definition " + materialString);
-			}
-		}
-		
 		blacklistMaterials.clear();
 		whitelistMaterials.clear();
 		if(contains("material-blacklist")){
@@ -268,8 +254,6 @@ public class SettingsConfig extends Config{
 		}
 		
 		itemNameFormatSettings.reload(getConfigurationSection("format"));
-		
-		SignCreationLayoutParser.reload(getConfigurationSection("creation-layout"));
 		
 		// Load shop display optimization settings
 		shopProcessInterval = getLong("shop-process-interval-ticks", 10);

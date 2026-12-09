@@ -195,7 +195,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			// The primary container is directly behind the sign.
 			Block containerBlock = signBlock.getRelative(facing.getOppositeFace());
 			
-			if(!shopManager().isAllowedContainer(containerBlock)){
+			if(!shopManager().isAllowedContainerForSignShop(containerBlock)){
 				logger().warning("Error attempting to load shop! Invalid block type detected when trying to load Shop Container (detected: " +
 								 containerBlock.getType() +
 								 "), deleting shop: " +

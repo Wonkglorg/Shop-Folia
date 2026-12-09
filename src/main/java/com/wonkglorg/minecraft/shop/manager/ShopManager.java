@@ -373,14 +373,6 @@ public class ShopManager{
 		}
 		
 		allShops.put(shop.getId(), shop);
-		//adds the shop to the players profile if they are online
-		var onlineProfile = PlayerManager.getOnlineProfileIfCached(shop.getOwnerUUID());
-		if(onlineProfile != null){
-			for(var trade : shop){
-				onlineProfile.getOwnedShops().get(trade.getType()).add(shop);
-			}
-		}
-		
 		playerShops.computeIfAbsent(shop.getOwnerUUID(), _ -> new ArrayList<>()).add(shop);
 		
 		if(shop instanceof AbstractSignShop signShop){
@@ -490,13 +482,6 @@ public class ShopManager{
 	 */
 	private void removeShopFromCache(AbstractShop shop) {
 		allShops.remove(shop.getId(), shop);
-		var onlineProfile = PlayerManager.getOnlineProfileIfCached(shop.getOwnerUUID());
-		if(onlineProfile != null){
-			for(var trade : shop){
-				onlineProfile.getOwnedShops().get(trade.getType()).remove(shop);
-			}
-		}
-		
 		if(playerShops.containsKey(shop.getOwnerUUID())){
 			playerShops.get(shop.getOwnerUUID()).remove(shop);
 		}
@@ -566,8 +551,11 @@ public class ShopManager{
 		shopClientManager.cleanupShop(shop);
 	}
 	
-	public boolean isAllowedContainer(Block b) {
-		return settingsConfig.getEnabledContainers().contains(b.getType());
+	/**
+	 * @return if the block is a valid material for a shop container
+	 */
+	public boolean isAllowedContainerForSignShop(Block b) {
+		return plugin.getSignShopConfig().getEnabledContainers().contains(b.getType());
 	}
 	
 	/**
@@ -579,21 +567,21 @@ public class ShopManager{
 	}
 	
 	public AbstractSignShop getShopIfPrimaryContainer(Block container) {
-		if(!isAllowedContainer(container)){
+		if(!isAllowedContainerForSignShop(container)){
 			return null;
 		}
 		return shopsByContainer.get(BlockKey.of(container));
 	}
 	
 	public AbstractSignShop getShopIfSecondaryContainer(Block container) {
-		if(!isAllowedContainer(container)){
+		if(!isAllowedContainerForSignShop(container)){
 			return null;
 		}
 		return shopsBySecondaryContainer.get(BlockKey.of(container));
 	}
 	
 	public AbstractSignShop getShopByContainer(Block container) {
-		if(!isAllowedContainer(container)){
+		if(!isAllowedContainerForSignShop(container)){
 			return null;
 		}
 		
