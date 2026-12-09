@@ -104,16 +104,18 @@ CREATE INDEX IF NOT EXISTS idx_transactions_purchaser_timestamp
 CREATE INDEX IF NOT EXISTS idx_transactions_timestamp
     ON transactions (timestamp DESC);
 
+CREATE INDEX IF NOT EXISTS idx_shop_metas_creation_time
+    ON shop_metas (creation_time DESC);
+
+CREATE INDEX IF NOT EXISTS idx_shop_metas_destroy_creation
+    ON shop_metas (destroy_time, creation_time DESC);
+
 CREATE TABLE IF NOT EXISTS shop_actions
 (
     timestamp     INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP,
     player_uuid   TEXT    NOT NULL,
     uuid          TEXT    NOT NULL, -- the uuid of the given entity that an action was taken on
-    player_action TEXT    NOT NULL,
-
-    FOREIGN KEY (shop_uuid)
-        REFERENCES shop_metas (shop_uuid)
-        ON DELETE CASCADE
+    player_action TEXT    NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS currency_history

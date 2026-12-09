@@ -98,6 +98,9 @@ public class ShopManager{
 	 */
 	private final Map<ChunkKey, List<AbstractShop>> unloadedShopsByChunk = new ConcurrentHashMap<>();
 	
+	@Getter
+	private boolean loadingShops = false;
+	
 	public ShopManager(ShopPlugin plugin) throws SQLException, IOException {
 		this.plugin = plugin;
 		this.settingsConfig = plugin.getSettingsConfig();
@@ -268,6 +271,7 @@ public class ShopManager{
 	}
 	
 	public void reload() {
+		loadingShops = true;
 		shopClientManager.setLoadingShops(true);
 		
 		if(!allShops.isEmpty()){
@@ -292,7 +296,7 @@ public class ShopManager{
 			List<CompletableFuture<Void>> loadFutures = new ArrayList<>();
 			
 			for(var shop : shops){
-				if(!addShopToCache(shop)){
+				if(isShopInCache(shop)){
 					database.removeShop(shop);
 					continue;
 				}
@@ -317,7 +321,7 @@ public class ShopManager{
 			
 			//wait for shop loading to finish
 			return CompletableFuture.allOf(loadFutures.toArray(CompletableFuture[]::new)).thenRun(() -> {
-				logger.log(Level.INFO, "Loaded " + shops.size() + " shops!");
+				logger.info("Loaded " + shops.size() + " shops!");
 				
 				// give a cloned copy to the plugins
 				var loadedShops = List.copyOf(allShops.values());
@@ -326,16 +330,17 @@ public class ShopManager{
 					try{
 						hook.accept(loadedShops);
 					} catch(Exception exception){
-						logger.log(Level.SEVERE, "Shop load hook failed", exception);
+						logger.severe("Shop load hook failed", exception);
 					}
 				}
 			});
 		}).whenComplete((_, exception) -> {
 			if(exception != null){
-				logger.log(Level.SEVERE, "Failed to reload shops", exception);
+				logger.severe("Failed to reload shops", exception);
 			}
 			
 			shopClientManager.setLoadingShops(false);
+			loadingShops = false;
 		});
 	}
 	

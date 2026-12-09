@@ -546,6 +546,11 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		request.sendToAudience(purchaser);
 	}
 	
+	@Override
+	public TradeOffer removeTrade(UUID tradeId) {
+		throw new IllegalArgumentException("Unable to remove trade off from sign shops!");
+	}
+	
 	/**
 	 * Notifies both parties about the transaction
 	 *

@@ -10,7 +10,7 @@ import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.ShopListener;
-import com.wonkglorg.minecraft.shop.listener.ShopVillagerListener;
+import com.wonkglorg.minecraft.shop.listener.vendor.villager.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;

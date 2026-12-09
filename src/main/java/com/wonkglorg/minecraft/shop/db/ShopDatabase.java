@@ -25,7 +25,6 @@ import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.date.DateType;
 import com.wonkglorg.minecraft.util.date.DurationBuilder;
-import static net.kyori.adventure.text.logger.slf4j.ComponentLogger.logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
@@ -51,7 +50,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 /**
  * Access to the backing sqlite database storage for all shop related data. <br>
@@ -95,8 +93,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		this.plugin = plugin;
 		this.scheduler = plugin.getFoliaLib().getScheduler();
 		this.logger = ShopPlugin.logger();
-		migrateLegacyDatabase();
 		initDB();
+		migrateLegacyDatabase();
 		addPlayer(AdminOfflinePlayer.getAdminUUID(), "admin");
 	}
 	
@@ -334,14 +332,14 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					TradeOffer trade = shop.getTrade();
 					
 					if(trade == null){
-						logger().error("Unable to load legacy shop " + shop + ": no item trade available.");
+						logger.severe("Unable to load legacy shop " + shop + ": no item trade available.");
 						continue;
 					}
 					
 					ItemStack mainStack = trade.getItem();
 					
 					if(mainStack == null){
-						logger().error("Unable to load legacy shop " + shop + ": no main trade item available.");
+						logger.severe("Unable to load legacy shop " + shop + ": no main trade item available.");
 						continue;
 					}
 					
@@ -366,7 +364,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					Location signLocation = shop.getSignLocation();
 					
 					if(signLocation == null || signLocation.getWorld() == null){
-						logger().error("Unable to import legacy shop " + shop + ": invalid sign location.");
+						logger.severe("Unable to import legacy shop " + shop + ": invalid sign location.");
 						continue;
 					}
 					
@@ -421,12 +419,12 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				connection.commit();
 				
-				logger().info("Imported legacy shops from the old configuration format.");
+				logger.info("Imported legacy shops from the old configuration format.");
 				
 			} catch(Exception e){
 				connection.rollback();
 				
-				logger().error("Error while importing legacy shops. Changes rolled back.", e);
+				logger.severe("Error while importing legacy shops. Changes rolled back.", e);
 				
 				if(e instanceof SQLException sqlException){
 					throw sqlException;
@@ -439,7 +437,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			}
 			
 		} catch(SQLException e){
-			logger().error("Error while creating legacy shops", e);
+			logger.severe("Error while creating legacy shops", e);
 		}
 	}
 	
@@ -513,23 +511,104 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	 */
 	public CompletableFuture<List<AbstractShop>> getShops(boolean includeDeleted) {
 		CompletableFuture<List<AbstractShop>> future = new CompletableFuture<>();
-		scheduler.runAsync(t -> {
-			List<AbstractShop> shops = new ArrayList<>();
-			try(var ps = getConnection().prepareStatement("""
-					SELECT shop_uuid, owner_uuid, shop_type, creation_time, destroy_time, display_type, shop_world, shop_x, shop_y, shop_z
-					  FROM shop_metas
-					 WHERE destroy_time = 0 OR 1 = ?
-					 ORDER BY creation_time DESC
-					""")){
-				ps.setInt(1, includeDeleted ? 1 : 0);
-				var resultSet = ps.executeQuery();
-				while(resultSet.next()){
-					shops.add(buildShop(resultSet, includeDeleted));
+		
+		scheduler.runAsync(_ -> {
+			long totalStart = System.nanoTime();
+			
+			try{
+				logger.info("Starting shop loading (includeDeleted=%s)...".formatted(includeDeleted));
+				
+				List<ShopRow> rows = new ArrayList<>();
+				long metadataStart = System.nanoTime();
+				
+				logger.info("Loading shop metadata...");
+				
+				try(var ps = getConnection().prepareStatement("""
+						SELECT shop_uuid, owner_uuid, shop_type, creation_time,
+						       display_type, shop_world, shop_x, shop_y, shop_z
+						FROM shop_metas
+						WHERE destroy_time = 0 OR ? = 1
+						ORDER BY creation_time DESC
+						""")){
+					
+					ps.setInt(1, includeDeleted ? 1 : 0);
+					
+					try(var rs = ps.executeQuery()){
+						while(rs.next()){
+							rows.add(new ShopRow(UUID.fromString(rs.getString("shop_uuid")),
+									UUID.fromString(rs.getString("owner_uuid")),
+									ShopType.from(rs.getString("shop_type")),
+									rs.getLong("creation_time"),
+									rs.getString("shop_world"),
+									rs.getDouble("shop_x"),
+									rs.getDouble("shop_y"),
+									rs.getDouble("shop_z"),
+									DisplayType.fromValue(rs.getString("display_type"))));
+						}
+					}
 				}
-			} catch(SQLException e){
-				logger().error("Error while creating shop chest", e);
+				
+				long metadataTime = (System.nanoTime() - metadataStart) / 1_000_000;
+				
+				logger.info("Loaded %d shop metadata rows in %dms".formatted(rows.size(), metadataTime));
+				
+				long dataStart = System.nanoTime();
+				
+				logger.info("Loading related shop data...");
+				
+				ShopLoadData data = loadShopData(includeDeleted);
+				
+				long dataTime = (System.nanoTime() - dataStart) / 1_000_000;
+				
+				logger.info("Loaded related shop data in %dms".formatted(dataTime));
+				long buildStart = System.nanoTime();
+				
+				logger.info("Building %d shop instances...".formatted(rows.size()));
+				
+				List<AbstractShop> shops = new ArrayList<>(rows.size());
+				
+				int skipped = 0;
+				int built = 0;
+				
+				for(ShopRow row : rows){
+					try{
+						AbstractShop shop = buildShop(row, data);
+						
+						if(shop != null){
+							shops.add(shop);
+							built++;
+						} else {
+							skipped++;
+						}
+					} catch(Exception e){
+						logger.severe("Failed to build shop " + row.id(), e);
+						throw e;
+					}
+				}
+				
+				long buildTime = (System.nanoTime() - buildStart) / 1_000_000;
+				long totalTime = (System.nanoTime() - totalStart) / 1_000_000;
+				
+				logger.info("Shop building completed: built=%d, skipped=%d, time=%dms".formatted(built, skipped, buildTime));
+				
+				logger.info("""
+						Shop loading completed:
+						Metadata: %dms (%d rows)
+						Related data: %dms
+						Shop building: %dms
+						Total: %dms
+						Final shops: %d
+						""".formatted(metadataTime, rows.size(), dataTime, buildTime, totalTime, shops.size()));
+				
+				future.complete(shops);
+				
+			} catch(Exception e){
+				long totalTime = (System.nanoTime() - totalStart) / 1_000_000;
+				
+				logger.severe("Failed to load shops after %dms".formatted(totalTime), e);
+				
+				future.completeExceptionally(e);
 			}
-			future.complete(shops);
 		});
 		
 		return future;
@@ -590,7 +669,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			}
 			
 		} catch(SQLException e){
-			logger().error("Error while caching shop stock values", e);
+			logger.severe("Error while caching shop stock values", e);
 		}
 	}
 	
@@ -620,12 +699,12 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				e.addSuppressed(rollbackException);
 			}
 			
-			logger().error("Failed to save trade batch ({} trades). They will be retried.", batch.size(), e);
+			logger.severe("Failed to save trade batch (%s trades). They will be retried.".formatted(batch.size()), e);
 		} finally{
 			try{
 				ps.clearBatch();
 			} catch(SQLException e){
-				logger().error("Failed to clear JDBC batch", e);
+				logger.severe("Failed to clear JDBC batch", e);
 			}
 		}
 	}
@@ -700,52 +779,54 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 		}
 	}
 	
-	private AbstractShop buildShop(ResultSet set, boolean includeDeleted) throws SQLException {
-		UUID id = UUID.fromString(set.getString("shop_uuid"));
-		UUID ownerId = UUID.fromString(set.getString("owner_uuid"));
-		ShopType shopType = ShopType.from(set.getString("shop_type"));
-		if(shopType == null){
-			throw new IllegalArgumentException("Shop Type is invalid provided: " + set.getString("shop_type"));
+	private AbstractShop buildShop(ShopRow row, ShopLoadData data) {
+		UUID id = row.id();
+		
+		List<ImmutableTradeOffer> offers = data.trades().getOrDefault(id, List.of());
+		
+		if(offers.isEmpty()){
+			throw new IllegalStateException("Shop " + id + " has no trade offers");
 		}
 		
-		List<ImmutableTradeOffer> tradeOffersForShop = getTradeOffersForShop(id, includeDeleted);
+		boolean isAdmin = AdminOfflinePlayer.adminUUID.equals(row.ownerId());
 		
-		Location shopLocation = new Location(Bukkit.getWorld(set.getString("shop_world")),
-				set.getDouble("shop_x"),
-				set.getDouble("shop_y"),
-				set.getDouble("shop_z"));
-		long creationTime = set.getLong("creation_time");
-		boolean isAdmin = AdminOfflinePlayer.adminUUID.equals(ownerId);
-		var displayType = DisplayType.fromValue(set.getString("display_type"));
-		// This inits a new shop but won't have a chestLocation until load().
-		AbstractShop shop = switch(shopType) {
+		AbstractShop shop = switch(row.type()) {
 			case SIGN -> {
-				ImmutableTradeOffer first = tradeOffersForShop.getFirst();
-				AbstractSignShop signShop = AbstractShop.createSignShop(id, ownerId, creationTime, isAdmin, first.type, shopLocation, displayType);
+				ImmutableTradeOffer first = offers.getFirst();
+				
+				AbstractSignShop signShop = AbstractShop.createSignShop(id,
+						row.ownerId(),
+						row.creationTime(),
+						isAdmin,
+						first.type(),
+						new Location(Bukkit.getWorld(row.world()), row.x(), row.y(), row.z()),
+						row.displayType());
+				
 				signShop.setInitialTrade(first);
 				yield signShop;
 			}
+			
 			case VILLAGER -> null;
 		};
 		
-		try(var ps = getConnection().prepareStatement("""
-				SELECT shop_uuid, setting_key, value FROm shop_settings
-				WHERE shop_uuid = ?
-				""")){
-			ps.setString(1, id.toString());
-			ResultSet resultSet = ps.executeQuery();
-			while(resultSet.next()){
-				String settingKey = resultSet.getString("setting_key");
-				Setting<?> setting = ALL_SETTINGS.get(settingKey);
-				if(settingKey == null){
-					logger.warning("Shop setting with key: " + settingKey + " not valid!");
-					continue;
-				}
-				shop.initializeSetting(setting, setting.parse(resultSet.getString("value")));
-			}
+		if(shop == null){
+			return null;
 		}
-		shop.initializePlayerBans(getBannedPlayersForShop(id));
-		shop.initializePlayerTrusts(getTrustedPlayersForShop(id));
+		data.settings().getOrDefault(id, Map.of()).forEach((key, value) -> {
+			Setting<?> setting = ALL_SETTINGS.get(key);
+			
+			if(setting == null){
+				logger.warning("Unknown shop setting: " + key);
+				return;
+			}
+			
+			shop.initializeSetting(setting, setting.parse(value));
+		});
+		
+		shop.initializePlayerBans(data.bans().getOrDefault(id, Set.of()));
+		
+		shop.initializePlayerTrusts(data.trusts().getOrDefault(id, Set.of()));
+		
 		return shop;
 	}
 	
@@ -768,7 +849,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.execute();
 				
 			} catch(SQLException e){
-				logger().error("Error while adding user to db", e);
+				logger.severe("Error while adding user to db", e);
 			}
 		});
 	}
@@ -810,16 +891,16 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			try{
 				connection.rollback();
 			} catch(SQLException rollbackException){
-				logger().error("Error while rolling back legacy players", rollbackException);
+				logger.severe("Error while rolling back legacy players", rollbackException);
 			}
 			
-			logger().error("Error while adding legacy players to db", e);
+			logger.severe("Error while adding legacy players to db", e);
 			
 		} finally{
 			try{
 				connection.setAutoCommit(true);
 			} catch(SQLException e){
-				logger().error("Error while restoring database auto-commit", e);
+				logger.severe("Error while restoring database auto-commit", e);
 			}
 		}
 	}
@@ -837,19 +918,19 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					String name = result.getString(2);
 					if(name == null || name.isEmpty()){
 						//noinspection LogStatementNotGuardedByLogCondition
-						logger().error("No name is present in database for %s skipping...".formatted(uuid));
+						logger.severe("No name is present in database for %s skipping...".formatted(uuid));
 						continue;
 					}
 					names.put(uuid, name);
 				} catch(IllegalArgumentException e){
-					logger().error("Error while reading uuid for user from database ", e);
+					logger.severe("Error while reading uuid for user from database ", e);
 				} catch(Exception e){
-					logger().error("Error while reading user from database ", e);
+					logger.severe("Error while reading user from database ", e);
 				}
 			}
 			
 		} catch(SQLException e){
-			logger().error("Error while reading players from db", e);
+			logger.severe("Error while reading players from db", e);
 		}
 		return names;
 	}
@@ -870,7 +951,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.execute();
 				
 			} catch(SQLException e){
-				logger().error("Error while deactivating shop", e);
+				logger.severe("Error while deactivating shop", e);
 			}
 			
 			try(var ps = getConnection().prepareStatement("""
@@ -882,7 +963,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setString(2, shop.getId().toString());
 				ps.execute();
 			} catch(SQLException e){
-				logger().error("Error while deactivating shop", e);
+				logger.severe("Error while deactivating shop", e);
 			}
 		});
 	}
@@ -908,7 +989,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				preparedStatement.setInt(5, multiplier);
 				preparedStatement.execute();
 			} catch(SQLException e){
-				logger().error("Error while adding transaction to shop", e);
+				logger.severe("Error while adding transaction to shop", e);
 			}
 		});
 	}
@@ -929,7 +1010,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				preparedStatement.setString(3, currency != null ? ItemStackJsonCodec.serialize(currency, true) : null);
 				preparedStatement.execute();
 			} catch(SQLException e){
-				logger().error("Error while adding transaction to shop", e);
+				logger.severe("Error while adding transaction to shop", e);
 			}
 		});
 	}
@@ -974,7 +1055,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				}
 				
 			} catch(SQLException e){
-				logger().error("Error while checking currency state for {}", currencyType, e);
+				logger.severe("Error while checking currency state for " + currencyType, e);
 			}
 		});
 	}
@@ -997,8 +1078,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				stmt.setString(4, actionType.toString());
 				stmt.execute();
 			} catch(SQLException e){
-				plugin.logger().log(Level.WARNING, "SQL error occurred while trying to log player action.");
-				e.printStackTrace();
+				logger.severe("SQL error occurred while trying to log player action.", e);
 			}
 		});
 	}
@@ -1063,7 +1143,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					 " z: " +
 					 shop.getLocation().getZ() +
 					 ")");
-		logAction(player, shop.getTradeId(), ShopActionType.SHOP_CREATE);
+		logAction(player, shop.getId(), ShopActionType.SHOP_CREATE);
 	}
 	
 	/**
@@ -1084,7 +1164,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					 " z: " +
 					 shop.getLocation().getBlockZ() +
 					 ")");
-		logAction(player, shop.getTradeId(), ShopActionType.SHOP_DESTROY);
+		logAction(player, shop.getId(), ShopActionType.SHOP_DESTROY);
 	}
 	
 	public CompletableFuture<Integer> transferAllShops(UUID fromPlayer, UUID toPlayer, TransferBehaviour behaviour) {
@@ -1110,7 +1190,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				connection.commit();
 				future.complete(transferred);
 			} catch(Exception e){
-				logger().error("Error while transferring shops", e);
+				logger.severe("Error while transferring shops", e);
 				future.complete(-1);
 			}
 		});
@@ -1125,7 +1205,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				statement.setString(2, ownerUuid.toString());
 				future.complete(statement.executeUpdate());
 			} catch(Exception e){
-				logger().error("Error while updating shopOwner", e);
+				logger.severe("Error while updating shopOwner", e);
 				future.complete(-1);
 			}
 			
@@ -1139,7 +1219,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			statement.setString(2, shopUuid.toString());
 			statement.executeUpdate();
 		} catch(Exception e){
-			logger().error("Error while updating shopOwner", e);
+			logger.severe("Error while updating shopOwner", e);
 		}
 	}
 	
@@ -1163,7 +1243,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				try(var resultSet = ps.executeQuery()){
 					while(resultSet.next()){
-						UUID shopUuid = UUID.fromString(resultSet.getString("shop_uuid"));
+						UUID shopUuid = UUID.fromString(resultSet.getString("trade_uuid"));
 						
 						totalPurchasesPerTrade.put(shopUuid, resultSet.getInt("total_purchases"));
 						
@@ -1171,7 +1251,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					}
 				}
 			} catch(SQLException e){
-				logger().error("Error while loading player shop purchase statistics", e);
+				logger.severe("Error while loading player shop purchase statistics", e);
 			}
 		});
 	}
@@ -1186,7 +1266,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setString(3, value == null ? null : value.toString());
 				ps.execute();
 			} catch(SQLException e){
-				logger().error("Error while saving shop settings", e);
+				logger.severe("Error while saving shop settings", e);
 				
 			}
 		});
@@ -1215,7 +1295,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					stats.complete(new TransactionStats(0, 0, 0, 0));
 				}
 			} catch(SQLException e){
-				logger().error("Error while fetching transactions for shop", e);
+				logger.severe("Error while fetching transactions for shop", e);
 				stats.complete(new TransactionStats(0, 0, 0, 0));
 			}
 		});
@@ -1268,7 +1348,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				future.complete(stats);
 				
 			} catch(SQLException e){
-				logger().error("Error while fetching transaction statistics", e);
+				logger.severe("Error while fetching transaction statistics", e);
 				
 				future.completeExceptionally(e);
 			}
@@ -1465,7 +1545,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				}
 				
 			} catch(SQLException e){
-				logger().error("Error while fetching shop history", e);
+				logger.severe("Error while fetching shop history", e);
 				
 				future.completeExceptionally(e);
 				return;
@@ -1507,7 +1587,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				ps.setLong(2, lastSeen);
 				ps.execute();
 			} catch(SQLException e){
-				logger().error("Error while fetching transaction statistics", e);
+				logger.severe("Error while fetching transaction statistics", e);
 			}
 		});
 	}
@@ -1519,7 +1599,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				statement.setString(2, player.toString());
 				statement.execute();
 			} catch(Exception e){
-				logger().error("Error while saving player ban %s for shop %s".formatted(player, shop), e);
+				logger.severe("Error while saving player ban %s for shop %s".formatted(player, shop), e);
 			}
 		});
 	}
@@ -1531,7 +1611,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				statement.setString(2, player.toString());
 				statement.execute();
 			} catch(Exception e){
-				logger().error("Error while saving player remove ban %s for shop %s".formatted(player, shop), e);
+				logger.severe("Error while saving player remove ban %s for shop %s".formatted(player, shop), e);
 			}
 		});
 	}
@@ -1543,7 +1623,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				statement.setString(2, player.toString());
 				statement.execute();
 			} catch(Exception e){
-				logger().error("Error while saving player add trust %s for shop %s".formatted(player, shop), e);
+				logger.severe("Error while saving player add trust %s for shop %s".formatted(player, shop), e);
 			}
 		});
 	}
@@ -1556,7 +1636,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				statement.setString(2, player.toString());
 				statement.execute();
 			} catch(Exception e){
-				logger().error("Error while saving player remove trust %s for shop %s".formatted(player, shop), e);
+				logger.severe("Error while saving player remove trust %s for shop %s".formatted(player, shop), e);
 			}
 		});
 	}
@@ -1805,11 +1885,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 							CREATE TABLE shop_actions_new (
 							    timestamp     INTEGER NOT NULL DEFAULT CURRENT_TIMESTAMP,
 							    player_uuid   TEXT    NOT NULL,
-							    shop_uuid     TEXT    NOT NULL,
-							    player_action TEXT    NOT NULL,
-							
-							    FOREIGN KEY (shop_uuid)
-							        REFERENCES shop_metas (shop_uuid)
+							    uuid     TEXT    NOT NULL,
+							    player_action TEXT    NOT NULL
 							)
 							""");
 					
@@ -1817,7 +1894,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 							INSERT INTO shop_actions_new (
 							    timestamp,
 							    player_uuid,
-							    shop_uuid,
+							    uuid,
 							    player_action
 							)
 							SELECT
@@ -1826,6 +1903,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 							    shop_uuid,
 							    player_action
 							FROM shop_actions
+							WHERE player_action <> 'INIT'
 							""");
 					
 					statement.execute("DROP TABLE shop_actions");
@@ -1865,12 +1943,12 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				connection.commit();
 				
-				logger().info("Successfully migrated legacy shop database.");
+				logger.info("Successfully migrated legacy shop database.");
 				
 			} catch(SQLException e){
 				connection.rollback();
 				
-				logger().error("Failed to migrate legacy shop database.", e);
+				logger.severe("Failed to migrate legacy shop database.", e);
 				throw e;
 				
 			} finally{
@@ -1882,5 +1960,143 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			}
 		}
 	}
+	
+	private ShopLoadData loadShopData(boolean includeDeleted) throws SQLException {
+		
+		Map<UUID, List<ImmutableTradeOffer>> trades = new HashMap<>();
+		Map<UUID, Map<String, String>> settings = new HashMap<>();
+		Map<UUID, Set<UUID>> bans = new HashMap<>();
+		Map<UUID, Set<UUID>> trusts = new HashMap<>();
+		
+		long totalStart = System.nanoTime();
+		
+		logger.info("Starting bulk shop data loading...");
+		
+		// Load every trade offer.
+		long start = System.nanoTime();
+		int tradeCount = 0;
+		long tradeQueryTime = 0;
+		
+		logger.info("Loading all trade offers...");
+		
+		try(var ps = getConnection().prepareStatement("""
+				SELECT shop_uuid, trade_uuid, item, price, amount, stock,
+				       last_known_stock_status, pending_payout_count,
+				       trade_type, secondary_item, creation_time
+				FROM shop_trade_offers
+				WHERE destroy_time = 0 OR ? = 1
+				""")){
+			
+			ps.setInt(1, includeDeleted ? 1 : 0);
+			
+			long queryStart = System.nanoTime();
+			
+			try(var rs = ps.executeQuery()){
+				tradeQueryTime = (System.nanoTime() - queryStart) / 1_000_000;
+				
+				while(rs.next()){
+					UUID shopId = UUID.fromString(rs.getString("shop_uuid"));
+					
+					var offer = new ImmutableTradeOffer(UUID.fromString(rs.getString("trade_uuid")),
+							TradeType.from(rs.getString("trade_type")),
+							rs.getLong("creation_time"),
+							rs.getInt("amount"),
+							rs.getInt("stock"),
+							rs.getDouble("price"),
+							rs.getInt("pending_payout_count"),
+							TradeState.from(rs.getString("last_known_stock_status")),
+							ItemStackJsonCodec.deserialize(rs.getString("item")),
+							ItemStackJsonCodec.deserialize(rs.getString("secondary_item")));
+					
+					trades.computeIfAbsent(shopId, ignored -> new ArrayList<>()).add(offer);
+					tradeCount++;
+				}
+			}
+		}
+		
+		logger.info("Trade offers: %s rows, query=%sms, total=%sms".formatted(tradeCount, tradeQueryTime, (System.nanoTime() - start) / 1_000_000));
+		
+		// Load every setting.
+		start = System.nanoTime();
+		int settingCount = 0;
+		
+		logger.info("Loading all settings...");
+		
+		try(var ps = getConnection().prepareStatement("""
+				SELECT shop_uuid, setting_key, value
+				FROM shop_settings
+				"""); var rs = ps.executeQuery()){
+			
+			while(rs.next()){
+				UUID shopId = UUID.fromString(rs.getString("shop_uuid"));
+				
+				settings.computeIfAbsent(shopId, ignored -> new HashMap<>()).put(rs.getString("setting_key"), rs.getString("value"));
+				
+				settingCount++;
+			}
+		}
+		
+		logger.info("Settings: %s rows, total=%sms".formatted(settingCount, (System.nanoTime() - start) / 1_000_000));
+		
+		// Load every ban.
+		start = System.nanoTime();
+		int banCount = 0;
+		
+		logger.info("Loading all bans...");
+		
+		try(var ps = getConnection().prepareStatement("""
+				SELECT shop_uuid, player_uuid
+				FROM shop_bans
+				"""); var rs = ps.executeQuery()){
+			
+			while(rs.next()){
+				UUID shopId = UUID.fromString(rs.getString("shop_uuid"));
+				
+				bans.computeIfAbsent(shopId, ignored -> new HashSet<>()).add(UUID.fromString(rs.getString("player_uuid")));
+				
+				banCount++;
+			}
+		}
+		
+		logger.info("Bans: %s rows, total=%sms".formatted(banCount, (System.nanoTime() - start) / 1_000_000));
+		
+		// Load every trusted player.
+		start = System.nanoTime();
+		int trustCount = 0;
+		
+		logger.info("Loading all trusted players...");
+		
+		try(var ps = getConnection().prepareStatement("""
+				SELECT shop_uuid, player_uuid
+				FROM shop_trusts
+				"""); var rs = ps.executeQuery()){
+			
+			while(rs.next()){
+				UUID shopId = UUID.fromString(rs.getString("shop_uuid"));
+				
+				trusts.computeIfAbsent(shopId, ignored -> new HashSet<>()).add(UUID.fromString(rs.getString("player_uuid")));
+				
+				trustCount++;
+			}
+		}
+		
+		logger.info("Trusted players: %s rows, total=%sms".formatted(trustCount, (System.nanoTime() - start) / 1_000_000));
+		
+		logger.info("Bulk shop data loading completed in %sms. Shops with data: trades=%s, settings=%s, bans=%s, trusts=%s".formatted((System.nanoTime() -
+																																	   totalStart) /
+																																	  1_000_000,
+				trades.size(),
+				settings.size(),
+				bans.size(),
+				trusts.size()));
+		
+		return new ShopLoadData(trades, settings, bans, trusts);
+	}
+	
+	private record ShopRow(UUID id, UUID ownerId, ShopType type, long creationTime, String world, double x, double y, double z,
+						   DisplayType displayType){}
+	
+	private record ShopLoadData(Map<UUID, List<ImmutableTradeOffer>> trades, Map<UUID, Map<String, String>> settings, Map<UUID, Set<UUID>> bans,
+								Map<UUID, Set<UUID>> trusts){}
 	
 }

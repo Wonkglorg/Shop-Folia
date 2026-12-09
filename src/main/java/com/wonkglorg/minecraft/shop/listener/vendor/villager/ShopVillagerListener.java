@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.listener;
+package com.wonkglorg.minecraft.shop.listener.vendor.villager;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import org.bukkit.event.Listener;

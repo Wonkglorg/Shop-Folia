@@ -21,6 +21,7 @@ import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationRes
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_PRICE;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.NOT_COMPLETED_YET;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.SUCCESS;
+import com.wonkglorg.minecraft.shop.shop.vendor.chest.AbstractSignShop;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -207,6 +208,15 @@ public class TradeCreationProcess{
 		if(!isCompleted()){
 			return NOT_COMPLETED_YET;
 		}
+		
+		//if its a sign shop the registration happens together with the offer so its fine to do a proper registration
+		if(shop instanceof AbstractSignShop){
+			createOffer();
+			//todo how do I handle the future what if it fails?
+			shopManager().registerShop(shop);
+			return SUCCESS;
+		}
+		
 		if(shop instanceof SingleTradeShop singleTradeShop){
 			if(singleTradeShop.hasTrade()){
 				TradeOffer removed = singleTradeShop.removeTrade(singleTradeShop.getTrade().getTradeId());

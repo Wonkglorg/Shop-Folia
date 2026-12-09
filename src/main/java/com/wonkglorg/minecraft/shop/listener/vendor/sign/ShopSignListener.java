@@ -5,10 +5,8 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
-import com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult;
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
@@ -17,8 +15,6 @@ import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
-import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
-import com.wonkglorg.minecraft.shop.shop.ShopActionType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
@@ -173,41 +169,28 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		AbstractSignShop shop = process.createShop();
-		shopManager.registerShop(shop).thenAccept(r -> {
-			if(r.isIndicatedRemoval()){
-				logger.debug("Unable to create shop reason " + r);
-				logger.debug("====SHOP CREATION CANCEL====");
-				return;
-			}
-			var signShopTradeCreationProcess = new SignShopTradeCreationProcess(player, shop, process.getType());
-			signShopTradeCreationProcess.setAmount(process.getAmount());
-			signShopTradeCreationProcess.setPrice(process.getPrice());
-			
-			//if its a gamble shop we wait for no item so complete the initialization right away
-			if(process.getType() == TradeType.GAMBLE){
-				var validationResult = signShopTradeCreationProcess.addItem(ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem(), player);
-				if(validationResult.failed()){
-					logger.debug("Unable to create trade reason " + validationResult);
+		var tradeCreationProcess = new SignShopTradeCreationProcess(player, shop, process.getType());
+		tradeCreationProcess.setAmount(process.getAmount());
+		tradeCreationProcess.setPrice(process.getPrice());
+		//gamble shops get initialized directly no need for the rest.
+		if(process.getType() == TradeType.GAMBLE){
+			tradeCreationProcess.setPrimaryItem(ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem(), player);
+			tradeCreationProcess.createOffer();
+			shopManager.registerShop(shop).thenAccept(r -> {
+				if(r.isIndicatedRemoval()){
+					logger.debug("Unable to create shop reason " + r);
 					logger.debug("====SHOP CREATION CANCEL====");
 					return;
 				}
-				TradeOffer offer = signShopTradeCreationProcess.createOffer();
-				DatabaseResult dbResult = shopDatabase().registerShopTrade(offer);
-				if(dbResult == DatabaseResult.FAIL){
-					//what do I do in this case?
-					//do I roll back the gamble shop?
-					logger.debug("====TRADE CREATION FAIL====");
-				} else {
-					logger.debug("=====TRADE CREATION SUCCESS====");
-				}
-				return;
-			}
-			
-			shopManager.addPlayerTradeCreation(player, signShopTradeCreationProcess);
-			signShopTradeCreationProcess.updateSignText();
-			lang.request("interaction.success." + process.getType() + ".initialize").sendToAudience(player);
-			logger.debug("=====SHOP CREATION SUCCESS====");
-		});
+				logger.debug("====SHOP CREATION SUCCESS====");
+			});
+			return;
+		}
+		
+		shopManager.addPlayerTradeCreation(player, tradeCreationProcess);
+		tradeCreationProcess.updateSignText();
+		lang.request("interaction.success." + process.getType() + ".initialize").sendToAudience(player);
+		logger.debug("=====SHOP CREATION SUCCESS====");
 	}
 	
 	@EventHandler
@@ -271,7 +254,6 @@ public class ShopSignListener implements Listener{
 		var result = process.addItemAndRegisterIfFinished(item, player);
 		if(result.failed()){
 			logger.debug("Unable to create trade reason " + result);
-			return;
 		}
 	}
 	
@@ -737,7 +719,7 @@ public class ShopSignListener implements Listener{
 			party.remove(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(), cost, ItemStack::isSimilar);
 		}
 		
-		shopManager.getDatabase().logAction(player, shop, ShopActionType.DESTROY);
+		shopManager.getDatabase().logShopDestroy(player, shop);
 		
 		if((!shop.isAdmin()) && settingsConfig.isReturnCreationCost() && settingsConfig.getCreationCost() > 0){
 			if(settingsConfig.getCurrencyType() != CurrencyType.ITEM){
