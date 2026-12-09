@@ -1,4 +1,4 @@
-main: com.wonkglorg.minecraft.shop.ShopPlugin
+main: com.wonkglorg.minecraft.shop.sign.ShopPlugin
 name: ${name}
 description: ${description}
 author: ${author}
@@ -12,62 +12,11 @@ softdepend:
   - nexo
   - HMCWraps
 permissions:
-  shop.use:
-    description: Allows player to use all shops.
-    default: op
-  shop.use.sell:
-    description: Allows player to use selling shops.
-    default: op
-  shop.use.buy:
-    description: Allows player to use buying shops.
-    default: op
-  shop.use.barter:
-    description: Allows player to use barter shops.
-    default: op
-  shop.use.gamble:
-    description: Allows player to use gambling shops.
-    default: op
-  shop.create:
-    description: Allows player to create all shops.
-    default: op
-  shop.create.sell:
-    description: Allows player to create selling shops.
-    default: op
-  shop.create.buy:
-    description: Allows player to create buying shops.
-    default: op
-  shop.create.barter:
-    description: Allows player to create barter shops.
-    default: op
-  shop.create.gamble:
-    description: Allows player to create admin gamble shops. Only give this permission to Operators!
-    default: op
-  shop.destroy:
-    description: Allows player to destroy their own shops.
-    default: op
-  shop.destroy.sell:
-    description: Allows player to destroy their own sell shops.
-    default: op
-  shop.destroy.buy:
-    description: Allows player to destroy their own buy shops.
-    default: op
-  shop.destroy.barter:
-    description: Allows player to destroy their own barter shops.
-    default: op
-  shop.destroy.gamble:
-    description: Allows player to destroy their own gamble shops.
-    default: op
-  shop.destroy.other:
-    description: Allows player to destroy other player's shops.
-    default: op
-  shop.open.other:
-    description: Allows player to open another player's shop.
-    default: op
   shop.buildlimit.#:
-    description: Restricts the number of shops a player can create. For example shop.buildlimit.10 would limit players to creating 10 shops maximum. If multiple buildlimit permissions exist, ONLY the highest will be used.
+    description: Restricts the number of shops a player can create. For example shop.sign.buildlimit.10 would limit players to creating 10 shops maximum. If multiple buildlimit permissions exist, ONLY the highest will be used.
     default: op
   shop.buildlimitextra.#:
-    description: Add an additional number of shops to the players build limit. For example shop.buildlimitextra.5 would grant players an additional 5 shops to their limit. If mulitple buildlimitextra permissions exist they will ALL be used and added together.
+    description: Add an additional number of shops to the players build limit. For example shop.sign.buildlimitextra.5 would grant players an additional 5 shops to their limit. If mulitple buildlimitextra permissions exist they will ALL be used and added together.
     default: op
   shop.setdisplay:
     description: Allows player to set the display type on their shop (allows shop display cycling, see actionMappings in config.yml).
@@ -76,7 +25,7 @@ permissions:
     description: Allows player to set the display type on other shops (allows shop display cycling, see actionMappings in config.yml).
     default: op
   shop.settings:
-    description: Allows player to change settings of their shop.
+    description: Allows player to change settings of their shop.sign.
     default: op
   shop.settings.other:
     description: Allows player to change settings on other shops
@@ -103,10 +52,118 @@ permissions:
     description: Allows access to trusting other players in your own shop, trust permissions is defined by the configs definition of trust
     default: op
   shop.trust.other:
-    description:  Allows access to trusting other players in other shops, trust permissions is defined by the configs definition of trust
+    description: Allows access to trusting other players in other shops, trust permissions is defined by the configs definition of trust
     default: op
   shop.lookup:
     description: Allows access to /shop lookup command to
   shop.operator:
     description: Allows access to operator actions like setting currency, setting the gamble item, reloading configs, creating gamble/admin shops, etc.
+    default: op
+
+
+  ##===Permissions for all shop types===
+  shop.use.sell:
+    description: Allows player to use all selling shops.
+    default: op
+  shop.use.buy:
+    description: Allows player to use all buying shops.
+    default: op
+  shop.use.barter:
+    description: Allows player to use all barter shops.
+    default: op
+  shop.use.gamble:
+    description: Allows player to use all gambling shops.
+    default: op
+  shop.create:
+    description: Allows player to create all shop types.
+    default: op
+  shop.add.trade.sell:
+    description: Allows player to add selling trades to all shop types.
+    default: op
+  shop.add.trade.buy:
+    description: Allows player to add buying trades to all shop types.
+    default: op
+  shop.add.trade.barter:
+    description: Allows player to add barter trades to all shop types.
+    default: op
+  shop.add.trade.gamble:
+    description: Allows player to add admin gamble trades to all shop types. Only give this permission to Operators!
+    default: op
+  shop.destroy:
+    description: Allows player to destroy their own shop of all types.
+    default: op
+  shop.remove.trade.sell:
+    description: Allows player to remove their own sell trades from all shop types.
+    default: op
+  shop.remove.trade.buy:
+    description: Allows player to remove their own buy trades from all shop types.
+    default: op
+  shop.remove.trade.barter:
+    description: Allows player to remove their own barter trades from all shop types.
+    default: op
+  shop.remove.trade.gamble:
+    description: Allows player to remove their own gamble trades from all shop types.
+    default: op
+  shop.remove.trade.other:
+    description: Allows player to remove other player's trades from all shop types.
+    default: op
+  shop.destroy.other:
+    description: Allows player to destroy other player's shops.
+    default: op
+  shop.open.other:
+    description: Allows player to open another player's shop.
+    default: op
+
+
+  ##===Sign Specific Permission===
+  shop.sign.use.sell:
+    description: Allows player to use sign selling shops.
+    default: op
+  shop.sign.use.buy:
+    description: Allows player to use sign buying shops.
+    default: op
+  shop.sign.use.barter:
+    description: Allows player to use sign barter shops.
+    default: op
+  shop.sign.use.gamble:
+    description: Allows player to use sign gambling shops.
+    default: op
+  shop.sign.create:
+    description: Allows player to create sign shops.
+    default: op
+  shop.sign.add.trade.sell:
+    description: Allows player to add selling trades to sign shops.
+    default: op
+  shop.sign.add.trade.buy:
+    description: Allows player to add buying trades to sign shops.
+    default: op
+  shop.sign.add.trade.barter:
+    description: Allows player to add barter trades to sign shops.
+    default: op
+  shop.sign.add.trade.gamble:
+    description: Allows player to add admin gamble trades to sign shops. Only give this permission to Operators!
+    default: op
+  shop.sign.destroy:
+    description: Allows player to destroy their own sign shops.
+    default: op
+  shop.sign.remove.trade.sell:
+    description: Allows player to destroy their own sell trades for sign shops.
+    default: op
+  shop.sign.remove.trade.buy:
+    description: Allows player to destroy their own buy trades for sign shops.
+    default: op
+  shop.sign.remove.trade.barter:
+    description: Allows player to destroy their own barter trades for sign shops.
+    default: op
+  shop.sign.remove.trade.gamble:
+    description: Allows player to destroy their own gamble trades for sign shops.
+    default: op
+  shop.sign.remove.trade.other:
+    description: Allows player to destroy other player's trades for sign shops.
+    default: op
+  shop.sign.destroy.other:
+    description: Allows player to destroy other player's sign shops.
+    default: op
+  shop.sign.open.other:
+    description: Allows player to open another player's sign shop.
     default: op

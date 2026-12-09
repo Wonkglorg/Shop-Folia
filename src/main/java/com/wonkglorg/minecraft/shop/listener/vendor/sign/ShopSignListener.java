@@ -151,7 +151,7 @@ public class ShopSignListener implements Listener{
 				}
 				case DIMENSION_BLACKLIST -> lang.request("interaction.issues.create.world-blacklist").sendToAudience(player);
 				case LACKS_CREATION_PERMISSION -> lang.request("permission.error.create-type")
-													  .replace("%shop-type%", process.getType().toString())
+													  .replace("%shop-type%", process.getTradeType().toString())
 													  .sendToAudience(player);
 				case LACKS_ADMIN_CREATION_PERMISSION -> { //just do nothing
 				}
@@ -172,11 +172,11 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		AbstractSignShop shop = process.createShop();
-		var tradeCreationProcess = new SignShopTradeCreationProcess(player, shop, process.getType());
+		var tradeCreationProcess = new SignShopTradeCreationProcess(player, shop, process.getTradeType());
 		tradeCreationProcess.setAmount(process.getAmount());
 		tradeCreationProcess.setPrice(process.getPrice());
 		//gamble shops get initialized directly no need for the rest.
-		if(process.getType() == TradeType.GAMBLE){
+		if(process.getTradeType() == TradeType.GAMBLE){
 			tradeCreationProcess.setPrimaryItem(ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem(), player);
 			tradeCreationProcess.createOffer();
 			shopManager.registerShop(shop).thenAccept(r -> {
@@ -192,7 +192,7 @@ public class ShopSignListener implements Listener{
 		
 		shopManager.addPlayerTradeCreation(player, tradeCreationProcess);
 		tradeCreationProcess.updateSignText();
-		lang.request("interaction.success." + process.getType() + ".initialize").sendToAudience(player);
+		lang.request("interaction.success." + process.getTradeType() + ".initialize").sendToAudience(player);
 		logger.debug("=====SHOP CREATION SUCCESS====");
 	}
 	
@@ -674,7 +674,7 @@ public class ShopSignListener implements Listener{
 		
 		boolean isOwner = shop.isOwner(player.getUniqueId());
 		
-		if(isOwner && !isAllowedToDestroyShop(player, shop.getTrade().getType())){
+		if(isOwner && !isAllowedToDestroyShop(player, shop.getShopType())){
 			logger.debug("Owner %s without permission trying to break shop container".formatted(player.getName()));
 			lang.request("permission.error.destroy").replace("%shop-type%", shop.getShopType().toString().toLowerCase()).sendToAudience(player);
 			//send an update for the sign on cancle otherwise it reverts back to the "initial sign" without the custom sending part
@@ -683,7 +683,7 @@ public class ShopSignListener implements Listener{
 			return;
 		}
 		
-		if(!isOwner && !isAllowedToDestroyShopOther(player)){
+		if(!isOwner && !isAllowedToDestroyShopOther(player, shop.getShopType())){
 			logger.debug("Player %s without destroy other permission trying to break shop container of %s".formatted(player.getName(),
 					shop.getOwner().getName()));
 			lang.request("permission.error.destroyOther").sendToAudience(player);
@@ -759,13 +759,13 @@ public class ShopSignListener implements Listener{
 		
 		boolean isOwner = shop.isOwner(player.getUniqueId());
 		
-		if(isOwner && !isAllowedToDestroyShop(player, shop.getTrade().getType())){
+		if(isOwner && !isAllowedToDestroyShop(player, shop.getShopType())){
 			logger.debug("Owner %s without permission trying to break shop container".formatted(player.getName()));
 			lang.request("permission.error.destroy").sendToAudience(player);
 			return;
 		}
 		
-		if(!isOwner && !isAllowedToDestroyShopOther(player)){
+		if(!isOwner && !isAllowedToDestroyShopOther(player, shop.getShopType())){
 			logger.debug("Player %s without destroy other permission trying to break shop container of %s".formatted(player.getName(),
 					shop.getOwner().getName()));
 			lang.request("permission.error.destroyOther").sendToAudience(player);

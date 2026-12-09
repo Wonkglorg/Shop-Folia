@@ -14,6 +14,7 @@ import com.wonkglorg.minecraft.shop.shop.ShopType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.DIMENSION_BLACKLIST;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.INSUFFICIENT_FUNDS;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_ADMIN_CREATION_PERMISSION;
+import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.LACKS_CREATION_PERMISSION;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.NO_DATA;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SHOP_LIMIT_REACHED;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
@@ -31,7 +32,7 @@ import java.util.UUID;
  * A shop currently in creation process and not finished being setup yet
  */
 public abstract class ShopCreationProcess{
-	protected final ShopType type;
+	protected final ShopType shopType;
 	protected final LangManager lang;
 	protected final ShopManager shopManager;
 	@Getter
@@ -70,8 +71,8 @@ public abstract class ShopCreationProcess{
 	 */
 	protected boolean hasData = false;
 	
-	protected ShopCreationProcess(@NotNull Player player, Location location, ShopType type) {
-		this.type = type;
+	protected ShopCreationProcess(@NotNull Player player, Location location, ShopType shopType) {
+		this.shopType = shopType;
 		this.player = player;
 		this.location = location;
 		this.playerUUID = player.getUniqueId();
@@ -113,7 +114,7 @@ public abstract class ShopCreationProcess{
 			return SHOP_LIMIT_REACHED;
 		}
 		//if players must pay to create shops, check that they have enough money first
-		if(type == ShopType.SIGN){
+		if(shopType == ShopType.SIGN){
 			double cost = ShopPlugin.getPlugin().getSignShopConfig().getCreationCost();
 			if(cost > 0 && new PlayerTransactionParty(player).getAvailableFunds(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(),
 					ItemStack::isSimilar) < cost){
@@ -122,6 +123,10 @@ public abstract class ShopCreationProcess{
 			}
 		}
 		
+		if(!PlayerProfile.isAllowedToCreateShop(player, shopType)){
+			logger().debug("Player lacks permission to create shop of type " + shopType);
+			return LACKS_CREATION_PERMISSION;
+		}
 		return validate();
 	}
 	

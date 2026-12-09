@@ -52,4 +52,8 @@ public enum TradeType{
 			return TradeType.GAMBLE;
 		}
 	}
+	
+	public String getId() {
+		return this.toString().toLowerCase();
+	}
 }

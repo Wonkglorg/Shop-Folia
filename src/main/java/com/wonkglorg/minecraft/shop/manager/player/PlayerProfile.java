@@ -6,6 +6,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.loadFromFile;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import lombok.Getter;
 import lombok.Setter;
@@ -127,42 +128,86 @@ public abstract class PlayerProfile{
 	/**
 	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
 	 */
-	public static boolean isAllowedToCreateShop(Permissible player, TradeType type) {
-		return hasActionPermission("shop.create", player, type);
+	public static boolean isAllowedToCreateShop(Permissible player, ShopType shopType) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.create")
+			   || player.hasPermission("shop." + shopType.toString().toLowerCase() + ".create");
+		//@formatter:on
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public static boolean isAllowedToUseShop(Permissible player, TradeType type) {
-		return hasActionPermission("shop.use", player, type);
+	public static boolean isAllowedToDestroyShop(Permissible player, ShopType shopType) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.destroy")
+			   || player.hasPermission("shop." + shopType.getId() + ".destroy");
+		//@formatter:on
+	}
+	
+	/**
+	 * If the user is allowed to create a shop trade offer for the given trade type and shop type
+	 */
+	public static boolean isAllowedToAddTrade(Permissible player, ShopType shopType, TradeType type) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.add.trade."+type.getId())
+			   || player.hasPermission("shop." + shopType.getId() + ".add.trade." + type.getId());
+		//@formatter:on
+	}
+	
+	/**
+	 * If the user is allowed to remove a trade of type x from their shop
+	 */
+	public static boolean isAllowedToRemoveTrade(Permissible player, ShopType shopType, TradeType type) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.remove.trade." + type.getId())
+			   || player.hasPermission("shop." + shopType.getId() + ".remove.trade." + type.getId());
+		//@formatter:on
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public static boolean isAllowedToDestroyShop(Permissible player, TradeType type) {
-		return hasActionPermission("shop.destroy", player, type);
+	public static boolean isAllowedToUseShop(Permissible player, ShopType shopType, TradeType tradeType) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.use." + tradeType.getId())
+			   || player.hasPermission("shop."+ shopType.getId() + ".use." + shopType.getId());
+		//@formatter:on
 	}
 	
 	/**
 	 * If the user is allowed to destroy someone else's shop
 	 */
-	public static boolean isAllowedToDestroyShopOther(Permissible player) {
-		return isOperator(player) || player.hasPermission("shop.destroy.other");
+	public static boolean isAllowedToDestroyShopOther(Permissible player, ShopType shopType) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.destroy.other")
+			   || player.hasPermission("shop."+ shopType.getId() + ".destroy.other");
+		//@formatter:on
 	}
 	
 	/**
 	 * If the user is allowed to open someone else's shop
 	 */
-	public static boolean isAllowedToOpenShopOther(Permissible player) {
-		return isOperator(player) || player.hasPermission("shop.open.other");
+	public static boolean isAllowedToOpenShopOther(Permissible player, ShopType shopType) {
+		//@formatter:off
+		return isOperator(player)
+			   || player.hasPermission("shop.open.other")
+			   || player.hasPermission("shop."+ shopType.getId() + ".open.other");
+		//@formatter:on
 	}
 	
 	/**
 	 * If the user is allowed to cycle shop displays of their own shops
 	 */
-	public static boolean isAllowedToCycleDisplay(Permissible player) {return isOperator(player) || player.hasPermission("shop.setdisplay");}
+	public static boolean isAllowedToCycleDisplay(Permissible player) {
+		return isOperator(player) || player.hasPermission("shop.setdisplay");
+	}
 	
 	/**
 	 * If the user is allowed to cycle shop displays of other players shops
@@ -231,17 +276,6 @@ public abstract class PlayerProfile{
 	 */
 	public static boolean canBypassBan(Permissible player) {
 		return isOperator(player) || player.hasPermission("shop.ban.bypass");
-	}
-	
-	private static boolean hasActionPermission(String permissionBase, Permissible player, TradeType type) {
-		if(isOperator(player)){
-			return true;
-		}
-		if(player.hasPermission(permissionBase)){
-			return true;
-		}
-		
-		return player.hasPermission(permissionBase + "." + type.toString().toLowerCase());
 	}
 	
 	/**

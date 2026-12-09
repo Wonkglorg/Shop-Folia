@@ -8,6 +8,7 @@ public enum TradeCreationValidationResult{
 	EVENT_CANCELLED(false),
 	INVALID_ITEM(false),
 	DATABASE_ERROR(false),
+	NO_PERMISSION(false),
 	NOT_COMPLETED_YET(true),
 	SUCCESS(true);
 	

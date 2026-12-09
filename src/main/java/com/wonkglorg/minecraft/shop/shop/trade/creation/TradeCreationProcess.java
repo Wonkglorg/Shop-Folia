@@ -8,6 +8,7 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
+import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
@@ -20,6 +21,7 @@ import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationRes
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_ITEM;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.INVALID_PRICE;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.NOT_COMPLETED_YET;
+import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.NO_PERMISSION;
 import static com.wonkglorg.minecraft.shop.shop.trade.TradeCreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
@@ -207,6 +209,10 @@ public class TradeCreationProcess{
 		
 		if(!isCompleted()){
 			return NOT_COMPLETED_YET;
+		}
+		
+		if(!PlayerProfile.isAllowedToAddTrade(player, shop.getShopType(), type)){
+			return NO_PERMISSION;
 		}
 		
 		//if its a sign shop the registration happens together with the offer so its fine to do a proper registration

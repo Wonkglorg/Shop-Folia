@@ -37,7 +37,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 	protected BlockFace signDirection;
 	
 	@Getter
-	protected TradeType type = TradeType.SELL;
+	protected TradeType tradeType = TradeType.SELL;
 	/**
 	 * How much this shop sells
 	 */
@@ -78,19 +78,19 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 			logger().debug("No match Found for lines!");
 			return false;
 		}
-		type = match.shopType();
+		tradeType = match.shopType();
 		amount = match.amount();
 		price = match.price();
 		
 		//gamble shops have no amount
-		if(type != TradeType.GAMBLE){
+		if(tradeType != TradeType.GAMBLE){
 			if(amount < 1){
 				lang.request("interaction.issues.create.line-amount").sendToAudience(player);
 				return false;
 			}
 		}
 		
-		if(type == TradeType.BARTER){
+		if(tradeType == TradeType.BARTER){
 			//barter uses 2 items so price needs to be a valid int
 			price = (int) match.price();
 			if(price < 1){
@@ -126,8 +126,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 			   container +
 			   ", signDirection=" +
 			   signDirection +
-			   ", type=" +
-			   type +
+			   ", type=" + tradeType +
 			   ", amount=" +
 			   amount +
 			   ", price=" +
@@ -152,8 +151,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 				location,
 				sign,
 				container,
-				signDirection,
-				type,
+				signDirection, tradeType,
 				amount,
 				price,
 				adminShop,
@@ -167,17 +165,16 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 		return AbstractShop.createSignShop(shopId,
 				player.getUniqueId(),
 				System.currentTimeMillis(),
-				adminShop,
-				type,
+				adminShop, tradeType,
 				sign.getLocation(),
 				ShopPlugin.getPlugin().getSignShopConfig().getDisplayTypeDefault());
 	}
 	
 	@Override
 	protected CreationValidationResult validate() {
-		//no create permissions for any shop
-		if(!PlayerProfile.isAllowedToCreateShop(player, type)){
-			logger().debug("Player lacks permission to create shop of type " + type);
+		//sign shops intrinsically also have a trade assigned to it so check that too.
+		if(!PlayerProfile.isAllowedToAddTrade(player, ShopType.SIGN, tradeType)){
+			logger().debug("Player lacks permission to create shop trade of type " + tradeType);
 			return LACKS_CREATION_PERMISSION;
 		}
 		return SUCCESS;

@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop.manager.player;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.manager.PlayerManager.saveToFile;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ExperienceUtils;
@@ -34,29 +35,48 @@ public class OnlinePlayerProfile extends OfflinePlayerProfile{
 	/**
 	 * If the user is allowed to create a shop of this type, this does NOT enforce shop build limit
 	 */
-	public boolean isAllowedToCreateShopType(TradeType type) {
+	public boolean isAllowedToCreateShopType(ShopType type) {
 		return isAllowedToCreateShop(player, type);
 	}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public boolean isAllowedToUseTrade(TradeType type) {
-		return isAllowedToUseShop(player, type);
+	public boolean isAllowedToUseTrade(ShopType shopType, TradeType type) {
+		return isAllowedToUseShop(player, shopType, type);
 	}
+	
+	/**
+	 * If the user is allowed to create a shop of this type
+	 */
+	public boolean isAllowedToCreateShop(ShopType shopType) {return isAllowedToCreateShop(player, shopType);}
 	
 	/**
 	 * If the user is allowed to use a shop of this type
 	 */
-	public boolean isAllowedToDestroyShop(TradeType type) {
-		return isAllowedToDestroyShop(player, type);
+	public boolean isAllowedToDestroyShop(ShopType shopType) {
+		return isAllowedToDestroyShop(player, shopType);
 	}
 	
 	/**
 	 * If the user is allowed to destroy someone else's shop
 	 */
-	public boolean isAllowedToDestroyShopOther() {
-		return isAllowedToDestroyShopOther(player);
+	public boolean isAllowedToDestroyShopOther(ShopType shopType) {
+		return isAllowedToDestroyShopOther(player, shopType);
+	}
+	
+	/**
+	 * If the user is allowed to create a shop trade offer for the given trade type and shop type
+	 */
+	public boolean isAllowedToAddTrade(ShopType shopType, TradeType type) {
+		return isAllowedToAddTrade(player, shopType, type);
+	}
+	
+	/**
+	 * If the user is allowed to remove a trade of type x from their shop
+	 */
+	public boolean isAllowedToRemoveTrade(ShopType shopType, TradeType type) {
+		return isAllowedToRemoveTrade(player, shopType, type);
 	}
 	
 	/**

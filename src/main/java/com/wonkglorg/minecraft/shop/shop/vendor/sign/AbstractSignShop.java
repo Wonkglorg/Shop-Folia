@@ -9,7 +9,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
-import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
@@ -394,7 +393,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		if(isTrusted(player.getUniqueId()) && getPlugin().getSettingsConfig().isAllowTrustedPlayerOpenShop()){
 			return true;
 		}
-		return PlayerProfile.isAllowedToOpenShopOther(player);
+		return PlayerProfile.isAllowedToOpenShopOther(player, shopType);
 	}
 	
 	/**
@@ -630,8 +629,9 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		OnlinePlayerProfile profile = PlayerManager.getOnlineProfileIfCached(player.getUniqueId());
 		int maxTradesPossible = 9999;
 		if(profile != null){
-			if(!profile.isAllowedToUseTrade(getTrade().getType())){
-				logger.debug("Party does not have permission to use shops of type " + getTrade().getType());
+			if(!profile.isAllowedToUseTrade(shopType, getTrade().getType())){
+				logger.debug("Party does not have permission to interact with %s trades of shops with type %s".formatted(getTrade().getType(),
+						shopType));
 				logger.debug("===CANCEL SHOP TRANSACTION====");
 				return of(TransactionResult.PARTY_NO_USE_PERMISSION, 0);
 			}

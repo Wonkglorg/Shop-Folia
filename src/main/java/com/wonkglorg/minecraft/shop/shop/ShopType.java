@@ -12,4 +12,8 @@ public enum ShopType{
 		}
 		return null;
 	}
+	
+	public String getId() {
+		return this.toString().toLowerCase();
+	}
 }
