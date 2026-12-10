@@ -443,7 +443,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * Prints Shop info about the shop to the player in chat
 	 */
 	public void printSalesInfo(Player player) {
-		LangRequest request = langManager().request("description." + this.getShopType() + ".info");
+		LangRequest request = langManager().request("description." + this.getShopType().getId() + "." + this.getTradeType().getId() + ".info");
 		shopPlaceholders(request, this, true, player);
 		request.sendToAudience(player);
 		if(getPlugin().getSignShopConfig().isPrintHistoryWithShopInfo()){
@@ -456,7 +456,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			}
 			
 			shopDatabase().getTransactionStats(this).thenAccept(s -> {
-				LangRequest statRequest = langManager().request("description." + this.getShopType() + ".stats");
+				LangRequest statRequest = langManager().request("description." + this.getShopType().getId() + "." + this.getTradeType().getId() +  ".stats");
 				shopPlaceholders(statRequest, this, true, player);
 				statRequest.replace("%1-day%", s.day1());
 				statRequest.replace("%7-day%", s.day7());
@@ -474,7 +474,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyTransaction(Player purchaser, int multiplier) {
-		LangRequest userRequest = langManager().request("transaction.success." + shopType + ".user");
+		LangRequest userRequest = langManager().request("transaction.success." + this.getTradeType().getId() + ".user");
 		shopPlaceholders(userRequest, this, false, purchaser);
 		double price = getTrade().getPrice();
 		userRequest.replace("%price%", formatPrice(price * multiplier));
@@ -489,7 +489,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.TRANSACTION_NOTIFICATION) == TRUE || ownerProfile.isNotifyTransaction()){
-			LangRequest ownerRequest = langManager().request("transaction.success." + shopType + ".owner").replace("%user%", purchaser.getName());
+			LangRequest ownerRequest = langManager().request("transaction.success." + this.getTradeType().getId() + ".owner").replace("%user%", purchaser.getName());
 			shopPlaceholders(ownerRequest, this, false, shopOwner);
 			ownerRequest.replace("%price%", formatPrice(price * multiplier));
 			ownerRequest.replace("%item-amount%", amount * multiplier);
@@ -504,7 +504,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyNoSpace(Player purchaser, int multiplier) {
-		langManager().request("transaction.issue." + shopType + ".shop-no-space").sendToAudience(purchaser);
+		langManager().request("transaction.issue." + this.getTradeType().getId() + ".shop-no-space").sendToAudience(purchaser);
 		OfflinePlayer shopOwner = getOwner();
 		if(!shopOwner.isOnline()){
 			return;
@@ -513,7 +513,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
-			var ownerRequest = langManager().request("transaction.issue." + shopType + ".owner-no-space").replace("%user%", purchaser.getName());
+			var ownerRequest = langManager().request("transaction.issue." + this.getTradeType().getId() + ".owner-no-space").replace("%user%", purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 			ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
 			ownerRequest.replace("%item-amount%", getTrade().getAmount() * multiplier);

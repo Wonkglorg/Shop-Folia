@@ -183,218 +183,221 @@ transaction:
 
 ##Shop interaction related messages
 interaction:
-  success:
-    sell:
-      # Sent when a sell shop sign is written to with valid shop creation syntax and the shop creation process is initialized.
-      initialize:
-        - "<gold>Hit the sign with the item you want to sell to other players or use"
-        - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
-      # Sent when a sell shop has been successfully initialized after the player provides the item they want to sell.
-      create: "<yellow>You have created a shop that sells <gold>%item%(s)<yellow>."
-      # Sent when the owner successfully destroys their own sell shop.
-      destroy: "<gray>You have destroyed your selling shop."
-      # Sent when a player successfully destroys a sell shop owned by another player.
-      destroy-other: "<gray>You have destroyed a selling shop owned by %owner%."
-      # Sent when a player opens a sell shop owned by another player.
-      open-other: "<gray>You are opening a selling shop owned by %owner%."
-    buy:
-      # Sent when a buy shop sign is written with valid shop creation syntax and the shop creation process is initialized.
-      initialize:
-        - "<gold>Hit the sign with the item you want to buy from other players or use"
-        - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
-      # Sent when a buy shop has been successfully initialized after the player provides the item they want to buy.
-      create: "<yellow>You have created a shop that buys <gold>%item%(s)<yellow>."
-      # Sent when the owner successfully destroys their own buy shop.
-      destroy: "<gray>You have destroyed your buying shop."
-      # Sent when a player successfully destroys a buy shop owned by another player.
-      destroy-other: "<gray>You have destroyed a buying shop owned by %owner%."
-      # Sent when a player opens a buy shop owned by another player.
-      open-other: "<gray>You are opening a buying shop owned by %owner%."
-    barter:
-      # Sent when a barter shop sign is written with valid shop creation syntax and the shop creation process is initialized.
-      initialize:
-        - "<gold>Hit the sign with the item you want to barter to other players or use"
-        - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
-      # Sent when the first item has been provided and the shop is waiting for the player to provide the item they want in exchange.
-      initialize-barter:
-        - "<gray>You have set this shop's barter item"
-        - "<gold>Now hit the sign again with the item you want to receive for it"
-        - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
-      # Sent when a barter shop has been successfully initialized after both the offered and requested items have been provided.
-      create: "<yellow>You have created a shop that barters <gold>%item%(s) <yellow>for <gold>%barter-item%(s)<yellow>."
-      # Sent when the owner successfully destroys their own barter shop.
-      destroy: "<gray>You have destroyed your bartering shop."
-      # Sent when a player successfully destroys a barter shop owned by another player.
-      destroy-other: "<gray>You have destroyed a bartering shop owned by %owner%."
-      # Sent when a player opens a barter shop owned by another player.
-      open-other: "<gray>You are opening a bartering shop owned by %owner%."
-    gamble:
-      # Sent when a gambling shop has been successfully created and initialized.
-      create: "<yellow>You have created a gambling shop."
-      # Sent when a player successfully destroys a gambling shop owned by the server.
-      destroy-other: "<gray>You have destroyed a gambling shop owned by %server-name%."
-  issues:
-    create:
-      # Sent when a player attempts to start creating a shop while they already have another shop creation process active.
-      initialize-chest-other: "<red>There already is a shop registered to this block!"
-      # Sent when amount of the shop creation sign does not contain a valid positive number for the item amount.
-      line-amount: "<red>The amount (line 2) needs to be a positive number."
-      # Sent when price of the shop creation sign does not contain a valid positive number for the shop price.
-      line-price: "<red>The price (line 3) needs to be a positive number."
-      # Sent when a player attempts to create a shop using a chest that already belongs to another player's shop.
-      overlap-other-shop: "<red>You may not create a shop on the same chest as another player."
-      # Sent when the player does not have enough funds to pay the shop creation cost.
-      insufficient-funds: "<red>You do not have the funds required to create this shop."
-      # Sent when an external plugin cancels the shop creation event
-      cancel: "<red>Cancelled shop creation."
-      # Sent when the player attempts to create a shop in a world where shops are disabled.
-      world-blacklist: "<red>Shops are not allowed to be created in this world."
-      # Sent when the item being used to create the shop is blocked by the configured item filter.
-      item-filter-deny: "<red>This item is disabled for shop usage!"
-    destroy:
-      uninitialized-chest: "<red>Can't destroy sign currently in initialisation process."
-      # Sent when the player does not have enough funds to pay the shop destruction cost.
-      insufficient-funds: "<red>You do not have the funds required to destroy this shop."
-      # Sent when the player attempts to destroy a shop sign without sneaking.
-      sign-requires-sneak: "<red>You must sneak to destroy this shop sign."
-      # Sent when the player attempts to break the shop's chest before removing the shop sign.
-      chest: "<red>You must remove the sign from this shop to break it."
-      # Sent when a player attempts to destroy a shop that they do not own.
-      chest-other: "<red>Only the owner of this shop can destroy it."
+  sign:
+    success:
+      sell:
+        # Sent when a sell shop sign is written to with valid shop creation syntax and the shop creation process is initialized.
+        initialize:
+          - "<gold>Hit the sign with the item you want to sell to other players or use"
+          - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
+        # Sent when a sell shop has been successfully initialized after the player provides the item they want to sell.
+        create: "<yellow>You have created a shop that sells <gold>%item%(s)<yellow>."
+        # Sent when the owner successfully destroys their own sell shop.
+        destroy: "<gray>You have destroyed your selling shop."
+        # Sent when a player successfully destroys a sell shop owned by another player.
+        destroy-other: "<gray>You have destroyed a selling shop owned by %owner%."
+        # Sent when a player opens a sell shop owned by another player.
+        open-other: "<gray>You are opening a selling shop owned by %owner%."
+      buy:
+        # Sent when a buy shop sign is written with valid shop creation syntax and the shop creation process is initialized.
+        initialize:
+          - "<gold>Hit the sign with the item you want to buy from other players or use"
+          - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
+        # Sent when a buy shop has been successfully initialized after the player provides the item they want to buy.
+        create: "<yellow>You have created a shop that buys <gold>%item%(s)<yellow>."
+        # Sent when the owner successfully destroys their own buy shop.
+        destroy: "<gray>You have destroyed your buying shop."
+        # Sent when a player successfully destroys a buy shop owned by another player.
+        destroy-other: "<gray>You have destroyed a buying shop owned by %owner%."
+        # Sent when a player opens a buy shop owned by another player.
+        open-other: "<gray>You are opening a buying shop owned by %owner%."
+      barter:
+        # Sent when a barter shop sign is written with valid shop creation syntax and the shop creation process is initialized.
+        initialize:
+          - "<gold>Hit the sign with the item you want to barter to other players or use"
+          - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
+        # Sent when the first item has been provided and the shop is waiting for the player to provide the item they want in exchange.
+        initialize-barter:
+          - "<gray>You have set this shop's barter item"
+          - "<gold>Now hit the sign again with the item you want to receive for it"
+          - "<yellow>/shop-initialize<gold> <item-name> <gray>(uses the item in your hand if no name is given)!"
+        # Sent when a barter shop has been successfully initialized after both the offered and requested items have been provided.
+        create: "<yellow>You have created a shop that barters <gold>%item%(s) <yellow>for <gold>%barter-item%(s)<yellow>."
+        # Sent when the owner successfully destroys their own barter shop.
+        destroy: "<gray>You have destroyed your bartering shop."
+        # Sent when a player successfully destroys a barter shop owned by another player.
+        destroy-other: "<gray>You have destroyed a bartering shop owned by %owner%."
+        # Sent when a player opens a barter shop owned by another player.
+        open-other: "<gray>You are opening a bartering shop owned by %owner%."
+      gamble:
+        # Sent when a gambling shop has been successfully created and initialized.
+        create: "<yellow>You have created a gambling shop."
+        # Sent when a player successfully destroys a gambling shop owned by the server.
+        destroy-other: "<gray>You have destroyed a gambling shop owned by %server-name%."
+    issues:
+      create:
+        # Sent when a player attempts to start creating a shop while they already have another shop creation process active.
+        initialize-chest-other: "<red>There already is a shop registered to this block!"
+        # Sent when amount of the shop creation sign does not contain a valid positive number for the item amount.
+        line-amount: "<red>The amount (line 2) needs to be a positive number."
+        # Sent when price of the shop creation sign does not contain a valid positive number for the shop price.
+        line-price: "<red>The price (line 3) needs to be a positive number."
+        # Sent when a player attempts to create a shop using a chest that already belongs to another player's shop.
+        overlap-other-shop: "<red>You may not create a shop on the same chest as another player."
+        # Sent when the player does not have enough funds to pay the shop creation cost.
+        insufficient-funds: "<red>You do not have the funds required to create this shop."
+        # Sent when an external plugin cancels the shop creation event
+        cancel: "<red>Cancelled shop creation."
+        # Sent when the player attempts to create a shop in a world where shops are disabled.
+        world-blacklist: "<red>Shops are not allowed to be created in this world."
+        # Sent when the item being used to create the shop is blocked by the configured item filter.
+        item-filter-deny: "<red>This item is disabled for shop usage!"
+      destroy:
+        uninitialized-chest: "<red>Can't destroy sign currently in initialisation process."
+        # Sent when the player does not have enough funds to pay the shop destruction cost.
+        insufficient-funds: "<red>You do not have the funds required to destroy this shop."
+        # Sent when the player attempts to destroy a shop sign without sneaking.
+        sign-requires-sneak: "<red>You must sneak to destroy this shop sign."
+        # Sent when the player attempts to break the shop's chest before removing the shop sign.
+        chest: "<red>You must remove the sign from this shop to break it."
+        # Sent when a player attempts to destroy a shop that they do not own.
+        chest-other: "<red>Only the owner of this shop can destroy it."
 
 
 description:
-  sell:
-    info:
-      - '<dark_gray>+---------------------------------------------------+'
-      - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(selling items)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>This shop is selling <yellow>%item-amount%<gray>x %item% <gray>for %shop-price-display%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Selling: <yellow>%item-amount%<gray>x %item%'
-      - '<dark_gray>| <gray>Price: %shop-price-display% <gray>(%price-per-item% per 1 %item%<gray>)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Owner: <white>%owner%'
-      - '<dark_gray>| <gray>Stock: <green>%stock%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <dark_gray>Hover over the item for more details.'
-      - '<dark_gray>+---------------------------------------------------+'
+  sign:
+    sell:
+      info:
+        - '<dark_gray>+---------------------------------------------------+'
+        - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(selling items)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>This shop is selling <yellow>%item-amount%<gray>x %item% <gray>for %shop-price-display%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Selling: <yellow>%item-amount%<gray>x %item%'
+        - '<dark_gray>| <gray>Price: %shop-price-display% <gray>(%price-per-item% per 1 %item%<gray>)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Owner: <white>%owner%'
+        - '<dark_gray>| <gray>Stock: <green>%stock%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <dark_gray>Hover over the item for more details.'
+        - '<dark_gray>+---------------------------------------------------+'
 
-    stats:
-      - '<dark_gray>| <gold><bold>Transaction History</bold>'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%1-day%</math> %currency-name%  <red>-<math>%amount%*%1-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%7-day%</math> %currency-name%  <red>-<math>%amount%*%7-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%30-day%</math> %currency-name%  <red>-<math>%amount%*%30-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%total%</math> %currency-name%  <red>-<math>%amount%*%total%</math> %item%'
-      - '<dark_gray>+---------------------------------------------------+'
+      stats:
+        - '<dark_gray>| <gold><bold>Transaction History</bold>'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%1-day%</math> %currency-name%  <red>-<math>%amount%*%1-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%7-day%</math> %currency-name%  <red>-<math>%amount%*%7-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%30-day%</math> %currency-name%  <red>-<math>%amount%*%30-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%total%</math> %currency-name%  <red>-<math>%amount%*%total%</math> %item%'
+        - '<dark_gray>+---------------------------------------------------+'
 
-  buy:
-    info:
-      - '<dark_gray>+---------------------------------------------------+'
-      - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(buying items)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>This shop is buying <yellow>%item-amount%<gray>x %item% <gray>for %shop-price-display%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Buying: <yellow>%item-amount%<gray>x %item%'
-      - '<dark_gray>| <gray>Price: %shop-price-display% <gray>(%price-per-item% per 1 %item%<gray>)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Owner: <white>%owner%'
-      - '<dark_gray>| <gray>Stock: <green>%stock%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <dark_gray>Hover over the item for more details.'
-      - '<dark_gray>+---------------------------------------------------+'
+    buy:
+      info:
+        - '<dark_gray>+---------------------------------------------------+'
+        - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(buying items)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>This shop is buying <yellow>%item-amount%<gray>x %item% <gray>for %shop-price-display%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Buying: <yellow>%item-amount%<gray>x %item%'
+        - '<dark_gray>| <gray>Price: %shop-price-display% <gray>(%price-per-item% per 1 %item%<gray>)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Owner: <white>%owner%'
+        - '<dark_gray>| <gray>Stock: <green>%stock%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <dark_gray>Hover over the item for more details.'
+        - '<dark_gray>+---------------------------------------------------+'
 
-    stats:
-      - '<dark_gray>| <gold><bold>Transaction History</bold>'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
-      - '<dark_gray>| <green>          +<math>%amount%*%1-day%</math> %item%  <red>-<math>%price%*%1-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
-      - '<dark_gray>| <green>          +<math>%amount%*%7-day%</math> %item%  <red>-<math>%price%*%7-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
-      - '<dark_gray>| <green>          +<math>%amount%*%30-day%</math> %item%  <red>-<math>%price%*%30-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
-      - '<dark_gray>| <green>          +<math>%amount%*%total%</math> %item%  <red>-<math>%price%*%total%</math> %currency-name%'
-      - '<dark_gray>+---------------------------------------------------+'
+      stats:
+        - '<dark_gray>| <gold><bold>Transaction History</bold>'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
+        - '<dark_gray>| <green>          +<math>%amount%*%1-day%</math> %item%  <red>-<math>%price%*%1-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
+        - '<dark_gray>| <green>          +<math>%amount%*%7-day%</math> %item%  <red>-<math>%price%*%7-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
+        - '<dark_gray>| <green>          +<math>%amount%*%30-day%</math> %item%  <red>-<math>%price%*%30-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
+        - '<dark_gray>| <green>          +<math>%amount%*%total%</math> %item%  <red>-<math>%price%*%total%</math> %currency-name%'
+        - '<dark_gray>+---------------------------------------------------+'
 
-  barter:
-    info:
-      - '<dark_gray>+---------------------------------------------------+'
-      - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(bartering items)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>This shop is trading <yellow>%item-amount%<gray>x %item% <gray>for <yellow>%barter-item-amount%<gray>x %barter-item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>You give: <yellow>%barter-item-amount%<gray>x %barter-item%'
-      - '<dark_gray>| <gray>You receive: <yellow>%item-amount%<gray>x %item%'
-      - '<dark_gray>| <gray>Price: <white>%price-per-item% <gray>per 1 %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Owner: <white>%owner%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <dark_gray>Hover over the items for more details.'
-      - '<dark_gray>+---------------------------------------------------+'
+    barter:
+      info:
+        - '<dark_gray>+---------------------------------------------------+'
+        - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(bartering items)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>This shop is trading <yellow>%item-amount%<gray>x %item% <gray>for <yellow>%barter-item-amount%<gray>x %barter-item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>You give: <yellow>%barter-item-amount%<gray>x %barter-item%'
+        - '<dark_gray>| <gray>You receive: <yellow>%item-amount%<gray>x %item%'
+        - '<dark_gray>| <gray>Price: <white>%price-per-item% <gray>per 1 %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Owner: <white>%owner%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <dark_gray>Hover over the items for more details.'
+        - '<dark_gray>+---------------------------------------------------+'
 
-    stats:
-      - '<dark_gray>| <gold><bold>Transaction History</bold>'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
-      - '<dark_gray>| <green>          +<math>%item-amount%*%1-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%1-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
-      - '<dark_gray>| <green>          +<math>%item-amount%*%7-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%7-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
-      - '<dark_gray>| <green>          +<math>%item-amount%*%30-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%30-day%</math> %item%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
-      - '<dark_gray>| <green>          +<math>%item-amount%*%total%</math> %barter-item%  <red>-<math>%barter-item-amount%*%total%</math> %item%'
-      - '<dark_gray>+---------------------------------------------------+'
+      stats:
+        - '<dark_gray>| <gold><bold>Transaction History</bold>'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
+        - '<dark_gray>| <green>          +<math>%item-amount%*%1-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%1-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
+        - '<dark_gray>| <green>          +<math>%item-amount%*%7-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%7-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>30 Days: <gold>%30-day% transactions'
+        - '<dark_gray>| <green>          +<math>%item-amount%*%30-day%</math> %barter-item%  <red>-<math>%barter-item-amount%*%30-day%</math> %item%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Total:   <gold>%total% transactions'
+        - '<dark_gray>| <green>          +<math>%item-amount%*%total%</math> %barter-item%  <red>-<math>%barter-item-amount%*%total%</math> %item%'
+        - '<dark_gray>+---------------------------------------------------+'
 
-  gamble:
-    info:
-      - '<dark_gray>+---------------------------------------------------+'
-      - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(gambling for items)'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>This shop gives a random item <gray>for %shop-price-display%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Item: <aqua>Random Item'
-      - '<dark_gray>| <gray>Price: <green>%price%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Owner: <white>%owner%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <dark_gray>Hover over the item for more details.'
-      - '<dark_gray>+---------------------------------------------------+'
+    gamble:
+      info:
+        - '<dark_gray>+---------------------------------------------------+'
+        - '<dark_gray>| <green><bold>Shop Information</bold> <gray>(gambling for items)'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>This shop gives a random item <gray>for %shop-price-display%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Item: <aqua>Random Item'
+        - '<dark_gray>| <gray>Price: <green>%price%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Owner: <white>%owner%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <dark_gray>Hover over the item for more details.'
+        - '<dark_gray>+---------------------------------------------------+'
 
-    stats:
-      - '<dark_gray>| <gold><bold>Transaction History</bold>'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%1-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%7-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>30 Days: <white>%30-day% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%30-day%</math> %currency-name%'
-      - '<dark_gray>|'
-      - '<dark_gray>| <gray>Total:   <white>%total% transactions'
-      - '<dark_gray>| <aqua>          +<math>%price%*%total%</math> %currency-name%'
-      - '<dark_gray>+---------------------------------------------------+'
+      stats:
+        - '<dark_gray>| <gold><bold>Transaction History</bold>'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>1 Day:   <gold>%1-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%1-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>7 Days:  <gold>%7-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%7-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>30 Days: <white>%30-day% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%30-day%</math> %currency-name%'
+        - '<dark_gray>|'
+        - '<dark_gray>| <gray>Total:   <white>%total% transactions'
+        - '<dark_gray>| <aqua>          +<math>%price%*%total%</math> %currency-name%'
+        - '<dark_gray>+---------------------------------------------------+'
 permission:
   error:
     use: "<red>You are not authorized to use %shop-type% shops."
     create: "<red>You are not authorized to create shops."
-    create-type: "<red>You are not authorized to create shops of type %shop-type%."
+    add-type: "<red>You are not authorized to create shops of type %shop-type%."
+    remove-type: "<red>You are not authorized to create shops of type %shop-type%."
     destroy: "<red>You are not authorized to destroy your own shops."
     destroyOther: "<red>You are not authorized to destroy other players shops."
     openOther: "<red>You are not authorized to open other players shops."
@@ -631,7 +634,6 @@ command:
           - "<gray>Fake Sign: <white>%fake-sign%"
           - "<gray>Performing Transaction: <white>%performing-transaction%"
           - "<gray>Creation Date: <white>%creation-date%"
-
   shop-initialize:
     usage: "<gray> /shop-initialize <item-name> - to initialize your shop with the specified item"
     no-initialisation: "<red>Create a shop first to initialize it with the command!"

@@ -43,7 +43,6 @@ public final class ItemStackJsonCodec{
 			return null;
 		}
 		
-		JsonObject object = JsonParser.parseString(json).getAsJsonObject();
-		return Bukkit.getUnsafe().deserializeItemFromJson(object);
+		return Bukkit.getUnsafe().deserializeItemFromJson(JsonParser.parseString(json).getAsJsonObject());
 	}
 }
