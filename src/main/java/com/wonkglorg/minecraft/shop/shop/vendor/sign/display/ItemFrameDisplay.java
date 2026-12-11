@@ -1,6 +1,8 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.sign.display;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
+import static com.wonkglorg.minecraft.shop.client.ShopClientManager.createEntity;
+import static com.wonkglorg.minecraft.shop.client.ShopClientManager.sendPacket;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

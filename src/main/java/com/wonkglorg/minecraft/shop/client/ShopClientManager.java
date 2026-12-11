@@ -9,8 +9,12 @@ import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.world.entity.Entity;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -449,5 +453,44 @@ public class ShopClientManager{
 			
 			return dx * dx + dy * dy + dz * dz;
 		}
+	}
+	
+	/**
+	 * Sends a packet to the player
+	 */
+	public static void sendPacket(Player player, Packet<?> packet) {
+		try{
+			((CraftPlayer) player).getHandle().connection.send(packet);
+		} catch(Exception e){
+			logger().severe("Unknown error sending packet to player for Display (Item/Hologram text), error message: " + e.getMessage(), e);
+		}
+	}
+	
+	public static ClientboundAddEntityPacket createEntity(Entity entity, int data) {
+		return new ClientboundAddEntityPacket(entity.getId(),
+				entity.getUUID(),
+				entity.getX(),
+				entity.getY(),
+				entity.getZ(),
+				entity.getXRot(),
+				entity.getYRot(),
+				entity.getType(),
+				data,
+				entity.getDeltaMovement(),
+				entity.getYHeadRot());
+	}
+	
+	public static ClientboundAddEntityPacket createEntity(Entity entity, Location location, int data) {
+		return new ClientboundAddEntityPacket(entity.getId(),
+				entity.getUUID(),
+				location.getX(),
+				location.getY(),
+				location.getZ(),
+				entity.getXRot(),
+				entity.getYRot(),
+				entity.getType(),
+				data,
+				entity.getDeltaMovement(),
+				entity.getYHeadRot());
 	}
 }

@@ -30,7 +30,7 @@ import java.util.UUID;
  * Handles player-specific sign updating and changes.
  */
 public class SignUpdateHandler implements ShopClientListener{
-	private final Map<UUID, Map<UUID, TradeStateClient>> lastSignStates = new HashMap<>();
+	private static final Map<UUID, Map<UUID, TradeStateClient>> lastSignStates = new HashMap<>();
 	
 	@Override
 	public void onShopEnter(Player player, AbstractShop shop) {

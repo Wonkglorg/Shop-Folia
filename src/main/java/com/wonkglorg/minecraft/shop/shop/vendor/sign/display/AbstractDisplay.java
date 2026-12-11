@@ -2,20 +2,19 @@ package com.wonkglorg.minecraft.shop.shop.vendor.sign.display;
 
 import com.mojang.datafixers.util.Pair;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
+import static com.wonkglorg.minecraft.shop.client.ShopClientManager.createEntity;
+import static com.wonkglorg.minecraft.shop.client.ShopClientManager.sendPacket;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.ArmorStandData;
 import lombok.Getter;
 import net.minecraft.core.Rotations;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,7 +23,6 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -82,44 +80,7 @@ public abstract class AbstractDisplay{
 		}
 	}
 	
-	protected ClientboundAddEntityPacket createEntity(Entity entity, int data) {
-		return new ClientboundAddEntityPacket(entity.getId(),
-				entity.getUUID(),
-				entity.getX(),
-				entity.getY(),
-				entity.getZ(),
-				entity.getXRot(),
-				entity.getYRot(),
-				entity.getType(),
-				data,
-				entity.getDeltaMovement(),
-				entity.getYHeadRot());
-	}
-	
-	protected ClientboundAddEntityPacket createEntity(Entity entity, Location location, int data) {
-		return new ClientboundAddEntityPacket(entity.getId(),
-				entity.getUUID(),
-				location.getX(),
-				location.getY(),
-				location.getZ(),
-				entity.getXRot(),
-				entity.getYRot(),
-				entity.getType(),
-				data,
-				entity.getDeltaMovement(),
-				entity.getYHeadRot());
-	}
-	
-	/**
-	 * Sends a packet to the player
-	 */
-	protected static void sendPacket(Player player, Packet<?> packet) {
-		try{
-			((CraftPlayer) player).getHandle().connection.send(packet);
-		} catch(Exception e){
-			logger().severe("Unknown error sending packet to player for Display (Item/Hologram text), error message: " + e.getMessage(), e);
-		}
-	}
+
 	
 	protected int spawnArmorStandPacket(Player player, ArmorStandData armorStandData) {
 		Location location = armorStandData.getLocation();

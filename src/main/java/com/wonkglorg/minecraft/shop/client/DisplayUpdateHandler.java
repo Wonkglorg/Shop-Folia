@@ -18,7 +18,7 @@ public class DisplayUpdateHandler implements ShopClientListener{
 	/**
 	 * a map of the player uuid and all shop uuids / their known loaded entity id's
 	 */
-	protected Map<UUID, Map<UUID, List<Integer>>> shopDisplayEntities = new ConcurrentHashMap<>(); //player UUID. Shop UUID, display entity ids
+	protected static Map<UUID, Map<UUID, List<Integer>>> shopDisplayEntities = new ConcurrentHashMap<>(); //player UUID. Shop UUID, display entity ids
 	
 	@Override
 	public void onShopEnter(Player player, AbstractShop shop) {
