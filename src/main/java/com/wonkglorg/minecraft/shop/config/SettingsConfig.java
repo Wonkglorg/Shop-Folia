@@ -3,6 +3,7 @@ package com.wonkglorg.minecraft.shop.config;
 import com.wonkglorg.minecraft.config.types.Config;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
+import com.wonkglorg.minecraft.shop.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.CUSTOM_NAME;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.DISPLAY_NAME;
@@ -11,10 +12,6 @@ import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.ITEM_NAME;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.MATERIAL_NAME;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.valueOf;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.values;
-import com.wonkglorg.minecraft.shop.shop.ShopAction;
-import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
-import com.wonkglorg.minecraft.shop.shop.vendor.sign.ShopChestClickType;
-import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import lombok.Getter;
 import org.bukkit.Material;
@@ -28,11 +25,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -155,7 +150,7 @@ public class SettingsConfig extends Config{
 	// =================================================================== //
 	
 	/**
-	 * How quick {@link com.wonkglorg.minecraft.shop.manager.client.ShopClientManager} shop checks should happen (in ticks)
+	 * How quick {@link ShopClientManager} shop checks should happen (in ticks)
 	 */
 	@Getter
 	private long shopProcessInterval;

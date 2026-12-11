@@ -12,7 +12,7 @@ import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
-import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
+import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;

@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop.shop;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
@@ -22,14 +23,14 @@ import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
+import com.wonkglorg.minecraft.shop.shop.settings.Setting;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.BarterShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.BuyShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.GambleShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.SellShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.settings.Setting;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
 import com.wonkglorg.minecraft.shop.util.UtilMethods;
 import lombok.Getter;
 import lombok.Setter;
@@ -55,6 +56,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import static java.util.concurrent.CompletableFuture.completedFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -626,7 +628,20 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	 *
 	 * @return the future containing the result of the loading request
 	 */
-	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
+	public @NotNull CompletableFuture<@NotNull ShopLoadResult> load() {
+		if(isLoaded){
+			return completedFuture(ShopLoadResult.ALREADY_LOADED);
+		}
+		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
+		try{
+			ShopPlugin.getPlugin().getFoliaLib().getScheduler().runAtLocation(location, _ -> future.complete(loadFromRegionThread()));
+		} catch(Exception e){
+			logger().severe("Error while loading shop ", e);
+			future.complete(ShopLoadResult.UNKNOWN_ERROR);
+		}
+		
+		return future;
+	}
 	
 	/**
 	 * Attempts to load this shops data if not already loaded. <br>

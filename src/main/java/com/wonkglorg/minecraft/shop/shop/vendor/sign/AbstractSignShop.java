@@ -1,7 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.vendor.sign;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
-import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
@@ -14,8 +13,8 @@ import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager.BlockKey;
-import com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler;
-import static com.wonkglorg.minecraft.shop.manager.client.SignUpdateHandler.getComponents;
+import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
+import static com.wonkglorg.minecraft.shop.client.SignUpdateHandler.getComponents;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplay;
@@ -79,8 +78,6 @@ import java.util.Arrays;
 import java.util.List;
 import static java.util.Objects.requireNonNull;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import static java.util.concurrent.CompletableFuture.completedFuture;
 
 public abstract class AbstractSignShop extends SingleTradeShop implements InventoryHolder{
 	/**
@@ -252,22 +249,6 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 			logger().severe("Error while loading shop ", e);
 			return ShopLoadResult.UNKNOWN_ERROR;
 		}
-	}
-	
-	@Override
-	public @NotNull CompletableFuture<@NotNull ShopLoadResult> load() {
-		if(isLoaded){
-			return completedFuture(ShopLoadResult.ALREADY_LOADED);
-		}
-		CompletableFuture<ShopLoadResult> future = new CompletableFuture<>();
-		try{
-			ShopPlugin.getPlugin().getFoliaLib().getScheduler().runAtLocation(signLocation, _ -> future.complete(loadFromRegionThread()));
-		} catch(Exception e){
-			logger().severe("Error while loading shop ", e);
-			future.complete(ShopLoadResult.UNKNOWN_ERROR);
-		}
-		
-		return future;
 	}
 	
 	/**

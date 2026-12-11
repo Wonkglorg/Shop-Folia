@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.manager.client;
+package com.wonkglorg.minecraft.shop.client;
 
 import com.wonkglorg.minecraft.config.lang.LangRequest;
 import com.wonkglorg.minecraft.shop.ShopPlugin;

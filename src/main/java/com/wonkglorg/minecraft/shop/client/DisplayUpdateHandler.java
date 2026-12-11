@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.manager.client;
+package com.wonkglorg.minecraft.shop.client;
 
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;

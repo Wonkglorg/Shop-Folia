@@ -14,7 +14,7 @@ import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
 import com.wonkglorg.minecraft.shop.listener.vendor.villager.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
-import com.wonkglorg.minecraft.shop.manager.client.ShopClientManager;
+import com.wonkglorg.minecraft.shop.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.service.ShopService;
 import com.wonkglorg.minecraft.shop.service.ShopServiceProvider;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;

@@ -1,4 +1,4 @@
-package com.wonkglorg.minecraft.shop.manager.client;
+package com.wonkglorg.minecraft.shop.client;
 
 import com.tcoded.folialib.wrapper.task.WrappedTask;
 import com.wonkglorg.minecraft.shop.ShopPlugin;
