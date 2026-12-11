@@ -91,6 +91,7 @@ public class ShopCommand extends AbstractCommand{
 						.then(literal("transaction").executes(this::notifyTransaction))
 						.then(literal("stock").executes(this::notifyStock))
 					 )
+				.then(literal("gui").executes(this::openGui))
 				.then(literal("ban")
 						.then(literal("add")
 								.then(suggestedArgument("player",StringArgumentType.greedyString(),Bukkit.getOnlinePlayers(),Player::getName)
@@ -130,6 +131,19 @@ public class ShopCommand extends AbstractCommand{
 				.then(literal("setgamble").requires(permissions(SHOP_PERMISSION_OPERATOR)).executes(this::setGamble))
 				.then(literal("lookup").requires(permissions("shop.lookup")).then(argumentBuilder.constructArguments()));
 		//@formatter:on
+	}
+	
+	private int openGui(CommandContext<CommandSourceStack> ctx) {
+		if(!(ctx.getSource().getSender() instanceof Player player)){
+			return -1;
+		}
+		AbstractSignShop shop = getTargetingShop(player);
+		if(shop == null){
+			lang.request("command.shop.gui.not-at-cursor").sendToAudience(player);
+			return -1;
+		}
+		shop.openShopSettingsUi(player);
+		return 1;
 	}
 	
 	private int refillShopOnCursor(CommandContext<CommandSourceStack> ctx) {
@@ -236,7 +250,11 @@ public class ShopCommand extends AbstractCommand{
 			return null;
 		}
 		
-		return shopManager().getShopBySign(hitBlock.getLocation());
+		AbstractSignShop shopBySign = shopManager().getShopBySign(hitBlock.getLocation());
+		if(shopBySign == null){
+			return shopManager().getShopByContainer(hitBlock.getLocation());
+		}
+		return shopBySign;
 	}
 	
 	private int removeBannedPlayer(CommandContext<CommandSourceStack> ctx) {
@@ -805,14 +823,9 @@ public class ShopCommand extends AbstractCommand{
 		for(var shop : shops){
 			Location location = shop.getLocation();
 			
-			lang.request("command.shop.debug.player.shop")
-				.replace("%shop-id%", String.valueOf(shop.getId()))
-				.replace("%shop-type%", shop.getShopType())
-				.replace("%world%", location.getWorld().getName())
-				.replace("%x%", location.getBlockX())
-				.replace("%y%", location.getBlockY())
-				.replace("%z%", location.getBlockZ())
-				.sendToAudience(sender);
+			lang.request("command.shop.debug.player.shop").replace("%shop-id%", String.valueOf(shop.getId())).replace("%shop-type%",
+					shop.getShopType()).replace("%world%", location.getWorld().getName()).replace("%x%", location.getBlockX()).replace("%y%",
+					location.getBlockY()).replace("%z%", location.getBlockZ()).sendToAudience(sender);
 		}
 		
 		return 1;

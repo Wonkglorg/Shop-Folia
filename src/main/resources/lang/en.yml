@@ -422,6 +422,7 @@ command:
         - "<blue>/shop currency <gray>- info about the currency shops use"
         - "<blue>/shop notify [user|owner|stock] <gray>- Toggles notifications"
         - "<blue>/shop transactions <gray>- Shows transactions about the shop currently aimed at"
+        - "<blue>/shop gui <gray>- Opens gui about the shop currently aimed at"
       admin:
         - "<red>/shop setcurrency <gray>- set the currency item to item in hand"
         - "<red>/shop setgamble <gray>- set the gamble item display to item in hand"
@@ -452,6 +453,8 @@ command:
       error-no-console: "<red>This command can only be executed by a player"
       error-no-item-in-hand: "<red>>You must hold a valid item to use that command."
       success: "<green>Set the servers gamble display item to %held-item%"
+    gui:
+      not-at-cursor: "<red>No shop sign on crosshair! Look at a valid shop!"
     reload:
       success: "<green>Reloaded Shops!"
     notify:
