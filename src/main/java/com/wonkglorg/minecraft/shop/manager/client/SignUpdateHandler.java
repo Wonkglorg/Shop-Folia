@@ -178,6 +178,6 @@ public class SignUpdateHandler implements ShopClientListener{
 	 * @return a default set of sign text to assign when a shop loads so the shop sign looks similar to what the clients state would be in case something loads slow.
 	 */
 	public static List<Component> getDefaultSignLines(AbstractSignShop shop) {
-		return getComponents(shop, "sign.text." + shop.getShopType().toString() + ".in-stock-no-display");
+		return getComponents(shop, "sign.text." + shop.getTradeType().getId() + ".in-stock-no-display");
 	}
 }
