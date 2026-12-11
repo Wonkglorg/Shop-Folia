@@ -12,7 +12,7 @@ import com.wonkglorg.minecraft.shop.shop.transaction.VaultTransaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
-import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.CONDENSE_CURRENCY;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.CONDENSE_CURRENCY;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;

@@ -1,7 +1,7 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
-import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Setting;
+import com.wonkglorg.minecraft.shop.shop.settings.Setting;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
