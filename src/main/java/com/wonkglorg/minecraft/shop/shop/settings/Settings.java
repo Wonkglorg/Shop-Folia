@@ -50,15 +50,6 @@ public final class Settings{
 			shopSettings()::isTransactionNotificationDefault,
 			shopSettings()::isTransactionNotificationEnabled);
 	
-	/**
-	 * If shops should auto update custom item definitions made by other plugins such as "Nexo Items"
-	 */
-	public static final Setting<Boolean> ITEM_UPDATER = new Setting<>("item_updater",
-			Boolean.class,
-			Boolean::parseBoolean,
-			shopSettings()::isCustomItemUpdaterDefault,
-			shopSettings()::isCustomItemUpdaterEnabled);
-	
 	
 	/**
 	 * If shop should condense its currency to allow for more space inside the shop before being overfilled
