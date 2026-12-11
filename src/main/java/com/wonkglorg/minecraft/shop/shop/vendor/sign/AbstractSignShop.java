@@ -9,7 +9,6 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
-import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
@@ -78,7 +77,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import static java.util.concurrent.CompletableFuture.completedFuture;
 
-public abstract class AbstractSignShop extends SingleTradeShop{
+public abstract class AbstractSignShop extends SingleTradeShop implements InventoryHolder{
 	/**
 	 * Block Data used for positive interaction results
 	 */
@@ -137,11 +136,12 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 	 */
 	protected AbstractSignShop(@NotNull UUID id,
 							   @NotNull Location signLoc,
+							   @NotNull Location containerLocation,
 							   @NotNull UUID player,
 							   boolean admin,
 							   long creationDate,
 							   @NotNull DisplayType displayType) {
-		super(id, creationDate, player, admin, ShopType.SIGN, signLoc);
+		super(id, creationDate, player, admin, ShopType.SIGN, signLoc, containerLocation);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
 		this.creationDate = creationDate;
@@ -456,7 +456,11 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 			}
 			
 			shopDatabase().getTransactionStats(this).thenAccept(s -> {
-				LangRequest statRequest = langManager().request("description." + this.getShopType().getId() + "." + this.getTradeType().getId() +  ".stats");
+				LangRequest statRequest = langManager().request("description." +
+																this.getShopType().getId() +
+																"." +
+																this.getTradeType().getId() +
+																".stats");
 				shopPlaceholders(statRequest, this, true, player);
 				statRequest.replace("%1-day%", s.day1());
 				statRequest.replace("%7-day%", s.day7());
@@ -489,7 +493,8 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.TRANSACTION_NOTIFICATION) == TRUE || ownerProfile.isNotifyTransaction()){
-			LangRequest ownerRequest = langManager().request("transaction.success." + this.getTradeType().getId() + ".owner").replace("%user%", purchaser.getName());
+			LangRequest ownerRequest = langManager().request("transaction.success." + this.getTradeType().getId() + ".owner").replace("%user%",
+					purchaser.getName());
 			shopPlaceholders(ownerRequest, this, false, shopOwner);
 			ownerRequest.replace("%price%", formatPrice(price * multiplier));
 			ownerRequest.replace("%item-amount%", amount * multiplier);
@@ -513,7 +518,8 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
-			var ownerRequest = langManager().request("transaction.issue." + this.getTradeType().getId() + ".owner-no-space").replace("%user%", purchaser.getName());
+			var ownerRequest = langManager().request("transaction.issue." + this.getTradeType().getId() + ".owner-no-space").replace("%user%",
+					purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 			ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
 			ownerRequest.replace("%item-amount%", getTrade().getAmount() * multiplier);
@@ -786,10 +792,7 @@ public abstract class AbstractSignShop extends SingleTradeShop{
 				this.cycleDisplay();
 				break;
 			case OPEN_SETTINGS:
-				if(this.isAllowedToChangeShopSettings(player)){
-					logger().debug("Open settings Dialog for player " + player.getName());
-					openDialog(player, this);
-				}
+				openShopSettingsUi(player);
 				return true;
 			default:
 				return true;

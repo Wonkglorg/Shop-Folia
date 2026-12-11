@@ -14,7 +14,7 @@ public class GambleShopMock extends GambleShop{
 	private final Inventory inventory;
 	
 	public GambleShopMock(UUID player, Location location, double pri, int amt, Inventory inventory, ItemStack main) {
-		super(UUID.randomUUID(), location, player, System.currentTimeMillis(), null);
+		super(UUID.randomUUID(), location, null, player, System.currentTimeMillis(), null);
 		setInitialTrade(new ImmutableTradeOffer(UUID.randomUUID(),
 				TradeType.GAMBLE,
 				System.currentTimeMillis(),

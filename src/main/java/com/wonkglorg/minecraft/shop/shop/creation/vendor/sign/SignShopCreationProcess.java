@@ -126,7 +126,8 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 			   container +
 			   ", signDirection=" +
 			   signDirection +
-			   ", type=" + tradeType +
+			   ", type=" +
+			   tradeType +
 			   ", amount=" +
 			   amount +
 			   ", price=" +
@@ -151,7 +152,8 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 				location,
 				sign,
 				container,
-				signDirection, tradeType,
+				signDirection,
+				tradeType,
 				amount,
 				price,
 				adminShop,
@@ -165,8 +167,10 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 		return AbstractShop.createSignShop(shopId,
 				player.getUniqueId(),
 				System.currentTimeMillis(),
-				adminShop, tradeType,
+				adminShop,
+				tradeType,
 				sign.getLocation(),
+				container.getLocation(),
 				ShopPlugin.getPlugin().getSignShopConfig().getDisplayTypeDefault());
 	}
 	

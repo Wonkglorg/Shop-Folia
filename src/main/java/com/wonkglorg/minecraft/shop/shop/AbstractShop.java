@@ -5,11 +5,13 @@ import com.wonkglorg.minecraft.shop.AdminOfflinePlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
+import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
+import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
@@ -139,7 +141,21 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	@Getter
 	protected final Location location;
 	
-	protected AbstractShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
+	/**
+	 * A secondary location relevant to the shop, this differs on shop implementation and might be unused for certain shops
+	 * <br>
+	 * {@link AbstractSignShop} uses this location as the reference to where the container is located
+	 */
+	@Getter
+	protected final @Nullable Location secondaryLocation;
+	
+	protected AbstractShop(UUID id,
+						   long creationDate,
+						   UUID owner,
+						   boolean isAdmin,
+						   ShopType shopType,
+						   Location location,
+						   @Nullable Location secondaryLocation) {
 		this.id = id;
 		this.creationDate = creationDate;
 		this.isAdmin = isAdmin;
@@ -150,6 +166,7 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		}
 		this.shopType = shopType;
 		this.location = location;
+		this.secondaryLocation = secondaryLocation;
 	}
 	
 	public static AbstractSignShop createSignShop(UUID id,
@@ -157,14 +174,15 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 												  long creationDate,
 												  boolean isAdmin,
 												  TradeType type,
-												  Location location,
+												  Location signLocation,
+												  Location containerLocation,
 												  DisplayType displayType) {
 		
 		return switch(type) {
-			case SELL -> new SellShop(id, location, owner, isAdmin, creationDate, displayType);
-			case BUY -> new BuyShop(id, location, owner, isAdmin, creationDate, displayType);
-			case BARTER -> new BarterShop(id, location, owner, isAdmin, creationDate, displayType);
-			case GAMBLE -> new GambleShop(id, location, owner, creationDate, displayType);
+			case SELL -> new SellShop(id, signLocation, containerLocation, owner, isAdmin, creationDate, displayType);
+			case BUY -> new BuyShop(id, signLocation, containerLocation, owner, isAdmin, creationDate, displayType);
+			case BARTER -> new BarterShop(id, signLocation, containerLocation, owner, isAdmin, creationDate, displayType);
+			case GAMBLE -> new GambleShop(id, signLocation, containerLocation, owner, creationDate, displayType);
 		};
 	}
 	
@@ -570,6 +588,25 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		}
 	}
 	
+	/**
+	 * Opens a gui to allow configuring shop settings if they have the required permissions
+	 * @return if the menu was opened or not
+	 */
+	public boolean openShopSettingsUi(Player player) {
+		if(this.isAllowedToChangeShopSettings(player)){
+			logger().debug("Open settings Dialog for player " + player.getName());
+			openDialog(player, this);
+			return true;
+		} else {
+			if(isOwner(player.getUniqueId())){
+				langManager().request("permission.error.openSettings").sendToAudience(player);
+			} else {
+				langManager().request("permission.error.openSettingsOther").sendToAudience(player);
+			}
+			return false;
+		}
+	}
+	
 	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
 	
 	public abstract @NotNull ShopLoadResult loadFromRegionThread();
@@ -611,6 +648,7 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	 * @return the created trade offer
 	 */
 	public abstract TradeOffer createTrade(TradeType type, int amount, double price, ItemStack item, @Nullable ItemStack secondaryItem);
+	
 	/**
 	 * Removes a trade from the shop based on the provided id. This action is not persisted, call {@link com.wonkglorg.minecraft.shop.db.ShopDatabase#markTradeAsRemoved(UUID)} to store the change in the database!
 	 *

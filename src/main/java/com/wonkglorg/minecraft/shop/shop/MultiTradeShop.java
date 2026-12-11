@@ -25,8 +25,14 @@ public abstract non-sealed class MultiTradeShop extends AbstractShop{
 	@Getter
 	protected final Map<UUID, TradeOffer> trades = new ConcurrentHashMap<>();
 	
-	protected MultiTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType shopType, Location location) {
-		super(id, creationDate, owner, isAdmin, shopType, location);
+	protected MultiTradeShop(UUID id,
+	                         long creationDate,
+	                         UUID owner,
+	                         boolean isAdmin,
+	                         ShopType shopType,
+	                         Location location,
+	                         Location secondaryLocation) {
+		super(id, creationDate, owner, isAdmin, shopType, location, secondaryLocation);
 	}
 	
 	/**

@@ -18,8 +18,8 @@ import java.util.UUID;
 
 public class BarterShop extends AbstractSignShop{
 	
-	public BarterShop(UUID shopId, Location signLoc, UUID player, Boolean admin, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, admin, creationDate, type);
+	public BarterShop(UUID shopId, Location signLoc, Location chestLocation, UUID player, Boolean admin, long creationDate, DisplayType type) {
+		super(shopId, signLoc, chestLocation, player, admin, creationDate, type);
 	}
 	
 	@Override

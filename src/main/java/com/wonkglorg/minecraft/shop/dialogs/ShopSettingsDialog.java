@@ -2,15 +2,17 @@ package com.wonkglorg.minecraft.shop.dialogs;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.isBedrockPlayer;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 
 import java.util.Objects;
 
 //todo: rework this later down the line to not be shit
 public class ShopSettingsDialog{
-	public static void openDialog(Player player, AbstractSignShop shop) {
+	public static void openDialog(Player player, AbstractShop shop) {
 		if(isBedrockPlayer(player.getUniqueId())){
 			BedrockShopSettingsDialog.openShopSettings(player, shop);
 		} else {
@@ -18,7 +20,7 @@ public class ShopSettingsDialog{
 		}
 	}
 	
-	protected static void updateShopSettings(AbstractSignShop shop,
+	protected static void updateShopSettings(AbstractShop shop,
 											 Boolean notifyStock,
 											 Boolean notifyTransactions,
 											 Boolean itemUpdater,
@@ -74,15 +76,16 @@ public class ShopSettingsDialog{
 				}
 			}
 		}
-		
-		if(Settings.CONDENSE_CURRENCY.isEnabled()){
-			if(!Objects.equals(shop.getSetting(Settings.CONDENSE_CURRENCY), condenseCurrency)){
-				shop.setSetting(Settings.CONDENSE_CURRENCY, condenseCurrency);
-				if(Boolean.TRUE.equals(condenseCurrency)){
-					AbstractSignShop.condenseCurrency(shop.getInventory());
-					return;
+		if(shop instanceof InventoryHolder inventoryHolder){
+			if(Settings.CONDENSE_CURRENCY.isEnabled()){
+				if(!Objects.equals(shop.getSetting(Settings.CONDENSE_CURRENCY), condenseCurrency)){
+					shop.setSetting(Settings.CONDENSE_CURRENCY, condenseCurrency);
+					if(Boolean.TRUE.equals(condenseCurrency)){
+						AbstractSignShop.condenseCurrency(inventoryHolder.getInventory());
+						return;
+					}
+					needsRefresh = true;
 				}
-				needsRefresh = true;
 			}
 		}
 		

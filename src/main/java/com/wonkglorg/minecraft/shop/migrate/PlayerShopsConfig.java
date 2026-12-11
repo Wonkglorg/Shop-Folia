@@ -12,6 +12,7 @@ import static com.wonkglorg.minecraft.shop.shop.TradeType.typeFromString;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
 import org.bukkit.Location;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -98,6 +99,7 @@ public class PlayerShopsConfig extends Config{
 					continue;
 				}
 				Location signLoc = locationFromString(section.getString("location"));
+				Location containerLoc = null;
 				String idString = section.getString("id");
 				UUID id;
 				if(idString != null && !idString.isEmpty()){
@@ -113,6 +115,24 @@ public class PlayerShopsConfig extends Config{
 					owner = UUID.fromString(shopOwner);
 					isAdmin = false;
 				}
+				
+				String facingStr = section.getString("facing");
+				BlockFace facing;
+				if(facingStr == null){
+					logger().warning(
+							"Shop without a facing location during migration usually indicates a no longer valid shop, marking as invalid (id:%s,owner:%s)".formatted(
+									id,
+									owner));
+					
+					facing = BlockFace.EAST;
+				} else {
+					facing = BlockFace.valueOf(facingStr);
+				}
+				
+				// Container is located one block behind the sign.
+				BlockFace containerFacing = facing.getOppositeFace();
+				
+				containerLoc = signLoc.clone().add(containerFacing.getModX(), containerFacing.getModY(), containerFacing.getModZ());
 				
 				String type = section.getString("type");
 				double price = section.getDouble("price");
@@ -144,7 +164,7 @@ public class PlayerShopsConfig extends Config{
 				DisplayType displayType = DisplayType.valueOf(section.getString("displayType",
 						ShopPlugin.getPlugin().getSignShopConfig().getDisplayTypeDefault().name()));
 				
-				AbstractSignShop shop = createSignShop(id, owner, System.currentTimeMillis(), isAdmin, tradeType, signLoc, displayType);
+				AbstractSignShop shop = createSignShop(id, owner, System.currentTimeMillis(), isAdmin, tradeType, signLoc, containerLoc, displayType);
 				shop.setInitialTrade(new ImmutableTradeOffer(id,
 						tradeType,
 						System.currentTimeMillis(),

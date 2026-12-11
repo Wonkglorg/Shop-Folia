@@ -401,6 +401,8 @@ permission:
     destroy: "<red>You are not authorized to destroy your own shops."
     destroyOther: "<red>You are not authorized to destroy other players shops."
     openOther: "<red>You are not authorized to open other players shops."
+    openSettings: "<red>You are not authorized to change this shops settings."
+    openSettingsOther: "<red>You are not authorized to change this players shop settings."
     buildLimit: "<red>You reached your Shop build limit."
 
 hover:

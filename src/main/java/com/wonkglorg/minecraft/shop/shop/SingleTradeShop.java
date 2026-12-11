@@ -29,8 +29,8 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	@Getter
 	protected TradeOffer trade;
 	
-	protected SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location) {
-		super(id, creationDate, owner, isAdmin, type, location);
+	protected SingleTradeShop(UUID id, long creationDate, UUID owner, boolean isAdmin, ShopType type, Location location, Location secondaryLocation) {
+		super(id, creationDate, owner, isAdmin, type, location, secondaryLocation);
 	}
 	
 	/**
@@ -44,7 +44,7 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 		this.trade = new TradeOffer(offer);
 	}
 	
-	public boolean hasTrade(){
+	public boolean hasTrade() {
 		return this.trade != null;
 	}
 	

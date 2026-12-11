@@ -116,8 +116,8 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				try(var ps = connection.prepareStatement("""
 						INSERT INTO shop_metas
 						(shop_uuid, owner_uuid, shop_type, creation_time, display_type,
-						 shop_world, shop_x, shop_y, shop_z)
-						VALUES (?,?,?,?,?,?,?,?,?)
+						 shop_world, shop_x, shop_y, shop_z,secondary_shop_x,secondary_shop_y,secondary_shop_z)
+						VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
 						""")){
 					
 					ps.setString(1, shop.getId().toString());
@@ -136,6 +136,17 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 					ps.setDouble(7, location.getX());
 					ps.setDouble(8, location.getY());
 					ps.setDouble(9, location.getZ());
+					
+					Location secondaryLocation = shop.getSecondaryLocation();
+					if(secondaryLocation != null){
+						ps.setDouble(10, secondaryLocation.getX());
+						ps.setDouble(11, secondaryLocation.getY());
+						ps.setDouble(12, secondaryLocation.getZ());
+					} else {
+						ps.setNull(10, java.sql.Types.REAL);
+						ps.setNull(11, java.sql.Types.REAL);
+						ps.setNull(12, java.sql.Types.REAL);
+					}
 					
 					if(ps.executeUpdate() != 1){
 						throw new SQLException("Failed to insert shop metadata: " + shop);
@@ -506,7 +517,7 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				
 				try(var ps = getConnection().prepareStatement("""
 						SELECT shop_uuid, owner_uuid, shop_type, creation_time,
-						       display_type, shop_world, shop_x, shop_y, shop_z
+						       display_type, shop_world, shop_x, shop_y, shop_z, secondary_shop_x, secondary_shop_y, secondary_shop_z
 						FROM shop_metas
 						WHERE destroy_time = 0 OR ? = 1
 						ORDER BY creation_time DESC
@@ -524,6 +535,9 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 									rs.getDouble("shop_x"),
 									rs.getDouble("shop_y"),
 									rs.getDouble("shop_z"),
+									getNullableDouble(rs, "secondary_shop_x"),
+									getNullableDouble(rs, "secondary_shop_y"),
+									getNullableDouble(rs, "secondary_shop_z"),
 									DisplayType.fromValue(rs.getString("display_type"))));
 						}
 					}
@@ -775,12 +789,20 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 			case SIGN -> {
 				ImmutableTradeOffer first = offers.getFirst();
 				
+				Location secondaryLocation = null;
+				
+				if(row.secondary_x() != null && row.secondary_y() != null && row.secondary_z() != null){
+					
+					secondaryLocation = new Location(Bukkit.getWorld(row.world()), row.secondary_x(), row.secondary_y(), row.secondary_z());
+				}
+				
 				AbstractSignShop signShop = AbstractShop.createSignShop(id,
 						row.ownerId(),
 						row.creationTime(),
 						isAdmin,
 						first.type(),
 						new Location(Bukkit.getWorld(row.world()), row.x(), row.y(), row.z()),
+						secondaryLocation,
 						row.displayType());
 				
 				signShop.setInitialTrade(first);
@@ -1726,7 +1748,6 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 				try(var statement = connection.createStatement()){
 					
 					statement.execute("DROP VIEW IF EXISTS shop_history");
-					
 					statement.execute("""
 							INSERT INTO shop_metas (
 							    shop_uuid,
@@ -1738,7 +1759,10 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 							    shop_world,
 							    shop_x,
 							    shop_y,
-							    shop_z
+							    shop_z,
+							    secondary_shop_x,
+							    secondary_shop_y,
+							    secondary_shop_z
 							)
 							SELECT
 							    shop_uuid,
@@ -1750,7 +1774,22 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 							    shop_world,
 							    shop_x,
 							    shop_y,
-							    shop_z
+							    shop_z,
+							
+							    shop_x + CASE UPPER(sign_facing)
+							        WHEN 'EAST' THEN -1
+							        WHEN 'WEST' THEN 1
+							        ELSE 0
+							    END,
+							
+							    shop_y,
+							
+							    shop_z + CASE UPPER(sign_facing)
+							        WHEN 'SOUTH' THEN -1
+							        WHEN 'NORTH' THEN 1
+							        ELSE 0
+							    END
+							
 							FROM shops
 							""");
 					
@@ -2198,9 +2237,14 @@ public class ShopDatabase extends SqliteDatabase<FileDataSource>{
 	}
 	
 	private record ShopRow(UUID id, UUID ownerId, ShopType type, long creationTime, String world, double x, double y, double z,
-						   DisplayType displayType){}
+						   @Nullable Double secondary_x, @Nullable Double secondary_y, @Nullable Double secondary_z, DisplayType displayType){}
 	
 	private record ShopLoadData(Map<UUID, List<ImmutableTradeOffer>> trades, Map<UUID, Map<String, String>> settings, Map<UUID, Set<UUID>> bans,
 								Map<UUID, Set<UUID>> trusts){}
+	
+	private static @Nullable Double getNullableDouble(ResultSet rs, String column) throws SQLException {
+		double value = rs.getDouble(column);
+		return rs.wasNull() ? null : value;
+	}
 	
 }

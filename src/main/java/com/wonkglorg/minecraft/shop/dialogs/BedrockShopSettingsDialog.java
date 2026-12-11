@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
@@ -13,7 +14,7 @@ public final class BedrockShopSettingsDialog{
 	
 	private BedrockShopSettingsDialog() {}
 	
-	public static void openShopSettings(Player player, AbstractSignShop shop) {
+	public static void openShopSettings(Player player, AbstractShop shop) {
 		UUID uuid = player.getUniqueId();
 		
 		boolean notifyStock = shop.getSetting(Settings.OUT_OF_STOCK_NOTIFICATION);
@@ -34,11 +35,11 @@ public final class BedrockShopSettingsDialog{
 			form.toggle("Notify me about transactions", notifyTransactions);
 		}
 		
-		boolean showCondense = Settings.CONDENSE_CURRENCY.isEnabled() && shop.getTrade().getType() != TradeType.GAMBLE && shop.getTrade().getType() != TradeType.BARTER;
+		//boolean showCondense = Settings.CONDENSE_CURRENCY.isEnabled() && shop.getTrade().getType() != TradeType.GAMBLE && shop.getTrade().getType() != TradeType.BARTER;
 		
-		if(showCondense){
-			form.toggle("Condense Currency inside shop chest", condenseCurrency);
-		}
+		//if(showCondense){
+		//			form.toggle("Condense Currency inside shop chest", condenseCurrency);
+		//}
 		
 		if(Settings.PURCHASE_LIMIT.isEnabled()){
 			form.input("Transaction limit (per Player)", "10", String.valueOf(purchaseLimit));
@@ -60,9 +61,9 @@ public final class BedrockShopSettingsDialog{
 			}
 			
 			Boolean newCondenseCurrency = condenseCurrency;
-			if(showCondense){
-				newCondenseCurrency = response.next();
-			}
+					//if(showCondense){
+					//	newCondenseCurrency = response.next();
+			//}
 			
 			String newPurchaseLimit = String.valueOf(purchaseLimit);
 			if(Settings.PURCHASE_LIMIT.isEnabled()){

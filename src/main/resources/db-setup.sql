@@ -8,16 +8,19 @@ CREATE TABLE IF NOT EXISTS players
 -- Base Definition of all existing shops
 CREATE TABLE IF NOT EXISTS shop_metas
 (
-    shop_uuid     TEXT    NOT NULL PRIMARY KEY,
-    owner_uuid    TEXT    NOT NULL,
-    shop_type     TEXT    NOT NULL,
-    creation_time INTEGER NOT NULL,
-    destroy_time  INTEGER NOT NULL DEFAULT 0,
-    display_type  TEXT    NULL     DEFAULT NULL,
-    shop_world    TEXT    NOT NULL,
-    shop_x        REAL    NOT NULL,
-    shop_y        REAL    NOT NULL,
-    shop_z        REAL    NOT NULL
+    shop_uuid        TEXT    NOT NULL PRIMARY KEY,
+    owner_uuid       TEXT    NOT NULL,
+    shop_type        TEXT    NOT NULL,
+    creation_time    INTEGER NOT NULL,
+    destroy_time     INTEGER NOT NULL DEFAULT 0,
+    display_type     TEXT    NULL     DEFAULT NULL,
+    shop_world       TEXT    NOT NULL,
+    shop_x           REAL    NOT NULL,
+    shop_y           REAL    NOT NULL,
+    shop_z           REAL    NOT NULL,
+    secondary_shop_x REAL    NOT NULL,
+    secondary_shop_y REAL    NOT NULL,
+    secondary_shop_z REAL    NOT NULL
 );
 
 -- Trade definitions a shop or villager references
@@ -196,8 +199,10 @@ SELECT 'ACTION'         AS source_type,
        s.shop_z         AS z
 
 FROM shop_actions sa
+         JOIN shop_trade_offers tr
+              ON tr.trade_uuid = sa.uuid
          JOIN shop_metas s
-              ON s.shop_uuid = sa.shop_uuid
+              ON s.shop_uuid = tr.shop_uuid
          LEFT JOIN players p
                    ON p.uuid = sa.player_uuid
          LEFT JOIN players owner

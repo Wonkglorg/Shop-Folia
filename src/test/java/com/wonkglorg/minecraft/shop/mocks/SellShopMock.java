@@ -14,7 +14,7 @@ public class SellShopMock extends SellShop{
 	private final Inventory inventory;
 	
 	public SellShopMock(UUID player, Location location, double pri, int amt, boolean admin, Inventory inventory, ItemStack main) {
-		super(UUID.randomUUID(), location, player, admin, System.currentTimeMillis(), null);
+		super(UUID.randomUUID(), location, null, player, admin, System.currentTimeMillis(), null);
 		setInitialTrade(new ImmutableTradeOffer(UUID.randomUUID(),
 				TradeType.SELL,
 				System.currentTimeMillis(),

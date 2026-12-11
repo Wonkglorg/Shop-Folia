@@ -44,8 +44,8 @@ public class GambleShop extends AbstractSignShop{
 	private ItemStack lastRolledItem = null;
 	public int amount = 0;
 	
-	public GambleShop(UUID shopId, Location signLoc, UUID player, long creationDate, DisplayType type) {
-		super(shopId, signLoc, player, true, creationDate, type);
+	public GambleShop(UUID shopId, Location signLoc, Location containerLocation, UUID player, long creationDate, DisplayType type) {
+		super(shopId, signLoc, containerLocation, player, true, creationDate, type);
 	}
 	
 	@Override

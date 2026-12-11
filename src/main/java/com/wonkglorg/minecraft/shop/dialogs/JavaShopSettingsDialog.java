@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.dialogs;
 
+import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
@@ -19,7 +20,7 @@ import java.util.List;
 
 public class JavaShopSettingsDialog{
 	
-	public static void openShopSettings(Player player, AbstractSignShop shop) {
+	public static void openShopSettings(Player player, AbstractShop shop) {
 		
 		boolean notifyStock = shop.getSetting(Settings.OUT_OF_STOCK_NOTIFICATION);
 		
@@ -45,13 +46,15 @@ public class JavaShopSettingsDialog{
 		}
 		//these have no use to condense payments.
 		if(Settings.CONDENSE_CURRENCY.isEnabled()){
-			if(shop.getTrade().getType() != TradeType.GAMBLE && shop.getTrade().getType() != TradeType.BARTER){
+			/*if(shop.getTrade().getType() != TradeType.GAMBLE && shop.getTrade().getType() != TradeType.BARTER){
 				inputs.add(DialogInput.bool("condense_currency",
 						Component.text("Condense Currency inside shop chest"),
 						condenseCurrency,
 						"On",
 						"Off"));
 			}
+			
+			 */
 		}
 		if(Settings.PURCHASE_LIMIT.isEnabled()){
 			inputs.add(DialogInput.text("purchase_limit",
