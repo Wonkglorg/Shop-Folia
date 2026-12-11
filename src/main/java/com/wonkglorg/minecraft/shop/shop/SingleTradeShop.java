@@ -1,14 +1,10 @@
 package com.wonkglorg.minecraft.shop.shop;
 
-import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
-import com.wonkglorg.minecraft.shop.event.PlayerRemoveTradeEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer.formatPrice;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_COOLDOWN;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
 import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -91,68 +87,29 @@ public abstract non-sealed class SingleTradeShop extends AbstractShop{
 	 * @param profile the profile of te player
 	 */
 	public TradeStateClient getClientShopState(OnlinePlayerProfile profile) {
-		if(bannedPlayers.contains(profile.getUuid()) && !profile.canBypassShopBan()){
-			return TradeStateClient.BANNED;
-		}
-		if(remainingTradesBeforeLimitReached(profile) <= 0){
-			return TradeStateClient.LIMIT_REACHED;
-		}
-		
-		if(remainingCooldownBeforeTransactionPossible(profile) > 0){
-			return TradeStateClient.ON_COOLDOWN;
-		}
-		
-		return getTrade().getTradeState().getClientState();
+		return trade.getClientTradeState(profile);
 	}
 	
 	protected int remainingTradesBeforeLimitReached(PlayerProfile profile) {
-		if(!PURCHASE_LIMIT.isEnabled()){
-			return 9999;
-		}
-		
-		int purchaseLimit = getSetting(PURCHASE_LIMIT);
-		if(purchaseLimit == 0){
-			return 9999;
-		}
-		return Math.max(0, purchaseLimit - profile.getPurchaseCount(this.trade));
+		return trade.remainingTradesBeforeLimitReached(profile);
 	}
 	
 	/**
 	 * How often the given player has used this shop
 	 */
 	public int usageTimes(PlayerProfile player) {
-		return player.getPurchaseCount(this.trade);
+		return trade.usageTimes(player);
 	}
 	
 	/**
 	 * When the player has last used the shop, provided in millisecond timestamp
 	 */
 	public long lastUsedTime(PlayerProfile player) {
-		return player.getLastPurchaseTime(this.trade);
+		return trade.lastUsedTime(player);
 	}
 	
 	protected long remainingCooldownBeforeTransactionPossible(PlayerProfile profile) {
-		if(!PURCHASE_COOLDOWN.isEnabled()){
-			return 0;
-		}
-		
-		long purchaseCooldown = getSetting(PURCHASE_COOLDOWN);
-		if(purchaseCooldown == 0){
-			return 0;
-		}
-		long purchaseTime = profile.getLastPurchaseTime(this.trade);
-		if(purchaseTime == 0){
-			return 0;
-		}
-		
-		long cooldownExpiresAt = purchaseTime + purchaseCooldown;
-		long remaining = cooldownExpiresAt - System.currentTimeMillis();
-		
-		if(remaining <= 0){
-			return 0;
-		}
-		
-		return remaining;
+		return trade.remainingCooldownBeforeTransactionPossible(profile);
 	}
 	
 	@Override

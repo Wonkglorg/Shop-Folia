@@ -24,6 +24,7 @@ import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import static com.wonkglorg.minecraft.shop.shop.TradeState.OK;
 import com.wonkglorg.minecraft.shop.shop.settings.Setting;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_COOLDOWN;
 import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.BarterShop;
@@ -785,6 +786,76 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 			this.tradeState = offer.lastKnownStockState();
 			this.pendingPayoutCount = offer.pendingPayoutCount();
 			this.stock = offer.stock();
+		}
+		
+		/**
+		 * Evaluates the shop state this player should see this shop as (this differs from {@link TradeOffer#getTradeState()} when either a purchase limit or a purchase cooldown is defined
+		 *
+		 * @param profile the profile of te player
+		 */
+		public TradeStateClient getClientTradeState(OnlinePlayerProfile profile) {
+			if(bannedPlayers.contains(profile.getUuid()) && !profile.canBypassShopBan()){
+				return TradeStateClient.BANNED;
+			}
+			if(remainingTradesBeforeLimitReached(profile) <= 0){
+				return TradeStateClient.LIMIT_REACHED;
+			}
+			
+			if(remainingCooldownBeforeTransactionPossible(profile) > 0){
+				return TradeStateClient.ON_COOLDOWN;
+			}
+			
+			return getTradeState().getClientState();
+		}
+		
+		protected int remainingTradesBeforeLimitReached(PlayerProfile profile) {
+			if(!PURCHASE_LIMIT.isEnabled()){
+				return 9999;
+			}
+			
+			int purchaseLimit = getSetting(PURCHASE_LIMIT);
+			if(purchaseLimit == 0){
+				return 9999;
+			}
+			return Math.max(0, purchaseLimit - profile.getPurchaseCount(this));
+		}
+		
+		/**
+		 * How often the given player has used this shop
+		 */
+		public int usageTimes(PlayerProfile player) {
+			return player.getPurchaseCount(this);
+		}
+		
+		/**
+		 * When the player has last used the shop, provided in millisecond timestamp
+		 */
+		public long lastUsedTime(PlayerProfile player) {
+			return player.getLastPurchaseTime(this);
+		}
+		
+		protected long remainingCooldownBeforeTransactionPossible(PlayerProfile profile) {
+			if(!PURCHASE_COOLDOWN.isEnabled()){
+				return 0;
+			}
+			
+			long purchaseCooldown = getSetting(PURCHASE_COOLDOWN);
+			if(purchaseCooldown == 0){
+				return 0;
+			}
+			long purchaseTime = profile.getLastPurchaseTime(this);
+			if(purchaseTime == 0){
+				return 0;
+			}
+			
+			long cooldownExpiresAt = purchaseTime + purchaseCooldown;
+			long remaining = cooldownExpiresAt - System.currentTimeMillis();
+			
+			if(remaining <= 0){
+				return 0;
+			}
+			
+			return remaining;
 		}
 		
 		public AbstractShop getShop() {
