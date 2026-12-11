@@ -12,6 +12,7 @@ import com.wonkglorg.minecraft.shop.config.SignShopConfig;
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPostCreateShopEvent;
+import com.wonkglorg.minecraft.shop.event.PlayerRemoveTradeEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
@@ -694,15 +695,23 @@ public class ShopSignListener implements Listener{
 		}
 		
 		if(signShopConfig.isDestroyShopRequiresSneak() && !player.isSneaking()){
-			lang.request("interaction.issues.destroy.sign-requires-sneak").sendToAudience(player);
+			lang.request("interaction.sign.issues.destroy.sign-requires-sneak").sendToAudience(player);
 			shopClientManager().updateShop(SignUpdateHandler.class, shop);
 			event.setCancelled(true);
 			return;
 		}
 		
-		PlayerDestroyShopEvent e = new PlayerDestroyShopEvent(player, shop);
-		plugin.getServer().getPluginManager().callEvent(e);
-		if(e.isCancelled()){
+		PlayerRemoveTradeEvent removeTradeEvent = new PlayerRemoveTradeEvent(player, shop.getTrade());
+		plugin.getServer().getPluginManager().callEvent(removeTradeEvent);
+		if(removeTradeEvent.isCancelled()){
+			shopClientManager().updateShop(SignUpdateHandler.class, shop);
+			event.setCancelled(true);
+			return;
+		}
+		
+		PlayerDestroyShopEvent destroyShopEvent = new PlayerDestroyShopEvent(player, shop);
+		plugin.getServer().getPluginManager().callEvent(destroyShopEvent);
+		if(destroyShopEvent.isCancelled()){
 			shopClientManager().updateShop(SignUpdateHandler.class, shop);
 			event.setCancelled(true);
 			return;
@@ -714,7 +723,7 @@ public class ShopSignListener implements Listener{
 		if(cost > 0){
 			// Check for funds
 			if(party.getAvailableFunds(ShopPlugin.getPlugin().getItemConfig().getCurrencyItem(), ItemStack::isSimilar) < cost){
-				lang.request("interaction.issues.destroy.insufficient-funds").sendToAudience(player);
+				lang.request("interaction.sign.issues.destroy.insufficient-funds").sendToAudience(player);
 				shopClientManager().updateShop(SignUpdateHandler.class, shop);
 				event.setCancelled(true);
 				return;

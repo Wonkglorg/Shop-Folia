@@ -1,6 +1,8 @@
 package com.wonkglorg.minecraft.shop.shop;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
+import com.wonkglorg.minecraft.shop.event.PlayerRemoveTradeEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
