@@ -11,7 +11,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
-import static com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialog.openDialog;
+import com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialogBuilder;
 import com.wonkglorg.minecraft.shop.item.ItemNameFormat.FormatUse;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.getItemHover;
 import static com.wonkglorg.minecraft.shop.item.ItemNameFormat.itemName;
@@ -590,12 +590,18 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 	
 	/**
 	 * Opens a gui to allow configuring shop settings if they have the required permissions
+	 *
 	 * @return if the menu was opened or not
 	 */
 	public boolean openShopSettingsUi(Player player) {
 		if(this.isAllowedToChangeShopSettings(player)){
 			logger().debug("Open settings Dialog for player " + player.getName());
-			openDialog(player, this);
+			ShopSettingsDialogBuilder builder = buildSettingsDialog();
+			if(builder == null){
+				logger().debug("No dialog builder defined for shop of type " + shopType.getId());
+				return false;
+			}
+			builder.show(player);
 			return true;
 		} else {
 			if(isOwner(player.getUniqueId())){
@@ -607,11 +613,37 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		}
 	}
 	
+	/**
+	 * @return Builds a settings dialog for the current shop
+	 */
+	public abstract @Nullable ShopSettingsDialogBuilder buildSettingsDialog();
+	
+	/**
+	 * Attempts to load this shops data if not already loaded. <br>
+	 * The loading mechanism runs a scheduled task at the {@link #location} and loads the chunk if not loaded yet
+	 * This is called internally by the {@link ShopManager} and does not need to be called externally unless not registered via the manager. <br>
+	 * <br> Wait for the future to complete before using the shop reference, as values might not have yet initialized and are stale references to the last offline cache
+	 *
+	 * @return the future containing the result of the loading request
+	 */
 	public abstract @NotNull CompletableFuture<@NotNull ShopLoadResult> load();
 	
+	/**
+	 * Attempts to load this shops data if not already loaded. <br>
+	 * The loading mechanism runs at the {@link #location}, should be called when the current context is already the correct region thread on folia
+	 * This is called internally by the {@link ShopManager} and does not need to be called externally unless not registered via the manager. <br>
+	 * <br> Wait for the future to complete before using the shop reference, as values might not have yet initialized and are stale references to the last offline cache
+	 *
+	 * @return the future containing the result of the loading request
+	 */
 	public abstract @NotNull ShopLoadResult loadFromRegionThread();
 	
-	public abstract boolean isChunkLoaded();
+	/**
+	 * @return If this shop is currently in a loaded chunk
+	 */
+	public boolean isChunkLoaded() {
+		return location.isChunkLoaded();
+	}
 	
 	@Override
 	public String toString() {

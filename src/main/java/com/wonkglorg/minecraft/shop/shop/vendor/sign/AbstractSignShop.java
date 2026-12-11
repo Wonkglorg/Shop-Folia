@@ -9,6 +9,7 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
+import com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialogBuilder;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
@@ -33,8 +34,11 @@ import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.AbstractDisplay;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
-import com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.CONDENSE_CURRENCY;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.OUT_OF_STOCK_NOTIFICATION;
 import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.PURCHASE_COOLDOWN;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.PURCHASE_LIMIT;
+import static com.wonkglorg.minecraft.shop.shop.vendor.sign.settings.Settings.TRANSACTION_NOTIFICATION;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
@@ -45,6 +49,7 @@ import it.unimi.dsi.fastutil.Pair;
 import static it.unimi.dsi.fastutil.Pair.of;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
+import static net.kyori.adventure.text.Component.text;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
 import org.bukkit.Location;
@@ -155,11 +160,19 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		}
 	}
 	
-	/**
-	 * @return if the chunk this shop is in is loaded
-	 */
-	public boolean isChunkLoaded() {
-		return signLocation.isChunkLoaded();
+	@Override
+	public @Nullable ShopSettingsDialogBuilder buildSettingsDialog() {
+		//@formatter:off
+		return new ShopSettingsDialogBuilder(this)
+				.title("Shop Settings")
+				.description("Configure your shop settings below.")
+				.bool(OUT_OF_STOCK_NOTIFICATION,text("Notify me when shop can't transact"))
+				.bool(TRANSACTION_NOTIFICATION,text("Notify me about transactions"))
+				.bool(CONDENSE_CURRENCY,text("Condense Currency inside shop chest"))
+				.text(PURCHASE_LIMIT,text("Transaction limit (per Player)"))
+				.text(PURCHASE_COOLDOWN,text("Transaction cooldown (seconds) per Player"))
+				;
+		//@formatter:on
 	}
 	
 	/**
@@ -212,10 +225,6 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 								 this);
 				return ShopLoadResult.INVALID_CONTAINER;
 			}
-			
-			// Refresh the primary container references.
-			containerKey = BlockKey.of(containerBlock);
-			addPrimaryContainerLocation(containerBlock.getLocation());
 			// Cache the second half when the attached container is a double chest.
 			if(containerBlock.getBlockData() instanceof Chest chestData && chestData.getType() != Type.SINGLE){
 				BlockFace otherChestDirection = getOtherChestDirection(chestData.getType(), chestData.getFacing());
@@ -245,14 +254,6 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		}
 	}
 	
-	/**
-	 * Attempts to load this shops data if not already loaded. <br>
-	 * The loading mechanism runs a scheduled task at the signs location and loads the chunk if not loaded yet
-	 * This is called internally by the {@link ShopManager} and does not need to be called externally unless not registered via the manager. <br>
-	 * <br> Wait for the future to complete before using the shop reference, as values might not have yet initialized and are stale references to the last offline cache
-	 *
-	 * @return the future containing the result of the loading request
-	 */
 	@Override
 	public @NotNull CompletableFuture<@NotNull ShopLoadResult> load() {
 		if(isLoaded){
@@ -502,7 +503,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		Player ownerPlayer = shopOwner.getPlayer();
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
-		if(getSetting(Settings.TRANSACTION_NOTIFICATION) == TRUE || ownerProfile.isNotifyTransaction()){
+		if(getSetting(TRANSACTION_NOTIFICATION) == TRUE || ownerProfile.isNotifyTransaction()){
 			LangRequest ownerRequest = langManager().request("transaction.success." + this.getTradeType().getId() + ".owner").replace("%user%",
 					purchaser.getName());
 			shopPlaceholders(ownerRequest, this, false, shopOwner);
@@ -527,7 +528,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		Player ownerPlayer = shopOwner.getPlayer();
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
-		if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
+		if(getSetting(OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
 			var ownerRequest = langManager().request("transaction.issue." + this.getTradeType().getId() + ".owner-no-space").replace("%user%",
 					purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
@@ -590,7 +591,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 			
 			OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 			
-			if(getSetting(Settings.OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
+			if(getSetting(OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
 				
 				var ownerRequest = langManager().request("transaction.issue." + shopType + ".owner-no-stock").replace("%user%", purchaser.getName());
 				
