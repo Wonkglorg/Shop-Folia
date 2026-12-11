@@ -4,8 +4,8 @@ import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
 
@@ -16,11 +16,9 @@ import org.jspecify.annotations.NonNull;
  *
  *
  */
-public class PlayerPreInitializeItemTradeOfferEvent extends Event implements Cancellable{
+public class PlayerPreInitializeItemTradeOfferEvent extends PlayerEvent implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
-	@Getter
-	private Player player;
 	/**
 	 * Current data of the trade offer before the item has been added
 	 */
@@ -34,7 +32,7 @@ public class PlayerPreInitializeItemTradeOfferEvent extends Event implements Can
 	private boolean cancelled;
 	
 	public PlayerPreInitializeItemTradeOfferEvent(Player player, ImmutableTradeOffer process, ItemStack providedItem) {
-		this.player = player;
+		super(player);
 		this.data = process;
 		this.providedItem = providedItem;
 	}

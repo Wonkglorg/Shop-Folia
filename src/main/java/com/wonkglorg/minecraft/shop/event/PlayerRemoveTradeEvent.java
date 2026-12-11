@@ -4,21 +4,19 @@ import com.wonkglorg.minecraft.shop.shop.AbstractShop.TradeOffer;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 import org.jspecify.annotations.NonNull;
 
-public class PlayerRemoveTradeEvent extends Event implements Cancellable{
+public class PlayerRemoveTradeEvent extends PlayerEvent implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
-	@Getter
-	private Player player;
 	@Getter
 	private TradeOffer offer;
 	private boolean cancelled;
 	
 	public PlayerRemoveTradeEvent(Player p, TradeOffer s) {
-		player = p;
+		super(p);
 		offer = s;
 	}
 	

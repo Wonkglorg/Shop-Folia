@@ -4,24 +4,22 @@ import com.wonkglorg.minecraft.shop.shop.creation.ImmutableShopCreationProcess;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 import org.jspecify.annotations.NonNull;
 
 /**
  * Fired when a shop is in creation process
  */
-public class PlayerCreateShopEvent extends Event implements Cancellable{
+public class PlayerCreateShopEvent extends PlayerEvent implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
-	@Getter
-	private final Player player;
 	@Getter
 	private final ImmutableShopCreationProcess process;
 	private boolean cancelled;
 	
 	public PlayerCreateShopEvent(Player p, ImmutableShopCreationProcess s) {
-		player = p;
+		super(p);
 		process = s;
 	}
 	

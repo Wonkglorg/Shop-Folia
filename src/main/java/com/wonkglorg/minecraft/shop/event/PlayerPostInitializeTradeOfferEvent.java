@@ -5,21 +5,20 @@ import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 import org.jspecify.annotations.NonNull;
 
 /**
  * Called after the shop trade offer has been created and registered
  */
-public class PlayerPostInitializeTradeOfferEvent extends Event{
+public class PlayerPostInitializeTradeOfferEvent extends PlayerEvent{
 	
 	private static final HandlerList handlers = new HandlerList();
-	@Getter
-	private Player player;
 	@Getter
 	private TradeOffer offer;
 	
 	public PlayerPostInitializeTradeOfferEvent(Player p, TradeOffer offer) {
-		player = p;
+		super(p);
 		this.offer = offer;
 	}
 	

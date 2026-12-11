@@ -5,15 +5,13 @@ import lombok.Getter;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 import org.jspecify.annotations.NonNull;
 
-public class PlayerResizeChestShopEvent extends Event implements Cancellable{
+public class PlayerResizeChestShopEvent extends PlayerEvent implements Cancellable{
 	
 	private static final HandlerList handlers = new HandlerList();
-	@Getter
-	private Player player;
 	@Getter
 	private AbstractSignShop shop;
 	@Getter
@@ -23,7 +21,7 @@ public class PlayerResizeChestShopEvent extends Event implements Cancellable{
 	private boolean cancelled;
 	
 	public PlayerResizeChestShopEvent(Player p, AbstractSignShop s, Location location, boolean isExpansion) {
-		player = p;
+		super(p);
 		shop = s;
 		this.location = location;
 		this.isExpansion = isExpansion;
