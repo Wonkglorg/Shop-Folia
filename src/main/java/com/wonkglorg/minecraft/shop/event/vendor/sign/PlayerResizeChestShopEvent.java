@@ -14,6 +14,9 @@ public class PlayerResizeChestShopEvent extends PlayerEvent implements Cancellab
 	private static final HandlerList handlers = new HandlerList();
 	@Getter
 	private AbstractSignShop shop;
+	/**
+	 * The location of where the new block was added for expansion or removed depending on {@link #isExpansion}
+	 */
 	@Getter
 	private Location location;
 	@Getter
