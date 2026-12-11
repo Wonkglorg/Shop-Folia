@@ -14,7 +14,7 @@ public class BarterShopMock extends BarterShop{
 	private final Inventory inventory;
 	
 	public BarterShopMock(UUID player, Location location, double pri, int amt, boolean admin, Inventory inventory, ItemStack main, ItemStack barter) {
-		super(UUID.randomUUID(), location, null, player, admin, System.currentTimeMillis(), null);
+		super(UUID.randomUUID(), location,  location, player, admin, System.currentTimeMillis(), null);
 		setInitialTrade(new ImmutableTradeOffer(UUID.randomUUID(),
 				TradeType.GAMBLE,
 				System.currentTimeMillis(),

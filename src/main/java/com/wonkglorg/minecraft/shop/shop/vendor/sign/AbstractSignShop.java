@@ -144,6 +144,8 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		super(id, creationDate, player, admin, ShopType.SIGN, signLoc, containerLocation);
 		this.signLocation = signLoc;
 		this.signKey = BlockKey.of(signLoc);
+		this.containerLocation = containerLocation;
+		this.containerKey = BlockKey.of(containerLocation);
 		this.creationDate = creationDate;
 		//only for mockbukkit otherwise it fails at trying to initialise nms from the displays
 		if(displayType == null){
@@ -194,6 +196,14 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 			
 			// The primary container is directly behind the sign.
 			Block containerBlock = signBlock.getRelative(facing.getOppositeFace());
+			
+			if(!containerBlock.getLocation().equals(getSecondaryLocation())){
+				logger().warning("Error attempting to load shop! Defined Secondary Location is not equal to its actual sign face (detected: " +
+								 containerBlock.getType() +
+								 "), deleting shop: " +
+								 this);
+				return ShopLoadResult.INVALID_CONTAINER;
+			}
 			
 			if(!shopManager().isAllowedContainerForSignShop(containerBlock)){
 				logger().warning("Error attempting to load shop! Invalid block type detected when trying to load Shop Container (detected: " +

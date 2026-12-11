@@ -378,6 +378,7 @@ public class ShopManager{
 		
 		if(shop instanceof AbstractSignShop signShop){
 			shopsBySign.put(signShop.getSignKey(), signShop);
+			shopsByContainer.put(signShop.getContainerKey(), signShop);
 			shopsByChunk.computeIfAbsent(ChunkKey.of(signShop.getSignLocation()), _ -> new ArrayList<>()).add(shop);
 		}
 	}
