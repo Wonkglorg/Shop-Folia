@@ -6,13 +6,14 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
 import com.wonkglorg.minecraft.shop.config.SettingsConfig;
 import com.wonkglorg.minecraft.shop.config.SignShopConfig;
 import com.wonkglorg.minecraft.shop.event.PlayerCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerDestroyShopEvent;
+import com.wonkglorg.minecraft.shop.event.PlayerPostCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
-import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
@@ -150,9 +151,8 @@ public class ShopSignListener implements Listener{
 				
 				}
 				case DIMENSION_BLACKLIST -> lang.request("interaction.issues.create.world-blacklist").sendToAudience(player);
-				case LACKS_CREATION_PERMISSION -> lang.request("permission.error.create-type")
-													  .replace("%shop-type%", process.getTradeType().toString())
-													  .sendToAudience(player);
+				case LACKS_CREATION_PERMISSION -> lang.request("permission.error.create-type").replace("%shop-type%",
+						process.getTradeType().toString()).sendToAudience(player);
 				case LACKS_ADMIN_CREATION_PERMISSION -> { //just do nothing
 				}
 				case SHOP_LIMIT_REACHED -> lang.request("permission.error.buildLimit").sendToAudience(player);
@@ -177,6 +177,7 @@ public class ShopSignListener implements Listener{
 		tradeCreationProcess.setPrice(process.getPrice());
 		//gamble shops get initialized directly no need for the rest.
 		if(process.getTradeType() == TradeType.GAMBLE){
+			ShopPlugin.getPlugin().getServer().getPluginManager().callEvent(new PlayerPostCreateShopEvent(player, shop));
 			tradeCreationProcess.setPrimaryItem(ShopPlugin.getPlugin().getItemConfig().getGambleDisplayItem(), player);
 			tradeCreationProcess.createOffer();
 			shopManager.registerShop(shop).thenAccept(r -> {

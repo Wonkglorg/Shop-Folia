@@ -1,11 +1,13 @@
 package com.wonkglorg.minecraft.shop.shop.trade.creation;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.langManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.DatabaseResult;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase.ImmutableTradeOffer;
+import com.wonkglorg.minecraft.shop.event.PlayerPostCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPostInitializeTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerPreInitializeItemTradeOfferEvent;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
@@ -217,6 +219,8 @@ public class TradeCreationProcess{
 		
 		//if its a sign shop the registration happens together with the offer so its fine to do a proper registration
 		if(shop instanceof AbstractSignShop){
+			//call event here as sign shops are only completed when the trade finishes.
+			ShopPlugin.getPlugin().getServer().getPluginManager().callEvent(new PlayerPostCreateShopEvent(player, shop));
 			createOffer();
 			//todo how do I handle the future what if it fails?
 			shopManager().registerShop(shop);
