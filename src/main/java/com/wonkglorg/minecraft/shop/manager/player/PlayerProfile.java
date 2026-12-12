@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * A players profile holding shop specific data
  */
 public abstract class PlayerProfile{
+	
 	@Getter
 	private final UUID uuid;
 	@Getter
@@ -106,6 +107,13 @@ public abstract class PlayerProfile{
 	 */
 	public static boolean isOperator(Permissible player) {
 		return player.isOp() || player.hasPermission(Constants.SHOP_PERMISSION_OPERATOR);
+	}
+	
+	/**
+	 * If the player is allowed to transact with their own shops
+	 */
+	public static boolean isAllowedToUseOwnShop(Permissible player) {
+		return isOperator(player) || player.hasPermission("shop.transact.self");
 	}
 	
 	/**

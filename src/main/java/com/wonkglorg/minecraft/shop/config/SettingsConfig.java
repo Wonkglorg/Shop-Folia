@@ -58,11 +58,6 @@ public class SettingsConfig extends Config{
 	 */
 	@Getter
 	private boolean useLocalizedMaterials;
-	/**
-	 * Allows for shop owners to use their own shops
-	 */
-	@Getter
-	private boolean allowUseOwnShop;
 	
 	/**
 	 * If condensed currencies should be allowed for usage when transacting with a shop, defined in {@link ItemConfig#getCurrencyDenominations()}
@@ -210,7 +205,6 @@ public class SettingsConfig extends Config{
 		}
 		
 		useLocalizedMaterials = getBoolean("use-localized-material-names");
-		allowUseOwnShop = getBoolean("allow-use-own-shop");
 		allowUseCondensedCurrencyForShop = getBoolean("allow-use-condensed-currency-for-shop");
 
 		sendOfflineTransactionsOnJoin = getBoolean("show-offline-transactions-on-join", false);

@@ -178,7 +178,7 @@ public class SignShopCreationProcess extends ShopCreationProcess{
 	protected CreationValidationResult validate() {
 		//sign shops intrinsically also have a trade assigned to it so check that too.
 		if(!PlayerProfile.isAllowedToAddTrade(player, ShopType.SIGN, tradeType)){
-			logger().debug("Player lacks permission to create shop trade of type " + tradeType);
+			logger().debug("Player lacks permission to create sign shop of type " + tradeType.getId());
 			return LACKS_CREATION_PERMISSION;
 		}
 		return SUCCESS;

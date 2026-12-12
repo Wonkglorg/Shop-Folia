@@ -154,20 +154,21 @@ public class ShopSignListener implements Listener{
 				
 				}
 				case DIMENSION_BLACKLIST -> lang.request("interaction.sign.issues.create.world-blacklist").sendToAudience(player);
-				case LACKS_CREATION_PERMISSION -> lang.request("permission.sign.error.create").replace("%shop-type%",
-						process.getTradeType().toString()).sendToAudience(player);
+				case LACKS_CREATION_PERMISSION -> {
+					//sign shop trades have an intrinsic trade added to them so check that permission specifically here to give a better error message.
+					if(!PlayerProfile.isAllowedToAddTrade(player, ShopType.SIGN, process.getTradeType())){
+						lang.request("permission.sign.error.add-type").replace("%shop-type%", process.getTradeType().getId()).sendToAudience(player);
+					} else {
+						lang.request("permission.sign.error.create").replace("%shop-type%", ShopType.SIGN.getId()).sendToAudience(player);
+					}
+					
+				}
 				case LACKS_ADMIN_CREATION_PERMISSION -> { //just do nothing
 				}
 				case SHOP_LIMIT_REACHED -> lang.request("permission.error.buildLimit").sendToAudience(player);
 				case INSUFFICIENT_FUNDS -> lang.request("interaction.sign.issues.create.insufficient-funds").sendToAudience(player);
 			}
 			logger.debug("====SHOP CREATION CANCEL====");
-			return;
-		}
-		
-		if(!PlayerProfile.isAllowedToAddTrade(player, ShopType.SIGN, process.getTradeType())){
-			logger.debug("Player lacks permission to create sign shop of type " + process.getTradeType().getId());
-			lang.request("permission.sign.error.add-type").replace("%type%", process.getTradeType().getId()).sendToAudience(player);
 			return;
 		}
 		

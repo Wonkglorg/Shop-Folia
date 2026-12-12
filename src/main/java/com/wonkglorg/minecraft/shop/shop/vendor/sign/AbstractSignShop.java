@@ -169,7 +169,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 				.bool(CONDENSE_CURRENCY,text("Condense Currency inside shop chest"))
 				.text(PURCHASE_LIMIT,text("Transaction limit (per Player)"))
 				.text(PURCHASE_COOLDOWN,text("Transaction cooldown (seconds) per Player"))
-				.text(USE_SHULKER_CONTENTS,text("Allow inventory of Shulker Boxes in transactions"))
+				.bool(USE_SHULKER_CONTENTS,text("Allow inventory of Shulker Boxes in transactions"))
 				;
 		//@formatter:on
 	}
@@ -751,7 +751,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		switch(action) {
 			case TRANSACT, TRANSACT_FULL_STACK:
 				//early return if transactor is owner
-				if(isOwner(player.getUniqueId()) && !getPlugin().getSettingsConfig().isAllowUseOwnShop()){
+				if(isOwner(player.getUniqueId()) && !PlayerProfile.isAllowedToUseOwnShop(player)){
 					sendTransactionMessage(TransactionResult.OWNER_CANT_TRANSACT_OWN_SHOP, 0, player);
 					sendEffects(false, player);
 					return true;

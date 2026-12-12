@@ -12,6 +12,9 @@ softdepend:
   - nexo
   - HMCWraps
 permissions:
+  shop.transact.self:
+    description: Allows the user to transact with their own shops.
+    default: op
   shop.buildlimit.#:
     description: Restricts the number of shops a player can create. For example shop.sign.buildlimit.10 would limit players to creating 10 shops maximum. If multiple buildlimit permissions exist, ONLY the highest will be used.
     default: op

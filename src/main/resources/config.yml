@@ -34,9 +34,6 @@ price-suffixes:
 #if set to true uses the clients locale to display material names
 use-localized-material-names: false
 
-# (default: false) Should owners be able to transact with their own shop
-allow-use-own-shop: false
-
 #If condensed currencies should be allowed for usage when transacting with a shop, (defined in item-config.yml)
 allow-use-condensed-currency-for-shop: true
 
