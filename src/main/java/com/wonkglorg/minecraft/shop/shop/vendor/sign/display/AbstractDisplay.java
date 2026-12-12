@@ -56,6 +56,7 @@ public abstract class AbstractDisplay{
 			case LARGE_ITEM -> new LargeItemDisplay(shop);
 			case GLASS_CASE -> new GlassCaseDisplay(shop);
 			case ITEM_FRAME -> new ItemFrameDisplay(shop);
+			case INVISIBLE_ITEM_FRAME -> new InvisItemFrameDisplay(shop);
 		};
 	}
 	
@@ -79,8 +80,6 @@ public abstract class AbstractDisplay{
 			sendPacket(player, destroyEntityPacket);
 		}
 	}
-	
-
 	
 	protected int spawnArmorStandPacket(Player player, ArmorStandData armorStandData) {
 		Location location = armorStandData.getLocation();

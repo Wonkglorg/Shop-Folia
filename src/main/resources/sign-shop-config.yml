@@ -38,6 +38,7 @@ display:
     - GLASS_CASE
     - LARGE_ITEM
     - ITEM_FRAME
+    - INVISIBLE_ITEM_FRAME
   # This controls whether the item frames of shop displays are glowing #
   glowing-item-frame: false
   #settings for the shop sign

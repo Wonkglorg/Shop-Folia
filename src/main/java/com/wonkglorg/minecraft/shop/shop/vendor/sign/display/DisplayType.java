@@ -12,7 +12,9 @@ public enum DisplayType{
 	LARGE_ITEM(s -> s.getAboveContainer().getBlock().getType() == Material.AIR),
 	GLASS_CASE(s -> s.getAboveContainer().getBlock().getType() == Material.AIR),
 	ITEM_FRAME(s -> s.getAboveContainer().getBlock().getType() == Material.AIR ||
-	                s.getAboveContainer().getBlock().getRelative(s.getFacing()).getType() == Material.AIR),
+					s.getAboveContainer().getBlock().getRelative(s.getFacing()).getType() == Material.AIR),
+	INVISIBLE_ITEM_FRAME(s -> s.getAboveContainer().getBlock().getType() == Material.AIR ||
+							  s.getAboveContainer().getBlock().getRelative(s.getFacing()).getType() == Material.AIR),
 	;
 	
 	/**
