@@ -11,14 +11,17 @@ import com.wonkglorg.minecraft.shop.mocks.MockHelper;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
+import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.mockbukkit.mockbukkit.MockBukkit;
@@ -155,7 +158,15 @@ public class TestBase{
 		
 		var player = server.addPlayer();
 		
-		AbstractSignShop shop = MockHelper.createShop(type, shopSignLocation, player.getUniqueId(), price, amount, admin, player.getInventory(),mainStack,barterStack);
+		AbstractSignShop shop = MockHelper.createShop(type,
+				shopSignLocation,
+				player.getUniqueId(),
+				price,
+				amount,
+				admin,
+				player.getInventory(),
+				mainStack,
+				barterStack);
 		if(type == TradeType.GAMBLE){
 			shop.getInventory().addItem(mainStack.clone());
 		}
@@ -185,6 +196,32 @@ public class TestBase{
 		int smallestCurrencyDenominationMultiplier = denominations.getLast().value();
 		when(itemConfigMock.getSmallestCurrencyDenominationMultiplier()).thenReturn(smallestCurrencyDenominationMultiplier);
 		when(itemConfigMock.getCurrencyDenominations()).thenReturn(denominations);
+	}
+	
+	protected TransactionParty createShulkerParty() {
+		TransactionParty party = createTransactionParty();
+		
+		return new TransactionParty(party.getPlayer(), party.getInventory(), true);
+	}
+	
+	protected ItemStack createShulker(ItemStack... contents) {
+		ItemStack item = new ItemStack(Material.SHULKER_BOX);
+		BlockStateMeta meta = (BlockStateMeta) item.getItemMeta();
+		ShulkerBox shulker = (ShulkerBox) meta.getBlockState();
+		
+		for(int i = 0; i < contents.length; i++){
+			shulker.getInventory().setItem(i, contents[i]);
+		}
+		
+		meta.setBlockState(shulker);
+		item.setItemMeta(meta);
+		
+		return item;
+	}
+	
+	protected ShulkerBox getShulker(ItemStack item) {
+		BlockStateMeta meta = (BlockStateMeta) item.getItemMeta();
+		return (ShulkerBox) meta.getBlockState();
 	}
 	
 	protected void setAllowCondenseCurrencyTrades(boolean value) {

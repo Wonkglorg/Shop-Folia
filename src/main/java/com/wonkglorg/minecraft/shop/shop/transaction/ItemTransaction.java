@@ -54,7 +54,7 @@ public class ItemTransaction extends Transaction{
 		var inventory = buyer.createVirtualInventory();
 		//only check if the price fits in the buyers inv if there is a price
 		if(price != 0){
-			if(!removeItem(inventory, currency, (int) price, currencyMatcher).success()){
+			if(!removeItem(inventory, currency, (int) price, currencyMatcher, buyer.isIncludeShulkerContents()).success()){
 				return false;
 			}
 		}
@@ -80,7 +80,7 @@ public class ItemTransaction extends Transaction{
 		}
 		var inventory = seller.createVirtualInventory();
 		if(amount != 0){
-			if(!removeItem(inventory, tradedStack, amount, itemMatcher).success()){
+			if(!removeItem(inventory, tradedStack, amount, itemMatcher, seller.isIncludeShulkerContents()).success()){
 				return false;
 			}
 		}

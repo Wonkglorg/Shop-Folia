@@ -193,11 +193,33 @@ public class ShopLookupSubCommand{
 		@Override
 		protected @NotNull List<Component> constructEntry(int entryCount, ShopHistoryData data) {
 			try{
-				List<Component> entry = applyChanges(lang.request("command.shop.lookup.entry." + data.action().toString().toLowerCase() + ".text"),
-						data).toComponent();
+				LangRequest entryRequest = switch(data.action()) {
+					case BUY -> lang.request("command.shop.lookup.entry.buy.text");
+					case SELL -> lang.request("command.shop.lookup.entry.sell.text");
+					case BARTER -> lang.request("command.shop.lookup.entry.barter.text");
+					case GAMBLE -> lang.request("command.shop.lookup.entry.gamble.text");
+					case SHOP_CREATE -> lang.request("command.shop.lookup.entry.create.text");
+					case SHOP_DESTROY -> lang.request("command.shop.lookup.entry.destroy.text");
+					case TRADE_ADD -> lang.request("command.shop.lookup.entry.trade.add.text");
+					case TRADE_REMOVE -> lang.request("command.shop.lookup.entry.trade.remove.text");
+					case RESIZE -> lang.request("command.shop.lookup.entry.resize.text");
+				};
 				
-				List<Component> hover = applyChanges(lang.request("command.shop.lookup.entry." + data.action().toString().toLowerCase() + ".hover"),
-						data).toComponent();
+				List<Component> entry = applyChanges(entryRequest, data).toComponent();
+				
+				LangRequest entryHover = switch(data.action()) {
+					case BUY -> lang.request("command.shop.lookup.entry.buy.hover");
+					case SELL -> lang.request("command.shop.lookup.entry.sell.hover");
+					case BARTER -> lang.request("command.shop.lookup.entry.barter.hover");
+					case GAMBLE -> lang.request("command.shop.lookup.entry.gamble.hover");
+					case SHOP_CREATE -> lang.request("command.shop.lookup.entry.create.hover");
+					case SHOP_DESTROY -> lang.request("command.shop.lookup.entry.destroy.hover");
+					case TRADE_ADD -> lang.request("command.shop.lookup.entry.trade.add.hover");
+					case TRADE_REMOVE -> lang.request("command.shop.lookup.entry.trade.remove.hover");
+					case RESIZE -> lang.request("command.shop.lookup.entry.resize.hover");
+				};
+				
+				List<Component> hover = applyChanges(entryHover, data).toComponent();
 				
 				if(entry.isEmpty()){
 					return entry;
@@ -260,7 +282,7 @@ public class ShopLookupSubCommand{
 					}
 				}
 				
-				case DESTROY, RESIZE, INIT, CREATE -> {
+				case SHOP_CREATE, SHOP_DESTROY , RESIZE, TRADE_ADD,TRADE_REMOVE -> {
 					request = request
 							.replace("%owner%", data.ownerName())
 							.replace("%owner-uuid%", data.ownerUuid().toString())
@@ -307,9 +329,10 @@ public class ShopLookupSubCommand{
 		BARTER,
 		GAMBLE,
 		
-		CREATE,
-		INIT,
-		DESTROY,
+		SHOP_CREATE,
+		SHOP_DESTROY,
+		TRADE_ADD,
+		TRADE_REMOVE,
 		RESIZE
 	}
 }

@@ -4,6 +4,7 @@ import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 
+import static com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty.getAvailableItemFunds;
 import static com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty.removeItem;
 
 import org.bukkit.inventory.Inventory;
@@ -65,18 +66,18 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 		
 		Inventory virtualInventory = buyer.createVirtualInventory();
 		
-		PaymentPlan plan = createPaymentPlan(virtualInventory, (int) price);
+		PaymentPlan plan = createPaymentPlan(buyer, virtualInventory, (int) price);
 		
 		if(plan == null){
 			return false;
 		}
 		
-		if(!applyConversions(virtualInventory, plan.denominationsToConvert())){
+		if(!applyConversions(buyer, virtualInventory, plan.denominationsToConvert())){
 			return false;
 		}
 		
 		//do not use the currencyMatcher here, physical currency is ALWAYS as defined in the config
-		if(!removeItem(virtualInventory, currency, plan.basePayment(), currencyMatcher).success()){
+		if(!removeItem(virtualInventory, currency, plan.basePayment(), currencyMatcher, buyer.isIncludeShulkerContents()).success()){
 			return false;
 		}
 		
@@ -154,12 +155,12 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 	 * The planner converts only enough condensed items to cover the
 	 * shortfall. Any excess converted value remains as base currency.
 	 */
-	private PaymentPlan createPaymentPlan(Inventory inventory, int price) {
+	private PaymentPlan createPaymentPlan(TransactionParty party, Inventory inventory, int price) {
 		if(price < 0){
 			return null;
 		}
 		
-		long availableBase = countMatching(inventory, currency);
+		long availableBase = getAvailableItemFunds(inventory, currency, ItemStack::isSimilar, party.isIncludeShulkerContents());
 		long shortfall = Math.max(0L, price - availableBase);
 		
 		List<ItemStack> conversions = new ArrayList<>();
@@ -169,7 +170,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 				break;
 			}
 			
-			int available = countMatching(inventory, denomination.item());
+			int available = getAvailableItemFunds(inventory, denomination.item(), ItemStack::isSimilar, party.isIncludeShulkerContents());
 			
 			if(available <= 0){
 				continue;
@@ -205,11 +206,11 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 	/**
 	 * Simulates converting the selected denominations into base currency.
 	 */
-	private boolean applyConversions(Inventory inventory, List<ItemStack> conversions) {
+	private boolean applyConversions(TransactionParty party, Inventory inventory, List<ItemStack> conversions) {
 		for(ItemStack denomination : conversions){
 			int count = denomination.getAmount();
 			
-			if(!removeItem(inventory, denomination, count, ItemStack::isSimilar).success()){
+			if(!removeItem(inventory, denomination, count, ItemStack::isSimilar, party.isIncludeShulkerContents()).success()){
 				return false;
 			}
 			
@@ -234,7 +235,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 	/**
 	 * Counts matching items in storage slots.
 	 */
-	private int countMatching(Inventory inventory, ItemStack item) {
+	private int countMatching(TransactionParty party, Inventory inventory, ItemStack item) {
 		long total = 0;
 		
 		for(ItemStack stack : inventory.getStorageContents()){

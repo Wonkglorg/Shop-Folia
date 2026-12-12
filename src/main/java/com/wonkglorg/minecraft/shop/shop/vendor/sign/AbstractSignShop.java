@@ -7,14 +7,14 @@ import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopClientManager;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.shopManager;
+import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
+import static com.wonkglorg.minecraft.shop.client.SignUpdateHandler.getComponents;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
 import com.wonkglorg.minecraft.shop.dialogs.ShopSettingsDialogBuilder;
 import com.wonkglorg.minecraft.shop.event.ShopTransactionEvent;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager.BlockKey;
-import com.wonkglorg.minecraft.shop.client.SignUpdateHandler;
-import static com.wonkglorg.minecraft.shop.client.SignUpdateHandler.getComponents;
 import com.wonkglorg.minecraft.shop.manager.player.OnlinePlayerProfile;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToCycleDisplay;
@@ -26,6 +26,12 @@ import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.SingleTradeShop;
 import com.wonkglorg.minecraft.shop.shop.TradeState;
 import com.wonkglorg.minecraft.shop.shop.TradeStateClient;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.CONDENSE_CURRENCY;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.OUT_OF_STOCK_NOTIFICATION;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_COOLDOWN;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.TRANSACTION_NOTIFICATION;
+import static com.wonkglorg.minecraft.shop.shop.settings.Settings.USE_SHULKER_CONTENTS;
 import com.wonkglorg.minecraft.shop.shop.transaction.Transaction;
 import com.wonkglorg.minecraft.shop.shop.transaction.TransactionResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.PlayerTransactionParty;
@@ -33,11 +39,6 @@ import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.AbstractDisplay;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.display.DisplayType;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.CONDENSE_CURRENCY;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.OUT_OF_STOCK_NOTIFICATION;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_COOLDOWN;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.PURCHASE_LIMIT;
-import static com.wonkglorg.minecraft.shop.shop.settings.Settings.TRANSACTION_NOTIFICATION;
 import static com.wonkglorg.minecraft.shop.util.ChestUtil.getOtherChestDirection;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
@@ -168,6 +169,7 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 				.bool(CONDENSE_CURRENCY,text("Condense Currency inside shop chest"))
 				.text(PURCHASE_LIMIT,text("Transaction limit (per Player)"))
 				.text(PURCHASE_COOLDOWN,text("Transaction cooldown (seconds) per Player"))
+				.text(USE_SHULKER_CONTENTS,text("Allow inventory of Shulker Boxes in transactions"))
 				;
 		//@formatter:on
 	}
@@ -510,8 +512,13 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 		assert ownerPlayer != null;
 		OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 		if(getSetting(OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
-			var ownerRequest = langManager().request("transaction.issue." + this.getTradeType().getId() + ".owner-no-space").replace("%user%",
-					purchaser.getName());
+			LangRequest ownerRequest = switch(this.getTradeType()) {
+				case SELL -> langManager().request("transaction.issue.sell.owner-no-space");
+				case BUY -> langManager().request("transaction.issue.buy.owner-no-space");
+				case BARTER -> langManager().request("transaction.issue.barter.owner-no-space");
+				case GAMBLE -> langManager().request("this-cant-happen");
+			};
+			ownerRequest.replace("%user%", purchaser.getName());
 			ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 			ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
 			ownerRequest.replace("%item-amount%", getTrade().getAmount() * multiplier);

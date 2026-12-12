@@ -314,6 +314,11 @@ public class SettingsConfig extends Config{
 		@Getter
 		private boolean condenseCurrencyDefault;
 		
+		@Getter
+		private boolean useShulkerBoxContentsEnabled;
+		@Getter
+		private boolean useShulkerBoxContentsDefault;
+		
 		public void reload(ConfigurationSection section) {
 			transactionLimitEnabled = section.getBoolean("transaction-limit.enabled");
 			transactionLimitDefault = section.getInt("transaction-limit.default-value");
@@ -332,6 +337,9 @@ public class SettingsConfig extends Config{
 			
 			condenseCurrencyEnabled = section.getBoolean("condense-currency-in-shop.enabled");
 			condenseCurrencyDefault = section.getBoolean("condense-currency-in-shop.default-value");
+			
+			useShulkerBoxContentsEnabled = section.getBoolean("user-shulker-box-contents-in-transactions.enabled");
+			useShulkerBoxContentsDefault = section.getBoolean("user-shulker-box-contents-in-transactions.default-value");
 		}
 	}
 	

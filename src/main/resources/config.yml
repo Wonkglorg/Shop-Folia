@@ -68,8 +68,12 @@ shop:
     transaction-notification:
       enabled: true
       default-value: false
-    #if shop should condense it's currency to free up more space when trading.
+    #if shop with a physical inventory should condense it's currency to free up more space when trading.
     condense-currency-in-shop:
+      enabled: true
+      default-value: false
+    #if shop with a physical inventory should consider shulker box contents when transacting. Allows for larger inventory space by filling the inventory with shulkers.
+    user-shulker-box-contents-in-transactions:
       enabled: true
       default-value: false
 

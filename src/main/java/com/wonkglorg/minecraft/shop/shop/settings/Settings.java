@@ -60,6 +60,15 @@ public final class Settings{
 			shopSettings()::isCondenseCurrencyDefault,
 			shopSettings()::isCondenseCurrencyEnabled);
 	
+	/**
+	 * If shop should check the contents of skulker boxes inside and use items located inside for trades.
+	 */
+	public static final Setting<Boolean> USE_SHULKER_CONTENTS = new Setting<>("user_shulker_contents",
+			Boolean.class,
+			Boolean::parseBoolean,
+			shopSettings()::isUseShulkerBoxContentsDefault,
+			shopSettings()::isUseShulkerBoxContentsEnabled);
+	
 	private static SettingsConfig.ShopSettings shopSettings() {
 		return ShopPlugin.getPlugin().getSettingsConfig().getShopSettings();
 	}

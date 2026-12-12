@@ -1,7 +1,9 @@
 package com.wonkglorg.minecraft.shop.shop.transaction;
 
 import com.wonkglorg.minecraft.shop.TestBase;
+import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import org.bukkit.Material;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.inventory.ItemStack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -12,6 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
+@SuppressWarnings("DataFlowIssue")
 public class ItemTransactionTest extends TestBase{
 	
 	@Test
@@ -103,5 +106,49 @@ public class ItemTransactionTest extends TestBase{
 		transaction.execute();
 		assertEquals(scenario.buyerCurrency - scenario.price, transaction.getBuyerAvailableFunds());
 		assertEquals(scenario.sellerStock - scenario.amount, transaction.getSellerAvailableItems());
+	}
+	
+	@Test
+	void executeTransactionUsingShulkerContents() {
+		var buyer = createShulkerParty();
+		var seller = createShulkerParty();
+		
+		buyer.getInventory().setItem(0, createShulker(createCurrencyStack(8)));
+		
+		seller.getInventory().setItem(0, createShulker(new ItemStack(Material.STONE, 5)));
+		
+		var transaction = new ItemTransaction(buyer, seller, 2, 3.0, new ItemStack(Material.STONE), createCurrencyStack(1));
+		
+		assertSame(TransactionResult.OK, transaction.canFulfill());
+		
+		transaction.execute();
+		
+		assertEquals(5, transaction.getBuyerAvailableFunds());
+		assertEquals(3, transaction.getSellerAvailableItems());
+		
+		ShulkerBox buyerShulker = getShulker(buyer.getInventory().getItem(0));
+		ShulkerBox sellerShulker = getShulker(seller.getInventory().getItem(0));
+		
+		assertEquals(5, buyerShulker.getInventory().getItem(0).getAmount());
+		assertEquals(3, sellerShulker.getInventory().getItem(0).getAmount());
+		
+		// Verify received items.
+		assertEquals(2, buyer.getInventory().getItem(1).getAmount());
+	}
+	
+	@Test
+	void refuseTransactionWhenShulkerContentsAreDisabled() {
+		var baseBuyer = createTransactionParty();
+		
+		var buyer = new TransactionParty(baseBuyer.getPlayer(), baseBuyer.getInventory(), false);
+		
+		var seller = createTransactionParty();
+		seller.addItem(new ItemStack(Material.STONE), 5);
+		
+		buyer.getInventory().setItem(0, createShulker(createCurrencyStack(10)));
+		
+		var transaction = new ItemTransaction(buyer, seller, 1, 1.0, new ItemStack(Material.STONE), createCurrencyStack(1));
+		
+		assertSame(TransactionResult.INSUFFICIENT_FUNDS_BUYER, transaction.canFulfill());
 	}
 }

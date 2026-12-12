@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 public class PlayerTransactionParty extends TransactionParty{
 	
 	public PlayerTransactionParty(Player player) {
-		super(player, player.getInventory());
+		super(player, player.getInventory(), false);
 	}
 	
 	@Override

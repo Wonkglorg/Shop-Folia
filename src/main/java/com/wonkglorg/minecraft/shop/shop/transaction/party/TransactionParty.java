@@ -10,8 +10,10 @@ import static com.wonkglorg.minecraft.shop.util.ExperienceUtils.getTotalExperien
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -37,9 +39,16 @@ public class TransactionParty{
 	@Getter
 	protected final Inventory inventory;
 	
-	public TransactionParty(OfflinePlayer player, Inventory inventory) {
+	/**
+	 * If the contents of shulker boxes should also be considered when doing the transaction
+	 */
+	@Getter
+	private final boolean includeShulkerContents;
+	
+	public TransactionParty(OfflinePlayer player, Inventory inventory, boolean includeShulkerContents) {
 		this.player = player;
 		this.inventory = inventory;
+		this.includeShulkerContents = includeShulkerContents;
 	}
 	
 	/**
@@ -80,21 +89,49 @@ public class TransactionParty{
 	}
 	
 	/**
-	 * The item funds available to the party when using {@link CurrencyType#ITEM}
+	 * The item funds available to the party when using {@link CurrencyType#ITEM}.
 	 *
 	 * @param itemStack the item used as funds
+	 * @param matcher the predicate used to match items
 	 */
 	public int getAvailableItemFunds(ItemStack itemStack, BiPredicate<ItemStack, ItemStack> matcher) {
+		return getAvailableItemFunds(inventory, itemStack, matcher, includeShulkerContents);
+	}
+	
+	/**
+	 * The item funds available to the party when using {@link CurrencyType#ITEM}.
+	 *
+	 * @param itemStack the item used as funds
+	 * @param matcher the predicate used to match items
+	 */
+	public static int getAvailableItemFunds(Inventory inventory,
+											ItemStack itemStack,
+											BiPredicate<ItemStack, ItemStack> matcher,
+											boolean includeShulkerContents) {
 		logger().debug("Checking available items for party");
+		
 		int amount = 0;
+		
 		for(var item : inventory){
 			if(item == null){
 				continue;
 			}
+			
 			if(matcher.test(itemStack, item)){
 				amount += item.getAmount();
 			}
+			
+			if(includeShulkerContents){
+				if(item.getItemMeta() instanceof BlockStateMeta meta && meta.getBlockState() instanceof ShulkerBox shulker){
+					for(var shulkerItem : shulker.getInventory().getContents()){
+						if(shulkerItem != null && matcher.test(itemStack, shulkerItem)){
+							amount += shulkerItem.getAmount();
+						}
+					}
+				}
+			}
 		}
+		
 		return amount;
 	}
 	
@@ -116,20 +153,37 @@ public class TransactionParty{
 				continue;
 			}
 			
-			if(baseCurrency.isSimilar(item)){
-				total += item.getAmount();
-				continue;
+			total += getItemCurrencyValue(item, baseCurrency, condensedCurrencies);
+			
+			if(includeShulkerContents){
+				if(item.getItemMeta() instanceof BlockStateMeta meta && meta.getBlockState() instanceof ShulkerBox shulker){
+					
+					for(ItemStack shulkerItem : shulker.getInventory().getContents()){
+						if(shulkerItem == null || shulkerItem.getAmount() <= 0){
+							continue;
+						}
+						
+						total += getItemCurrencyValue(shulkerItem, baseCurrency, condensedCurrencies);
+					}
+				}
 			}
 			
-			for(CurrencyDenomination denomination : condensedCurrencies){
-				if(denomination.item().isSimilar(item)){
-					total += (long) item.getAmount() * denomination.value();
-					break;
-				}
+		}
+		return total;
+	}
+	
+	private long getItemCurrencyValue(ItemStack item, ItemStack baseCurrency, List<CurrencyDenomination> condensedCurrencies) {
+		if(baseCurrency.isSimilar(item)){
+			return item.getAmount();
+		}
+		
+		for(CurrencyDenomination denomination : condensedCurrencies){
+			if(denomination.item().isSimilar(item)){
+				return (long) item.getAmount() * denomination.value();
 			}
 		}
 		
-		return total;
+		return 0;
 	}
 	
 	/**
@@ -343,7 +397,7 @@ public class TransactionParty{
 	 * @return the amount of items that could not be removed
 	 */
 	public ItemRemovalResult removeItem(ItemStack itemStack, int amount, BiPredicate<ItemStack, ItemStack> predicate) {
-		return removeItem(inventory, itemStack, amount, predicate);
+		return removeItem(inventory, itemStack, amount, predicate, includeShulkerContents);
 	}
 	
 	/**
@@ -354,10 +408,14 @@ public class TransactionParty{
 	 * @param amount how much of the item to remove
 	 * @return the amount of items that could not be removed
 	 */
-	public static ItemRemovalResult removeItem(Inventory inventory, ItemStack itemStack, int amount, BiPredicate<ItemStack, ItemStack> predicate) {
+	public static ItemRemovalResult removeItem(Inventory inventory,
+											   ItemStack itemStack,
+											   int amount,
+											   BiPredicate<ItemStack, ItemStack> predicate,
+											   boolean includeShulkerContents) {
 		ItemStack clone = itemStack.clone();
 		clone.setAmount(amount);
-		return removeItemSmallestStacksFirst(inventory, clone, amount, predicate);
+		return removeItemSmallestStacksFirst(inventory, clone, amount, predicate, includeShulkerContents);
 	}
 	
 	/**
@@ -371,12 +429,14 @@ public class TransactionParty{
 	private static ItemRemovalResult removeItemSmallestStacksFirst(@NotNull Inventory inventory,
 																   @NotNull ItemStack item,
 																   int amount,
-																   @NotNull BiPredicate<ItemStack, ItemStack> predicate) {
+																   @NotNull BiPredicate<ItemStack, ItemStack> predicate,
+																   boolean includeShulkers) {
 		if(amount <= 0){
 			return new ItemRemovalResult(0, Collections.emptyList());
 		}
 		
-		List<Integer> matchingSlots = new ArrayList<>();
+		List<RemovalSlot> matchingSlots = new ArrayList<>();
+		Map<Integer, ShulkerBox> modifiedShulkers = new HashMap<>();
 		
 		for(int slot = 0; slot < inventory.getSize(); slot++){
 			ItemStack stack = inventory.getItem(slot);
@@ -385,31 +445,52 @@ public class TransactionParty{
 				continue;
 			}
 			
+			// Check the regular inventory item.
 			if(predicate.test(stack, item)){
-				matchingSlots.add(slot);
+				matchingSlots.add(new RemovalSlot(inventory, slot));
+			}
+			
+			// Check shulker contents.
+			if(includeShulkers && stack.getItemMeta() instanceof BlockStateMeta meta && meta.getBlockState() instanceof ShulkerBox shulker){
+				
+				Inventory shulkerInventory = shulker.getInventory();
+				
+				for(int shulkerSlot = 0; shulkerSlot < shulkerInventory.getSize(); shulkerSlot++){
+					ItemStack shulkerItem = shulkerInventory.getItem(shulkerSlot);
+					
+					if(shulkerItem == null || shulkerItem.getAmount() <= 0){
+						continue;
+					}
+					
+					if(predicate.test(shulkerItem, item)){
+						matchingSlots.add(new RemovalSlot(shulkerInventory, shulkerSlot));
+						modifiedShulkers.put(slot, shulker);
+					}
+				}
 			}
 		}
 		
-		// Smallest stacks first.
-		matchingSlots.sort(Comparator.comparingInt(slot -> inventory.getItem(slot).getAmount()));
+		// Sort all matching stacks together, smallest first.
+		matchingSlots.sort(Comparator.comparingInt(slot -> slot.inventory().getItem(slot.slot()).getAmount()));
 		
 		List<RemovedItem> removedItems = new ArrayList<>();
 		int remaining = amount;
 		
-		for(int slot : matchingSlots){
+		for(RemovalSlot removalSlot : matchingSlots){
 			if(remaining <= 0){
 				break;
 			}
 			
-			ItemStack stack = inventory.getItem(slot);
+			Inventory targetInventory = removalSlot.inventory();
+			int slot = removalSlot.slot();
+			
+			ItemStack stack = targetInventory.getItem(slot);
 			
 			int removeAmount = Math.min(stack.getAmount(), remaining);
 			
-			// Create a single representative item.
 			ItemStack removed = stack.clone();
 			removed.setAmount(1);
 			
-			// Aggregate matching removed items.
 			RemovedItem existing = removedItems.stream().filter(r -> r.stack().isSimilar(removed)).findFirst().orElse(null);
 			
 			if(existing != null){
@@ -422,7 +503,7 @@ public class TransactionParty{
 			int newAmount = stack.getAmount() - removeAmount;
 			
 			if(newAmount <= 0){
-				inventory.setItem(slot, null);
+				targetInventory.setItem(slot, null);
 			} else {
 				stack.setAmount(newAmount);
 			}
@@ -430,8 +511,24 @@ public class TransactionParty{
 			remaining -= removeAmount;
 		}
 		
+		// Persist modified shulker inventories back into their item metadata.
+		for(var entry : modifiedShulkers.entrySet()){
+			ItemStack shulkerItem = inventory.getItem(entry.getKey());
+			
+			if(shulkerItem == null){
+				continue;
+			}
+			
+			if(shulkerItem.getItemMeta() instanceof BlockStateMeta meta){
+				meta.setBlockState(entry.getValue());
+				shulkerItem.setItemMeta(meta);
+			}
+		}
+		
 		return new ItemRemovalResult(remaining, removedItems);
 	}
+	
+	private record RemovalSlot(Inventory inventory, int slot){}
 	
 	public Inventory createVirtualInventory() {
 		return createVirtualInventory(inventory);

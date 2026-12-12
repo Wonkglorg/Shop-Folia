@@ -3,9 +3,12 @@ package com.wonkglorg.minecraft.shop.shop.transaction;
 import com.wonkglorg.minecraft.shop.TestBase;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import org.bukkit.Material;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.inventory.ItemStack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
+@SuppressWarnings("DataFlowIssue")
 public class CurrencyItemTransactionTest extends TestBase{
 	
 	@Test
@@ -224,5 +228,66 @@ public class CurrencyItemTransactionTest extends TestBase{
 		assertEquals(9, transaction.getBuyerAvailableFunds());
 		
 		setAllowCondenseCurrencyTrades(false);
+	}
+	
+	@Test
+	void executeTransactionUsingShulkerCondensedCurrency() {
+		var buyer = createShulkerParty();
+		var seller = createShulkerParty();
+		
+		buyer.getInventory().setItem(0, createShulker(new ItemStack(Material.DIAMOND_BLOCK)));
+		
+		seller.addItem(new ItemStack(Material.STONE), 5);
+		
+		var transaction = createTransaction(buyer, seller, 1, 9, new ItemStack(Material.STONE));
+		
+		try{
+			setAllowCondenseCurrencyTrades(true);
+			
+			assertSame(TransactionResult.OK, transaction.canFulfill());
+			
+			transaction.execute();
+			
+			assertEquals(0, transaction.getBuyerAvailableFunds());
+			assertEquals(4, transaction.getSellerAvailableItems());
+			
+			ShulkerBox shulker = getShulker(buyer.getInventory().getItem(0));
+			
+			assertNull(shulker.getInventory().getItem(0));
+			
+		} finally{
+			setAllowCondenseCurrencyTrades(false);
+		}
+	}
+	
+	@Test
+	void executeTransactionUsingMixedShulkerCurrencies() {
+		var buyer = createShulkerParty();
+		var seller = createShulkerParty();
+		
+		buyer.getInventory().setItem(0, createShulker(createCurrencyStack(4), new ItemStack(Material.DIAMOND_BLOCK)));
+		
+		seller.addItem(new ItemStack(Material.STONE), 5);
+		
+		var transaction = createTransaction(buyer, seller, 1, 10, new ItemStack(Material.STONE));
+		
+		try{
+			setAllowCondenseCurrencyTrades(true);
+			
+			assertSame(TransactionResult.OK, transaction.canFulfill());
+			
+			transaction.execute();
+			
+			assertEquals(3, transaction.getBuyerAvailableFunds());
+			assertEquals(4, transaction.getSellerAvailableItems());
+			
+			ShulkerBox shulker = getShulker(buyer.getInventory().getItem(0));
+			
+			assertEquals(3, transaction.getBuyerAvailableFunds());
+			assertTrue(shulker.getInventory().isEmpty());
+			
+		} finally{
+			setAllowCondenseCurrencyTrades(false);
+		}
 	}
 }
