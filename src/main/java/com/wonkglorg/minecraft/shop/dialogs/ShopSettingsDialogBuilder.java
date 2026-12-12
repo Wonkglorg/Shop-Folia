@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop.dialogs;
 
 import com.wonkglorg.minecraft.shop.shop.AbstractShop;
 import com.wonkglorg.minecraft.shop.shop.settings.Setting;
+import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -170,6 +171,9 @@ public final class ShopSettingsDialogBuilder{
 	private void save(DialogResponseView view) {
 		for(SettingEntry<?> entry : settings){
 			entry.save(shop, view);
+		}
+		if(shop instanceof AbstractSignShop signSHop){
+			signSHop.updateStock();
 		}
 	}
 	

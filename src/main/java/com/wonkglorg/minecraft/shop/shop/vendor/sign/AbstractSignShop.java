@@ -561,7 +561,14 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 	 * @param multiplier how many instances were transacted
 	 */
 	protected void notifyNoStock(Player purchaser, int multiplier) {
-		langManager().request("transaction.issue." + shopType + ".shop-no-stock").sendToAudience(purchaser);
+		LangRequest purchaserRequest = switch(getTradeType()) {
+			case SELL -> langManager().request("transaction.issue.sell.shop-no-stock");
+			case BUY -> langManager().request("transaction.issue.buy.shop-no-stock");
+			case BARTER -> langManager().request("transaction.issue.barter.shop-no-stock");
+			case GAMBLE -> langManager().request("transaction.issue.gamble.shop-no-stock");
+		};
+		purchaserRequest.sendToAudience(purchaser);
+		
 		OfflinePlayer shopOwner = getOwner();
 		if(!shopOwner.isOnline()){
 			return;
@@ -580,9 +587,14 @@ public abstract class AbstractSignShop extends SingleTradeShop implements Invent
 			OnlinePlayerProfile ownerProfile = PlayerManager.getOnlineProfile(ownerPlayer);
 			
 			if(getSetting(OUT_OF_STOCK_NOTIFICATION) == TRUE || ownerProfile.isNotifyStock()){
+				LangRequest ownerRequest = switch(getTradeType()) {
+					case SELL -> langManager().request("transaction.issue.sell.owner-no-stock");
+					case BUY -> langManager().request("transaction.issue.buy.owner-no-stock");
+					case BARTER -> langManager().request("transaction.issue.barter.owner-no-stock");
+					case GAMBLE -> langManager().request("can't happen");
+				};
 				
-				var ownerRequest = langManager().request("transaction.issue." + shopType + ".owner-no-stock").replace("%user%", purchaser.getName());
-				
+				ownerRequest.replace("%user%", purchaser.getName());
 				ownerRequest.replace("%location%", UtilMethods.getCleanLocation(getSignLocation(), false));
 				ownerRequest.replace("%price%", formatPrice(getTrade().getPrice() * multiplier));
 				ownerRequest.replace("%item-amount%", getTrade().getPrice() * multiplier);
