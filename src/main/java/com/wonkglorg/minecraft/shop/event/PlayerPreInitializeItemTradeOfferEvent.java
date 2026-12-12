@@ -41,6 +41,7 @@ public class PlayerPreInitializeItemTradeOfferEvent extends PlayerEvent implemen
 		return handlers;
 	}
 	
+	@Override
 	public @NonNull HandlerList getHandlers() {
 		return handlers;
 	}

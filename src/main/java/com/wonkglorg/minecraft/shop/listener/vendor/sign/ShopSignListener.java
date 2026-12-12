@@ -15,9 +15,11 @@ import com.wonkglorg.minecraft.shop.event.PlayerPostCreateShopEvent;
 import com.wonkglorg.minecraft.shop.event.PlayerRemoveTradeEvent;
 import com.wonkglorg.minecraft.shop.event.vendor.sign.PlayerResizeChestShopEvent;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
+import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShop;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isAllowedToDestroyShopOther;
 import static com.wonkglorg.minecraft.shop.manager.player.PlayerProfile.isOperator;
+import com.wonkglorg.minecraft.shop.shop.ShopType;
 import com.wonkglorg.minecraft.shop.shop.TradeType;
 import static com.wonkglorg.minecraft.shop.shop.creation.CreationValidationResult.SUCCESS;
 import com.wonkglorg.minecraft.shop.shop.creation.vendor.sign.SignCreationLayoutParser;
@@ -151,15 +153,21 @@ public class ShopSignListener implements Listener{
 				case NO_DATA -> {
 				
 				}
-				case DIMENSION_BLACKLIST -> lang.request("interaction.issues.create.world-blacklist").sendToAudience(player);
-				case LACKS_CREATION_PERMISSION -> lang.request("permission.error.create-type").replace("%shop-type%",
+				case DIMENSION_BLACKLIST -> lang.request("interaction.sign.issues.create.world-blacklist").sendToAudience(player);
+				case LACKS_CREATION_PERMISSION -> lang.request("permission.sign.error.create").replace("%shop-type%",
 						process.getTradeType().toString()).sendToAudience(player);
 				case LACKS_ADMIN_CREATION_PERMISSION -> { //just do nothing
 				}
 				case SHOP_LIMIT_REACHED -> lang.request("permission.error.buildLimit").sendToAudience(player);
-				case INSUFFICIENT_FUNDS -> lang.request("interaction.issues.create.insufficient-funds").sendToAudience(player);
+				case INSUFFICIENT_FUNDS -> lang.request("interaction.sign.issues.create.insufficient-funds").sendToAudience(player);
 			}
 			logger.debug("====SHOP CREATION CANCEL====");
+			return;
+		}
+		
+		if(!PlayerProfile.isAllowedToAddTrade(player, ShopType.SIGN, process.getTradeType())){
+			logger.debug("Player lacks permission to create sign shop of type " + process.getTradeType().getId());
+			lang.request("permission.sign.error.add-type").replace("%type%", process.getTradeType().getId()).sendToAudience(player);
 			return;
 		}
 		

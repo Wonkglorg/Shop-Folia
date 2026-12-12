@@ -394,16 +394,18 @@ description:
         - '<dark_gray>+---------------------------------------------------+'
 permission:
   error:
-    use: "<red>You are not authorized to use %shop-type% shops."
-    create: "<red>You are not authorized to create shops."
-    add-type: "<red>You are not authorized to create shops of type %shop-type%."
-    remove-type: "<red>You are not authorized to create shops of type %shop-type%."
     destroy: "<red>You are not authorized to destroy your own shops."
     destroyOther: "<red>You are not authorized to destroy other players shops."
     openOther: "<red>You are not authorized to open other players shops."
     openSettings: "<red>You are not authorized to change this shops settings."
     openSettingsOther: "<red>You are not authorized to change this players shop settings."
     buildLimit: "<red>You reached your Shop build limit."
+  sign:
+    error:
+      use: "<red>You are not authorized to use %shop-type% shops."
+      create: "<red>You are not authorized to create shops."
+      add-type: "<red>You are not authorized to create shops of type %shop-type%."
+      remove-type: "<red>You are not authorized to create shops of type %shop-type%."
 
 hover:
   location:
