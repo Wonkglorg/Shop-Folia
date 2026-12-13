@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.shop.settings.Settings;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
@@ -18,7 +19,7 @@ public class ShopTransactionParty extends TransactionParty{
 	private final AbstractSignShop shop;
 	
 	public ShopTransactionParty(AbstractSignShop shop) {
-		super(shop.getOwner(), shop.getInventory(), shop.getSetting(Settings.USE_SHULKER_CONTENTS));
+		super(ShopPlugin.logger(), shop.getOwner(), shop.getInventory(), shop.getSetting(Settings.USE_SHULKER_CONTENTS));
 		this.shop = shop;
 	}
 	
@@ -29,7 +30,7 @@ public class ShopTransactionParty extends TransactionParty{
 	 * @param inventory the inventory this party has access to
 	 */
 	public ShopTransactionParty(AbstractSignShop shop, Inventory inventory) {
-		super(shop.getOwner(), inventory, shop.getSetting(Settings.USE_SHULKER_CONTENTS));
+		super(ShopPlugin.logger(),shop.getOwner(), inventory, shop.getSetting(Settings.USE_SHULKER_CONTENTS));
 		this.shop = shop;
 	}
 	

@@ -17,7 +17,7 @@ class TransactionPartyWithAllowedShulkerContentsTest extends TestBase{
 	private TransactionParty createParty(boolean includeShulkers) {
 		TransactionParty base = createTransactionParty();
 		
-		return new TransactionParty(base.getPlayer(), base.getInventory(), includeShulkers);
+		return new TransactionParty(logger,base.getPlayer(), base.getInventory(), includeShulkers);
 	}
 	
 	@Test

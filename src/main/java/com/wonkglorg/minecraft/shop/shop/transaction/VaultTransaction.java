@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.transaction;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ItemRemovalResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import org.bukkit.inventory.ItemStack;
@@ -9,7 +10,7 @@ import org.bukkit.inventory.ItemStack;
  */
 public class VaultTransaction extends Transaction{
 	public VaultTransaction(TransactionParty buyer, TransactionParty seller, int amount, double price, ItemStack tradedStack) {
-		super(buyer, seller, amount, price, tradedStack);
+		super(ShopPlugin.logger(), buyer, seller, amount, price, tradedStack);
 	}
 	
 	@Override

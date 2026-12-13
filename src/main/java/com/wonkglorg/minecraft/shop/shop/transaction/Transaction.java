@@ -1,9 +1,9 @@
 package com.wonkglorg.minecraft.shop.shop.transaction;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
+import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bukkit.Material;
@@ -13,6 +13,10 @@ import java.util.function.BiPredicate;
 
 @Slf4j
 public abstract class Transaction{
+	/**
+	 * Logger used during this transaction
+	 */
+	protected final ShopLogger logger;
 	/**
 	 * The buyer of the stack in the transaction
 	 */
@@ -70,7 +74,8 @@ public abstract class Transaction{
 	 * @param price the price of the transaction
 	 * @param tradedStack the item being traded
 	 */
-	protected Transaction(TransactionParty buyer, TransactionParty seller, int amount, double price, ItemStack tradedStack) {
+	protected Transaction(ShopLogger logger, TransactionParty buyer, TransactionParty seller, int amount, double price, ItemStack tradedStack) {
+		this.logger = logger;
 		this.buyer = buyer;
 		this.seller = seller;
 		this.amount = amount;
@@ -129,36 +134,36 @@ public abstract class Transaction{
 	 * @return the result of the possible transaction
 	 */
 	public TransactionResult canFulfill() {
-		logger().debug("Verify if transaction possible: amount " + amount + " for price " + price);
+		logger.debug("Verify if transaction possible: amount " + amount + " for price " + price);
 		double buyerAvailableFunds = getBuyerAvailableFunds();
-		logger().debug("Buyer has " + buyerAvailableFunds + " available funds");
+		logger.debug("Buyer has " + buyerAvailableFunds + " available funds");
 		if(buyerAvailableFunds < price){
-			logger().debug("Buyer does not have enough funds available to purchase needs at least " + price);
+			logger.debug("Buyer does not have enough funds available to purchase needs at least " + price);
 			return result = TransactionResult.INSUFFICIENT_FUNDS_BUYER;
 		}
 		
 		double sellerAvailableItems = getSellerAvailableItems();
-		logger().debug("Seller has " + sellerAvailableItems + " available items");
+		logger.debug("Seller has " + sellerAvailableItems + " available items");
 		if(sellerAvailableItems < amount){
-			logger().debug("Seller does not have enough stocked items to sell needs at least " + amount);
+			logger.debug("Seller does not have enough stocked items to sell needs at least " + amount);
 			return result = TransactionResult.INSUFFICIENT_FUNDS_SELLER;
 		}
 		
 		if(!canBuyerAcceptItems()){
-			logger().debug("Buyer cannot accept items");
+			logger.debug("Buyer cannot accept items");
 			return result = TransactionResult.INVENTORY_FULL_BUYER;
 		} else {
-			logger().debug("Buyer can accept items");
+			logger.debug("Buyer can accept items");
 		}
 		
 		if(!canSellerAcceptPayment()){
-			logger().debug("Seller cannot accept payment");
+			logger.debug("Seller cannot accept payment");
 			return result = TransactionResult.INVENTORY_FULL_SELLER;
 		} else {
-			logger().debug("Seller can accept payment");
+			logger.debug("Seller can accept payment");
 		}
 		
-		logger().debug("Transaction verification successful");
+		logger.debug("Transaction verification successful");
 		return result = TransactionResult.OK;
 	}
 	

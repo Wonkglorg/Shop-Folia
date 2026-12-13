@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.transaction;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ItemRemovalResult;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import static com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty.removeItem;
@@ -21,7 +22,7 @@ public class ItemTransaction extends Transaction{
 	protected final BiPredicate<ItemStack, ItemStack> currencyMatcher;
 	
 	public ItemTransaction(TransactionParty buyer, TransactionParty seller, int amount, double price, ItemStack tradedStack, ItemStack currency) {
-		super(buyer, seller, amount, price, tradedStack);
+		super(ShopPlugin.logger(),buyer, seller, amount, price, tradedStack);
 		this.currency = currency;
 		currencyMatcher = getMatcherForItem(currency.getType());
 	}
@@ -33,7 +34,7 @@ public class ItemTransaction extends Transaction{
 						   ItemStack tradedStack,
 						   ItemStack currency,
 						   BiPredicate<ItemStack, ItemStack> currencyMatcher) {
-		super(buyer, seller, amount, price, tradedStack);
+		super(ShopPlugin.logger(),buyer, seller, amount, price, tradedStack);
 		this.currency = currency;
 		this.currencyMatcher = currencyMatcher;
 	}

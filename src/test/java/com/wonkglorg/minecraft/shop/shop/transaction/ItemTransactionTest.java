@@ -142,7 +142,7 @@ public class ItemTransactionTest extends TestBase{
 	void refuseTransactionWhenShulkerContentsAreDisabled() {
 		var baseBuyer = createTransactionParty();
 		
-		var buyer = new TransactionParty(baseBuyer.getPlayer(), baseBuyer.getInventory(), false);
+		var buyer = new TransactionParty(logger, baseBuyer.getPlayer(), baseBuyer.getInventory(), false);
 		
 		var seller = createTransactionParty();
 		seller.addItem(new ItemStack(Material.STONE), 5);

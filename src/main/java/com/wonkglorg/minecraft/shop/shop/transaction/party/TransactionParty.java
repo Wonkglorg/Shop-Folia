@@ -1,12 +1,12 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
 import com.wonkglorg.minecraft.shop.ShopPlugin;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
 import com.wonkglorg.minecraft.shop.config.ItemConfig.CurrencyDenomination;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import static com.wonkglorg.minecraft.shop.util.ExperienceUtils.getTotalExperience;
+import com.wonkglorg.minecraft.shop.util.ShopLogger;
 import com.wonkglorg.minecraft.util.Components;
 import lombok.Getter;
 import org.bukkit.Bukkit;
@@ -30,6 +30,10 @@ import java.util.function.BiPredicate;
  */
 public class TransactionParty{
 	/**
+	 * The logger used for this transaction party
+	 */
+	protected final ShopLogger logger;
+	/**
 	 * The player representing this party
 	 */
 	@Getter
@@ -46,7 +50,8 @@ public class TransactionParty{
 	@Getter
 	private final boolean includeShulkerContents;
 	
-	public TransactionParty(OfflinePlayer player, Inventory inventory, boolean includeShulkerContents) {
+	public TransactionParty(ShopLogger logger, OfflinePlayer player, Inventory inventory, boolean includeShulkerContents) {
+		this.logger = logger;
 		this.player = player;
 		this.inventory = inventory;
 		this.includeShulkerContents = includeShulkerContents;
@@ -69,14 +74,14 @@ public class TransactionParty{
 	 * The funds available to the party when using {@link CurrencyType#EXPERIENCE} {@link CurrencyType#VAULT}
 	 */
 	public double getAvailableExperienceFunds() {
-		logger().debug("Checking available experience for party");
+		logger.debug("Checking available experience for party");
 		double experience;
 		if(player.getPlayer() != null){
-			logger().debug("Party is online taking their experience directly");
+			logger.debug("Party is online taking their experience directly");
 			experience = getTotalExperience(player.getPlayer());
 		} else {
 			PlayerProfile data = PlayerProfile.offline(player);
-			logger().debug("Party is not online taking their experience from exp cache");
+			logger.debug("Party is not online taking their experience from exp cache");
 			experience = data.getExperience();
 		}
 		return experience;
@@ -109,8 +114,6 @@ public class TransactionParty{
 											ItemStack itemStack,
 											BiPredicate<ItemStack, ItemStack> matcher,
 											boolean includeShulkerContents) {
-		logger().debug("Checking available items for party");
-		
 		int amount = 0;
 		
 		for(var item : inventory){
@@ -145,7 +148,7 @@ public class TransactionParty{
 	 * @return total currency value in base currency units
 	 */
 	public long getAvailableItemFunds(ItemStack baseCurrency, List<CurrencyDenomination> condensedCurrencies) {
-		logger().debug("Checking available items for party");
+		logger.debug("Checking available items for party");
 		
 		long total = 0;
 		
@@ -204,7 +207,7 @@ public class TransactionParty{
 	 * If the party can accept payment when using {@link CurrencyType#EXPERIENCE}
 	 */
 	public boolean canAcceptExperiencePayment(double amount) {
-		logger().debug("Party can accept experience payment");
+		logger.debug("Party can accept experience payment");
 		return true; // exp can always be accepted
 	}
 	
@@ -212,7 +215,7 @@ public class TransactionParty{
 	 * If the party can accept payment when using {@link CurrencyType#VAULT}
 	 */
 	public boolean canAcceptVaultPayment(double amount) {
-		logger().debug("Party can accept vault payment");
+		logger.debug("Party can accept vault payment");
 		return true; //vault can always accept payment
 	}
 	
@@ -223,9 +226,9 @@ public class TransactionParty{
 	 * @param amount how much of this items stack will be used as payment
 	 */
 	public boolean canAcceptItem(ItemStack itemStack, int amount) {
-		logger().debug("Checking if party can accept item payment");
+		logger.debug("Checking if party can accept item payment");
 		if(amount <= 0){
-			logger().debug("Payment is 0 no check needed");
+			logger.debug("Payment is 0 no check needed");
 			return true;
 		}
 		
@@ -235,9 +238,9 @@ public class TransactionParty{
 		// Simulate the same destination priority used by the real insertion path.
 		boolean empty = addItem(createVirtualInventory(), currency, includeShulkerContents).isEmpty();
 		if(empty){
-			logger().debug("Party can accept payment");
+			logger.debug("Party can accept payment");
 		} else {
-			logger().debug("Party cannot accept payment");
+			logger.debug("Party cannot accept payment");
 		}
 		return empty;
 	}
@@ -283,13 +286,13 @@ public class TransactionParty{
 	public void addExperience(int amount) {
 		PlayerProfile profile;
 		if(player.getPlayer() != null){
-			logger().debug("Party is online, granting experience directly");
+			logger.debug("Party is online, granting experience directly");
 			profile = PlayerManager.getOnlineProfile(player.getPlayer());
 		} else {
-			logger().debug("Party is offline, writing experience to cache");
+			logger.debug("Party is offline, writing experience to cache");
 			profile = PlayerManager.getOfflineProfile(player);
 		}
-		logger().debug("Adding " + amount + " experience points to " + this);
+		logger.debug("Adding " + amount + " experience points to " + this);
 		profile.addExperienceAmount(amount);
 	}
 	
@@ -301,13 +304,13 @@ public class TransactionParty{
 	public void removeExperience(int amount) {
 		PlayerProfile profile;
 		if(player.getPlayer() != null){
-			logger().debug("Party is online, removing experience directly");
+			logger.debug("Party is online, removing experience directly");
 			profile = PlayerManager.getOnlineProfile(player.getPlayer());
 		} else {
-			logger().debug("Party is offline, removing experience from cache");
+			logger.debug("Party is offline, removing experience from cache");
 			profile = PlayerManager.getOfflineProfile(player);
 		}
-		logger().debug("Removing " + amount + " experience points from " + this);
+		logger.debug("Removing " + amount + " experience points from " + this);
 		profile.removeExperienceAmount(amount);
 	}
 	
@@ -317,7 +320,7 @@ public class TransactionParty{
 	 * @param amount the amount to add
 	 */
 	public void addCurrency(double amount) {
-		logger().debug("Adding " + amount + " vault currency to " + this);
+		logger.debug("Adding " + amount + " vault currency to " + this);
 		ShopPlugin.getPlugin().getEconomy().depositPlayer(player, amount);
 	}
 	

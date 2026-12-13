@@ -233,21 +233,6 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 	}
 	
 	/**
-	 * Counts matching items in storage slots.
-	 */
-	private int countMatching(TransactionParty party, Inventory inventory, ItemStack item) {
-		long total = 0;
-		
-		for(ItemStack stack : inventory.getStorageContents()){
-			if(stack != null && stack.getAmount() > 0 && item.isSimilar(stack)){
-				total += stack.getAmount();
-			}
-		}
-		
-		return Math.toIntExact(total);
-	}
-	
-	/**
 	 * Adds base currency to a virtual inventory in stack-sized chunks.
 	 *
 	 * @return false if any amount cannot fit.

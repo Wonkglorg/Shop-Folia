@@ -15,6 +15,7 @@ import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import com.wonkglorg.minecraft.shop.shop.vendor.sign.AbstractSignShop;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import com.wonkglorg.minecraft.shop.util.ShopLogger;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -26,10 +27,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
-import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -37,6 +36,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.logging.Logger;
 
 public class TestBase{
 	protected static ServerMock server;
@@ -45,21 +45,27 @@ public class TestBase{
 	protected static ItemConfigProvider itemConfigMock;
 	protected static SettingsConfig settingsConfig;
 	protected static ShopPlugin pluginMock;
+	protected static PluginMeta pluginMetaMock;
 	protected static MockedStatic<ShopPlugin> pluginStaticMock;
 	protected static Location shopSignLocation;
 	protected static Economy economy;
 	protected static ShopManager shopManager;
 	protected static ShopDatabase shopDatabase;
 	
-	private static ShopLogger logger;
+	private static final Logger parentLogger = Logger.getLogger("Parent");
+	protected static ShopLogger logger;
 	
 	@BeforeAll
 	static void setUp() {
 		server = MockBukkit.mock();
 		server.addSimpleWorld("world");
 		server.addPlayer();
-		logger = mockLogger();
 		pluginMock = mock(ShopPlugin.class);
+		when(pluginMock.getLogger()).thenReturn(parentLogger);
+		pluginMetaMock = mock(PluginMeta.class);
+		when(pluginMetaMock.getName()).thenReturn("Shop");
+		when(pluginMock.getPluginMeta()).thenReturn(pluginMetaMock);
+		logger = new ShopLogger(pluginMock);
 		economy = new EconomyMock();
 		
 		itemConfigMock = mockItemConfig();
@@ -88,25 +94,6 @@ public class TestBase{
 		pluginStaticMock.close();
 		
 		MockBukkit.unmock();
-	}
-	
-	private static ShopLogger mockLogger() {
-		var mock = mock(ShopLogger.class);
-		doAnswer(invocation -> {
-			System.out.println("warn: " + invocation.getArgument(0));
-			return null;
-		}).when(mock).warning(anyString());
-		
-		doAnswer(invocation -> {
-			System.out.println("error: " + invocation.getArgument(0));
-			return null;
-		}).when(mock).severe(anyString());
-		doAnswer(invocation -> {
-			System.out.println("debug: " + invocation.getArgument(0));
-			return null;
-		}).when(mock).debug(anyString());
-		
-		return mock;
 	}
 	
 	private static ItemConfigProvider mockItemConfig() {
@@ -201,7 +188,7 @@ public class TestBase{
 	protected TransactionParty createShulkerParty() {
 		TransactionParty party = createTransactionParty();
 		
-		return new TransactionParty(party.getPlayer(), party.getInventory(), true);
+		return new TransactionParty(logger, party.getPlayer(), party.getInventory(), true);
 	}
 	
 	protected ItemStack createShulker(ItemStack... contents) {

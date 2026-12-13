@@ -1,5 +1,6 @@
 package com.wonkglorg.minecraft.shop.shop.transaction.party;
 
+import com.wonkglorg.minecraft.shop.ShopPlugin;
 import org.bukkit.entity.Player;
 
 /**
@@ -8,7 +9,7 @@ import org.bukkit.entity.Player;
 public class PlayerTransactionParty extends TransactionParty{
 	
 	public PlayerTransactionParty(Player player) {
-		super(player, player.getInventory(), false);
+		super(ShopPlugin.logger(),player, player.getInventory(), false);
 	}
 	
 	@Override
