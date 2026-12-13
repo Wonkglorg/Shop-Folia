@@ -7,6 +7,7 @@ import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.player.PlayerProfile;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
 import static com.wonkglorg.minecraft.shop.util.ExperienceUtils.getTotalExperience;
+import com.wonkglorg.minecraft.util.Components;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -231,8 +232,8 @@ public class TransactionParty{
 		ItemStack currency = itemStack.clone();
 		currency.setAmount(amount);
 		
-		//let minecraft handle the checking and confirming, if it has room the returned map will be empty
-		boolean empty = createVirtualInventory().addItem(itemStack).isEmpty();
+		// Simulate the same destination priority used by the real insertion path.
+		boolean empty = addItem(createVirtualInventory(), currency, includeShulkerContents).isEmpty();
 		if(empty){
 			logger().debug("Party can accept payment");
 		} else {
@@ -252,7 +253,7 @@ public class TransactionParty{
 				continue;
 			}
 			
-			if(!virtualInventory.addItem(stack.clone()).isEmpty()){
+			if(!addItem(virtualInventory, stack.clone(), includeShulkerContents).isEmpty()){
 				return false;
 			}
 		}
@@ -268,7 +269,7 @@ public class TransactionParty{
 	 */
 	public void add(ItemStack stack, double amount) {
 		switch(ShopPlugin.getPlugin().getSettingsConfig().getCurrencyType()) {
-			case ITEM -> addItem(stack, (int) amount);
+			case ITEM -> addCurrencyItem(stack, (int) amount);
 			case VAULT -> addCurrency(amount);
 			case EXPERIENCE -> addExperience((int) amount);
 		}
@@ -328,7 +329,7 @@ public class TransactionParty{
 	 */
 	public void remove(ItemStack stack, double amount, BiPredicate<ItemStack, ItemStack> matches) {
 		switch(ShopPlugin.getPlugin().getSettingsConfig().getCurrencyType()) {
-			case ITEM -> removeItem(stack, (int) amount, matches);
+			case ITEM -> removeCurrencyItem(stack, (int) amount, matches);
 			case VAULT -> removeCurrency(amount);
 			case EXPERIENCE -> removeExperience((int) amount);
 		}
@@ -352,7 +353,16 @@ public class TransactionParty{
 	public void addItem(ItemStack itemStack, int amount) {
 		ItemStack clone = itemStack.clone();
 		clone.setAmount(amount);
-		inventory.addItem(clone);
+		addItem(inventory, clone, includeShulkerContents);
+	}
+	
+	/**
+	 * Adds currency, preferring a shulker named "currency".
+	 */
+	public void addCurrencyItem(ItemStack itemStack, int amount) {
+		ItemStack clone = itemStack.clone();
+		clone.setAmount(amount);
+		addItem(inventory, clone, includeShulkerContents, true);
 	}
 	
 	/**
@@ -362,7 +372,23 @@ public class TransactionParty{
 	 * @return a map of all items that could not fit specified by {@link Inventory#addItem(ItemStack...)}
 	 */
 	public Map<Integer, ItemStack> addItems(ItemRemovalResult result) {
-		return addItems(inventory, result);
+		return addItems(inventory, result, includeShulkerContents);
+	}
+	
+	/**
+	 * Adds received currency, preferring a shulker named "currency".
+	 */
+	public Map<Integer, ItemStack> addCurrencyItems(ItemRemovalResult result) {
+		Map<Integer, ItemStack> leftovers = new HashMap<>();
+		for(RemovedItem removed : result.removedItems()){
+			ItemStack stack = removed.stack().clone();
+			stack.setAmount(removed.amount());
+			Map<Integer, ItemStack> overflow = addItem(inventory, stack, includeShulkerContents, true);
+			for(ItemStack leftover : overflow.values()){
+				leftovers.put(leftovers.size(), leftover);
+			}
+		}
+		return leftovers;
 	}
 	
 	/**
@@ -373,20 +399,97 @@ public class TransactionParty{
 	 * @return a map of all items that could not fit specified by {@link Inventory#addItem(ItemStack...)}
 	 */
 	public static Map<Integer, ItemStack> addItems(Inventory inventory, ItemRemovalResult result) {
+		return addItems(inventory, result, false);
+	}
+	
+	/**
+	 * Adds items using normal priority: main inventory, then shulkers.
+	 */
+	public static Map<Integer, ItemStack> addItems(Inventory inventory, ItemRemovalResult result, boolean includeShulkers) {
 		Map<Integer, ItemStack> leftovers = new HashMap<>();
-		
 		for(RemovedItem removed : result.removedItems()){
 			ItemStack stack = removed.stack().clone();
 			stack.setAmount(removed.amount());
-			
-			Map<Integer, ItemStack> overflow = inventory.addItem(stack);
-			
-			for(var entry : overflow.entrySet()){
-				leftovers.put(leftovers.size(), entry.getValue());
+			Map<Integer, ItemStack> overflow = addItem(inventory, stack, includeShulkers);
+			for(ItemStack leftover : overflow.values()){
+				leftovers.put(leftovers.size(), leftover);
 			}
 		}
-		
 		return leftovers;
+	}
+	
+	/**
+	 * Normal insertion: main inventory first, then shulkers.
+	 */
+	public static Map<Integer, ItemStack> addItem(Inventory inventory, ItemStack item, boolean includeShulkers) {
+		return addItem(inventory, item, includeShulkers, false);
+	}
+	
+	/**
+	 * Currency insertion optionally prioritizes a shulker named "currency".
+	 */
+	public static Map<Integer, ItemStack> addItem(Inventory inventory, ItemStack item, boolean includeShulkers, boolean prioritizeCurrency) {
+		Map<Integer, ItemStack> leftovers = new HashMap<>();
+		if(item == null || item.getAmount() <= 0){
+			return leftovers;
+		}
+		
+		ItemStack remaining = item.clone();
+		if(includeShulkers && prioritizeCurrency){
+			remaining = addToShulkers(inventory, remaining, true);
+		}
+		if(remaining == null){
+			return leftovers;
+		}
+		
+		Map<Integer, ItemStack> mainOverflow = inventory.addItem(remaining);
+		if(mainOverflow.isEmpty()){
+			return leftovers;
+		}
+		remaining = mainOverflow.values().iterator().next();
+		if(includeShulkers){
+			remaining = addToShulkers(inventory, remaining, prioritizeCurrency ? false : null);
+		}
+		if(remaining != null && remaining.getAmount() > 0){
+			leftovers.put(0, remaining);
+		}
+		return leftovers;
+	}
+	
+	/**
+	 * priorityOnly: true = currency shulkers only, false = non-currency shulkers, null = all.
+	 */
+	private static ItemStack addToShulkers(Inventory inventory, ItemStack item, Boolean priorityOnly) {
+		ItemStack remaining = item;
+		for(int slot = 0; slot < inventory.getSize() && remaining != null; slot++){
+			ItemStack shulkerItem = inventory.getItem(slot);
+			if(shulkerItem == null ||
+			   !(shulkerItem.getItemMeta() instanceof BlockStateMeta meta) ||
+			   !(meta.getBlockState() instanceof ShulkerBox shulker)){
+				continue;
+			}
+			if(priorityOnly != null && isCurrencyShulker(shulkerItem) != priorityOnly){
+				continue;
+			}
+			Map<Integer, ItemStack> overflow = shulker.getInventory().addItem(remaining);
+			remaining = overflow.isEmpty() ? null : overflow.values().iterator().next();
+			meta.setBlockState(shulker);
+			shulkerItem.setItemMeta(meta);
+			inventory.setItem(slot, shulkerItem);
+		}
+		return remaining;
+	}
+	
+	private static boolean isCurrencyShulker(ItemStack item) {
+		return hasShulkerName(item, "currency");
+	}
+	
+	private static boolean hasShulkerName(ItemStack item, String expectedName) {
+		if(item == null || !item.hasItemMeta() || !item.getItemMeta().hasDisplayName()){
+			return false;
+		}
+		String name = Components.toPlainText(item.getItemMeta().displayName());
+		return name != null && name.trim().equalsIgnoreCase(expectedName);
 	}
 	
 	/**
@@ -397,7 +500,14 @@ public class TransactionParty{
 	 * @return the amount of items that could not be removed
 	 */
 	public ItemRemovalResult removeItem(ItemStack itemStack, int amount, BiPredicate<ItemStack, ItemStack> predicate) {
-		return removeItem(inventory, itemStack, amount, predicate, includeShulkerContents);
+		return removeItem(inventory, itemStack, amount, predicate, includeShulkerContents, false);
+	}
+	
+	/**
+	 * Removes currency while prioritizing a shulker named "currency".
+	 */
+	public ItemRemovalResult removeCurrencyItem(ItemStack itemStack, int amount, BiPredicate<ItemStack, ItemStack> predicate) {
+		return removeItem(inventory, itemStack, amount, predicate, includeShulkerContents, true);
 	}
 	
 	/**
@@ -413,9 +523,21 @@ public class TransactionParty{
 											   int amount,
 											   BiPredicate<ItemStack, ItemStack> predicate,
 											   boolean includeShulkerContents) {
+		return removeItem(inventory, itemStack, amount, predicate, includeShulkerContents, false);
+	}
+	
+	/**
+	 * Removes items while optionally prioritizing contents of shulkers named "currency".
+	 */
+	public static ItemRemovalResult removeItem(Inventory inventory,
+											   ItemStack itemStack,
+											   int amount,
+											   BiPredicate<ItemStack, ItemStack> predicate,
+											   boolean includeShulkerContents,
+											   boolean prioritizeCurrency) {
 		ItemStack clone = itemStack.clone();
 		clone.setAmount(amount);
-		return removeItemSmallestStacksFirst(inventory, clone, amount, predicate, includeShulkerContents);
+		return removeItemSmallestStacksFirst(inventory, clone, amount, predicate, includeShulkerContents, prioritizeCurrency);
 	}
 	
 	/**
@@ -430,7 +552,8 @@ public class TransactionParty{
 																   @NotNull ItemStack item,
 																   int amount,
 																   @NotNull BiPredicate<ItemStack, ItemStack> predicate,
-																   boolean includeShulkers) {
+																   boolean includeShulkers,
+																   boolean prioritizeCurrency) {
 		if(amount <= 0){
 			return new ItemRemovalResult(0, Collections.emptyList());
 		}
@@ -445,12 +568,12 @@ public class TransactionParty{
 				continue;
 			}
 			
-			// Check the regular inventory item.
+			// priority specifies what to take from first.
 			if(predicate.test(stack, item)){
-				matchingSlots.add(new RemovalSlot(inventory, slot));
+				matchingSlots.add(new RemovalSlot(inventory, slot, prioritizeCurrency ? 1 : 0));
 			}
 			
-			// Check shulker contents.
+			//check shulker contents if its a shulker
 			if(includeShulkers && stack.getItemMeta() instanceof BlockStateMeta meta && meta.getBlockState() instanceof ShulkerBox shulker){
 				
 				Inventory shulkerInventory = shulker.getInventory();
@@ -463,15 +586,18 @@ public class TransactionParty{
 					}
 					
 					if(predicate.test(shulkerItem, item)){
-						matchingSlots.add(new RemovalSlot(shulkerInventory, shulkerSlot));
+						//if the initially checked stack is a priority shulker use that first.
+						int priority = prioritizeCurrency && isCurrencyShulker(stack) ? 0 : (prioritizeCurrency ? 2 : 1);
+						matchingSlots.add(new RemovalSlot(shulkerInventory, shulkerSlot, priority));
 						modifiedShulkers.put(slot, shulker);
 					}
 				}
 			}
 		}
 		
-		// Sort all matching stacks together, smallest first.
-		matchingSlots.sort(Comparator.comparingInt(slot -> slot.inventory().getItem(slot.slot()).getAmount()));
+		//currency shulkers are consumed first for currency; otherwise the main inventory. Other shulkers are the fallback. Within each group use smallest stacks.
+		matchingSlots.sort(Comparator.comparingInt(RemovalSlot::priority)
+									 .thenComparingInt(slot -> slot.inventory().getItem(slot.slot()).getAmount()));
 		
 		List<RemovedItem> removedItems = new ArrayList<>();
 		int remaining = amount;
@@ -528,7 +654,7 @@ public class TransactionParty{
 		return new ItemRemovalResult(remaining, removedItems);
 	}
 	
-	private record RemovalSlot(Inventory inventory, int slot){}
+	private record RemovalSlot(Inventory inventory, int slot, int priority){}
 	
 	public Inventory createVirtualInventory() {
 		return createVirtualInventory(inventory);
@@ -539,8 +665,14 @@ public class TransactionParty{
 	 */
 	public static Inventory createVirtualInventory(Inventory inventory) {
 		// Check a cloned inventory instead of manipulating the original inventory
-		Inventory clonedInv = Bukkit.createInventory(null, inventory.getStorageContents().length);
-		clonedInv.setContents(inventory.getStorageContents());
+		ItemStack[] contents = inventory.getStorageContents();
+		ItemStack[] clonedContents = new ItemStack[contents.length];
+		for(int slot = 0; slot < contents.length; slot++){
+			clonedContents[slot] = contents[slot] == null ? null : contents[slot].clone();
+		}
+		
+		Inventory clonedInv = Bukkit.createInventory(null, clonedContents.length);
+		clonedInv.setContents(clonedContents);
 		
 		return clonedInv;
 	}

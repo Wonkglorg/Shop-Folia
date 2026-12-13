@@ -2,8 +2,6 @@ package com.wonkglorg.minecraft.shop.shop.transaction;
 
 import static com.wonkglorg.minecraft.shop.ShopPlugin.getPlugin;
 import static com.wonkglorg.minecraft.shop.ShopPlugin.logger;
-import static com.wonkglorg.minecraft.shop.ShopPlugin.shopDatabase;
-import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.ShopTransactionParty;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
 import lombok.Getter;
@@ -107,7 +105,7 @@ public abstract class Transaction{
 		if(amount == 0){
 			return true;
 		}
-		return buyer.canAcceptItem(tradedStack.clone(),amount);
+		return buyer.canAcceptItem(tradedStack.clone(), amount);
 	}
 	
 	/**

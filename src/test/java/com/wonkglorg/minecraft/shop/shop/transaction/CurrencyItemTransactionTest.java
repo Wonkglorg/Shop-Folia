@@ -284,10 +284,52 @@ public class CurrencyItemTransactionTest extends TestBase{
 			ShulkerBox shulker = getShulker(buyer.getInventory().getItem(0));
 			
 			assertEquals(3, transaction.getBuyerAvailableFunds());
-			assertTrue(shulker.getInventory().isEmpty());
+			//gets filled first cause its int he first slot
+			assertTrue(!shulker.getInventory().isEmpty());
 			
 		} finally{
 			setAllowCondenseCurrencyTrades(false);
 		}
+	}
+	@Test
+	void receivedBaseCurrencyPrefersNamedCurrencyShulker() {
+		var buyer = createTransactionParty();
+		var seller = createShulkerParty();
+		
+		buyer.addItem(createCurrencyStack(1), 3);
+		seller.addItem(new ItemStack(Material.STONE), 1);
+		
+		ItemStack currencyShulker = createShulker();
+		var meta = currencyShulker.getItemMeta();
+		meta.setDisplayName("currency");
+		currencyShulker.setItemMeta(meta);
+		seller.getInventory().setItem(1, currencyShulker);
+		
+		var transaction = createTransaction(buyer, seller, 1, 3, new ItemStack(Material.STONE));
+		
+		assertSame(TransactionResult.OK, transaction.canFulfill());
+		transaction.execute();
+		
+		ShulkerBox shulker = getShulker(seller.getInventory().getItem(1));
+		assertEquals(3, shulker.getInventory().getItem(0).getAmount());
+		assertNull(seller.getInventory().getItem(2));
+	}
+	
+	@Test
+	void currencyRemovalPrefersNamedCurrencyShulker() {
+		var party = createShulkerParty();
+		
+		ItemStack currencyShulker = createShulker(createCurrencyStack(5));
+		var meta = currencyShulker.getItemMeta();
+		meta.setDisplayName("currency");
+		currencyShulker.setItemMeta(meta);
+		party.getInventory().setItem(0, currencyShulker);
+		party.getInventory().setItem(1, createCurrencyStack(5));
+		
+		var removed = party.removeCurrencyItem(createCurrencyStack(1), 3, ItemStack::isSimilar);
+		
+		assertEquals(0, removed.remaining());
+		assertEquals(2, getShulker(party.getInventory().getItem(0)).getInventory().getItem(0).getAmount());
+		assertEquals(5, party.getInventory().getItem(1).getAmount());
 	}
 }

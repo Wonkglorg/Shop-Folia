@@ -753,11 +753,19 @@ public class ShopSignListener implements Listener{
 			}
 		}
 		if(isOwner){
-			lang.request("interaction.success." + shop.getShopType().toString() + ".destroy").sendToAudience(player);
+			switch(shop.getTradeType()){
+				case SELL -> lang.request("interaction.sign.success.sell.destroy").sendToAudience(player);
+				case BUY -> lang.request("interaction.sign.success.buy.destroy").sendToAudience(player);
+				case BARTER -> lang.request("interaction.sign.success.barter.destroy").sendToAudience(player);
+				case GAMBLE -> lang.request("not a thing gamble is always owned by server").sendToAudience(player);
+			}
 		} else {
-			lang.request("interaction.success." + shop.getShopType().toString() + ".destroy-other")
-				.replace("%owner%", shop.getOwner().getName())
-				.sendToAudience(player);
+			switch(shop.getTradeType()){
+				case SELL -> lang.request("interaction.sign.success.sell.destroy-other").sendToAudience(player);
+				case BUY -> lang.request("interaction.sign.success.buy.destroy-other").sendToAudience(player);
+				case BARTER -> lang.request("interaction.sign.success.barter.destroy-other").sendToAudience(player);
+				case GAMBLE -> lang.request("interaction.sign.success.gamble.destroy-other").sendToAudience(player);
+			}
 		}
 		
 		//remove the whole shop registration

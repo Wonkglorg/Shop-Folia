@@ -77,7 +77,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 		}
 		
 		//do not use the currencyMatcher here, physical currency is ALWAYS as defined in the config
-		if(!removeItem(virtualInventory, currency, plan.basePayment(), currencyMatcher, buyer.isIncludeShulkerContents()).success()){
+		if(!removeItem(virtualInventory, currency, plan.basePayment(), currencyMatcher, buyer.isIncludeShulkerContents(), true).success()){
 			return false;
 		}
 		
@@ -85,7 +85,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 			ItemStack trade = tradedStack.clone();
 			trade.setAmount(amount);
 			
-			if(!virtualInventory.addItem(trade).isEmpty()){
+			if(!TransactionParty.addItem(virtualInventory, trade, buyer.isIncludeShulkerContents()).isEmpty()){
 				return false;
 			}
 		}
@@ -108,17 +108,17 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 				int count = denomination.getAmount();
 				int convertedValue = Math.multiplyExact(getValueFromCondensedCurrency(denomination), count);
 				
-				int remaining = buyer.removeItem(denomination, count, currencyMatcher).remaining();
+				int remaining = buyer.removeCurrencyItem(denomination, count, currencyMatcher).remaining();
 				if(remaining != 0){
 					throw new IllegalStateException("Validated condensed currency could not be removed");
 				}
 				
-				buyer.addItem(currency, convertedValue);
+				buyer.addCurrencyItem(currency, convertedValue);
 			}
 			
 			int basePayment = Math.toIntExact(plan.basePayment());
 			if(basePayment > 0){
-				int remaining = buyer.removeItem(currency, basePayment, currencyMatcher).remaining();
+				int remaining = buyer.removeCurrencyItem(currency, basePayment, currencyMatcher).remaining();
 				if(remaining != 0){
 					throw new IllegalStateException("Validated base currency could not be removed");
 				}
@@ -135,7 +135,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 		}
 		
 		if(!sellerIsAdminShop && plan.basePayment() > 0){
-			seller.addItem(currency, plan.basePayment());
+			seller.addCurrencyItem(currency, plan.basePayment());
 		}
 		
 		paymentPlan = null;
@@ -210,13 +210,13 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 		for(ItemStack denomination : conversions){
 			int count = denomination.getAmount();
 			
-			if(!removeItem(inventory, denomination, count, ItemStack::isSimilar, party.isIncludeShulkerContents()).success()){
+			if(!removeItem(inventory, denomination, count, ItemStack::isSimilar, party.isIncludeShulkerContents(), true).success()){
 				return false;
 			}
 			
 			long baseAmount = Math.multiplyExact(count, getValueFromCondensedCurrency(denomination));
 			
-			if(!addBaseCurrency(inventory, baseAmount)){
+			if(!addBaseCurrency(party, inventory, baseAmount)){
 				return false;
 			}
 		}
@@ -252,7 +252,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 	 *
 	 * @return false if any amount cannot fit.
 	 */
-	private boolean addBaseCurrency(Inventory inventory, long amount) {
+	private boolean addBaseCurrency(TransactionParty party, Inventory inventory, long amount) {
 		if(amount < 0){
 			return false;
 		}
@@ -265,7 +265,7 @@ public class ItemCurrencyTransaction extends ItemTransaction{
 			ItemStack stack = currency.clone();
 			stack.setAmount(stackAmount);
 			
-			if(!inventory.addItem(stack).isEmpty()){
+			if(!TransactionParty.addItem(inventory, stack, party.isIncludeShulkerContents(), true).isEmpty()){
 				return false;
 			}
 			

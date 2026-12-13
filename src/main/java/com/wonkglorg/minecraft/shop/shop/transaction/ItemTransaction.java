@@ -54,14 +54,14 @@ public class ItemTransaction extends Transaction{
 		var inventory = buyer.createVirtualInventory();
 		//only check if the price fits in the buyers inv if there is a price
 		if(price != 0){
-			if(!removeItem(inventory, currency, (int) price, currencyMatcher, buyer.isIncludeShulkerContents()).success()){
+			if(!removeItem(inventory, currency, (int) price, currencyMatcher, buyer.isIncludeShulkerContents(), true).success()){
 				return false;
 			}
 		}
 		var tradeStackClone = tradedStack.clone();
 		tradeStackClone.setAmount(amount);
 		
-		return inventory.addItem(tradeStackClone).isEmpty();
+		return TransactionParty.addItem(inventory, tradeStackClone, buyer.isIncludeShulkerContents()).isEmpty();
 	}
 	
 	@Override
@@ -88,16 +88,16 @@ public class ItemTransaction extends Transaction{
 		var cloneCurrency = currency.clone();
 		cloneCurrency.setAmount((int) price);
 		
-		return inventory.addItem(cloneCurrency).isEmpty();
+		return TransactionParty.addItem(inventory, cloneCurrency, seller.isIncludeShulkerContents(), true).isEmpty();
 	}
 	
 	@Override
 	public void execute() {
-		ItemRemovalResult currencyRemoveResult = buyer.removeItem(currency, (int) price, currencyMatcher);
+		ItemRemovalResult currencyRemoveResult = buyer.removeCurrencyItem(currency, (int) price, currencyMatcher);
 		ItemRemovalResult itemRemovalResult = seller.removeItem(tradedStack, amount, itemMatcher);
 		
 		buyer.addItems(itemRemovalResult);
-		seller.addItems(currencyRemoveResult);
+		seller.addCurrencyItems(currencyRemoveResult);
 	}
 	
 	@Override

@@ -2,11 +2,14 @@ package com.wonkglorg.minecraft.shop.shop.transaction;
 
 import com.wonkglorg.minecraft.shop.TestBase;
 import com.wonkglorg.minecraft.shop.shop.transaction.party.TransactionParty;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.inventory.ItemStack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -132,7 +135,6 @@ public class ItemTransactionTest extends TestBase{
 		assertEquals(5, buyerShulker.getInventory().getItem(0).getAmount());
 		assertEquals(3, sellerShulker.getInventory().getItem(0).getAmount());
 		
-		// Verify received items.
 		assertEquals(2, buyer.getInventory().getItem(1).getAmount());
 	}
 	
@@ -150,5 +152,52 @@ public class ItemTransactionTest extends TestBase{
 		var transaction = new ItemTransaction(buyer, seller, 1, 1.0, new ItemStack(Material.STONE), createCurrencyStack(1));
 		
 		assertSame(TransactionResult.INSUFFICIENT_FUNDS_BUYER, transaction.canFulfill());
+	}
+	
+	@Test
+	void receivedTradedItemsUseNormalInventoryPriority() {
+		var buyer = createShulkerParty();
+		var seller = createTransactionParty();
+		
+		ItemStack currencyShulker = createShulker();
+		var meta = currencyShulker.getItemMeta();
+		meta.setDisplayName("currency");
+		currencyShulker.setItemMeta(meta);
+		buyer.getInventory().setItem(0, currencyShulker);
+		
+		buyer.addItem(createCurrencyStack(1), 1);
+		seller.addItem(new ItemStack(Material.STONE), 1);
+		
+		var transaction = new ItemTransaction(buyer, seller, 1, 1.0, new ItemStack(Material.STONE), createCurrencyStack(1));
+		
+		assertSame(TransactionResult.OK, transaction.canFulfill());
+		transaction.execute();
+		
+		assertEquals(1, buyer.getInventory().getItem(1).getAmount());
+		assertTrue(getShulker(buyer.getInventory().getItem(0)).getInventory().isEmpty());
+	}
+	
+	@Test
+	void receivedCurrencyPrefersNamedCurrencyShulker() {
+		var buyer = createTransactionParty();
+		var seller = createShulkerParty();
+		
+		buyer.addItem(createCurrencyStack(1), 3);
+		seller.addItem(new ItemStack(Material.STONE), 1);
+		
+		ItemStack currencyShulker = createShulker();
+		var meta = currencyShulker.getItemMeta();
+		meta.displayName(Component.text("currency"));
+		currencyShulker.setItemMeta(meta);
+		seller.getInventory().setItem(1, currencyShulker);
+		
+		var transaction = new ItemTransaction(buyer, seller, 1, 3.0, new ItemStack(Material.STONE), createCurrencyStack(1));
+		
+		assertSame(TransactionResult.OK, transaction.canFulfill());
+		transaction.execute();
+		
+		ShulkerBox shulker = getShulker(seller.getInventory().getItem(1));
+		assertEquals(3, shulker.getInventory().getItem(0).getAmount());
+		assertNull(seller.getInventory().getItem(2));
 	}
 }
