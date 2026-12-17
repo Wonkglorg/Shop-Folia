@@ -2,6 +2,7 @@ package com.wonkglorg.minecraft.shop;
 
 import com.tcoded.folialib.FoliaLib;
 import com.wonkglorg.minecraft.config.LangManager;
+import com.wonkglorg.minecraft.shop.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.command.ShopCommand;
 import com.wonkglorg.minecraft.shop.command.ShopInitializeCommand;
 import com.wonkglorg.minecraft.shop.config.ItemConfig;
@@ -11,10 +12,8 @@ import com.wonkglorg.minecraft.shop.config.SignShopConfig;
 import com.wonkglorg.minecraft.shop.db.ShopDatabase;
 import com.wonkglorg.minecraft.shop.listener.ShopListener;
 import com.wonkglorg.minecraft.shop.listener.vendor.sign.ShopSignListener;
-import com.wonkglorg.minecraft.shop.listener.vendor.villager.ShopVillagerListener;
 import com.wonkglorg.minecraft.shop.manager.PlayerManager;
 import com.wonkglorg.minecraft.shop.manager.ShopManager;
-import com.wonkglorg.minecraft.shop.client.ShopClientManager;
 import com.wonkglorg.minecraft.shop.service.ShopService;
 import com.wonkglorg.minecraft.shop.service.ShopServiceProvider;
 import com.wonkglorg.minecraft.shop.util.CurrencyType;
@@ -111,7 +110,6 @@ public class ShopPlugin extends JavaPlugin{
 		
 		getServer().getPluginManager().registerEvents(new ShopListener(this), this);
 		getServer().getPluginManager().registerEvents(new ShopSignListener(this), this);
-		getServer().getPluginManager().registerEvents(new ShopVillagerListener(this), this);
 		
 		logger().info("Enabled Shop " + this.getPluginMeta().getVersion());
 		

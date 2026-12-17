@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS shop_metas
     secondary_shop_z REAL    NOT NULL
 );
 
--- Trade definitions a shop or villager references
+-- Trade definitions assigned to a shop
 CREATE TABLE IF NOT EXISTS shop_trade_offers
 (
     shop_uuid               TEXT    NOT NULL,
