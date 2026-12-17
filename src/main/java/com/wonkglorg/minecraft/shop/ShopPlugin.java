@@ -85,10 +85,10 @@ public class ShopPlugin extends JavaPlugin{
 		CurrencyType currencyType = settingsConfig.getCurrencyType();
 		if(currencyType == CurrencyType.VAULT){
 			if(setupEconomy()){
-				logger().info("Shops will use the Vault economy as currency on the server.");
+				logger.info("Shops will use the Vault economy as currency on the server.");
 			} else {
-				logger().severe("Unable to connect to Vault Economy! Are both Vault AND an Economy plugin installed?");
-				logger().severe(
+				logger.severe("Unable to connect to Vault Economy! Are both Vault AND an Economy plugin installed?");
+				logger.severe(
 						"Plugin Disabled: Invalid configuration value `economy.type` config.yml. If you do not wish to use Vault with Shop, make sure to set `economy.type` in the config file to `ITEM`.");
 				getServer().getPluginManager().disablePlugin(plugin);
 				return;
@@ -143,11 +143,11 @@ public class ShopPlugin extends JavaPlugin{
 			shopDatabase().close();
 		}
 		
-		logger().info("Disabled Shop " + this.getPluginMeta().getVersion());
+		logger.info("Disabled Shop " + this.getPluginMeta().getVersion());
 	}
 	
 	public void reload() {
-		logger().info("Loading Shop " + this.getPluginMeta().getVersion());
+		logger.info("Loading Shop " + this.getPluginMeta().getVersion());
 		PlayerManager.reload();
 		settingsConfig.reload();
 		itemConfig.reload();
@@ -161,7 +161,7 @@ public class ShopPlugin extends JavaPlugin{
 		if(getServer().getPluginManager().getPlugin("Vault") == null){
 			return false;
 		}
-		logger().info("Vault is installed, creating Vault integration for Economy support");
+		logger.info("Vault is installed, creating Vault integration for Economy support");
 		RegisteredServiceProvider<Economy> rsp = getServer().getServicesManager().getRegistration(Economy.class);
 		if(rsp == null){
 			return false;
