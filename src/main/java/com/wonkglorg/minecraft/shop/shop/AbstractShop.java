@@ -46,6 +46,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.text.DecimalFormat;
 import java.util.Collection;
@@ -63,7 +64,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The base class of every trader. Implements a variety of methods and fields that every valid trade has to contain.
  */
-public abstract sealed class AbstractShop implements Iterable<TradeOffer> permits MultiTradeShop, SingleTradeShop{
+public abstract sealed class AbstractShop implements Iterable<TradeOffer>, Comparable<AbstractShop> permits MultiTradeShop, SingleTradeShop{
 	
 	/**
 	 * Static reference used for all admin shop owners
@@ -927,4 +928,26 @@ public abstract sealed class AbstractShop implements Iterable<TradeOffer> permit
 		public static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("0.##");
 	}
 	
+	@Override
+	public int compareTo(@NonNull AbstractShop o) {
+		return Long.compare(this.creationDate, o.creationDate);
+	}
+	
+	@Override
+	public boolean equals(Object obj) {
+		if(this == obj){
+			return true;
+		}
+		if(!(obj instanceof AbstractShop other)){
+			return false;
+		}
+		//uuid's should ALWAYS be unique a dupe would mean a problem in the code
+		return id.equals(other.id);
+	}
+	
+	@Override
+	public int hashCode() {
+		//uuid's should ALWAYS be unique a dupe would mean a problem in the code
+		return id.hashCode();
+	}
 }
